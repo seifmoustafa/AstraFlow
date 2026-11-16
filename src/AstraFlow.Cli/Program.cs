@@ -197,6 +197,13 @@ public static class Program
         {
             var beforeIsManifest = FlowManifestSnapshot.IsManifest(beforeDocument.RootElement);
             var afterIsManifest = FlowManifestSnapshot.IsManifest(afterDocument.RootElement);
+            var beforeHasManifestFields = FlowManifestSnapshot.HasManifestFields(beforeDocument.RootElement);
+            var afterHasManifestFields = FlowManifestSnapshot.HasManifestFields(afterDocument.RootElement);
+            if ((beforeHasManifestFields && !beforeIsManifest) || (afterHasManifestFields && !afterIsManifest))
+            {
+                return CliResult.Fail("Flow manifest fields require the 'astraflow.flow-manifest' format.");
+            }
+
             if (beforeIsManifest != afterIsManifest)
             {
                 return CliResult.Fail("The diff command cannot compare a flow manifest with a CLI report.");
@@ -716,17 +723,21 @@ internal sealed record ReportSnapshot(IReadOnlySet<string> Items)
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         var items = new SortedSet<string>(StringComparer.Ordinal);
 
-        if (document.RootElement.TryGetProperty("sections", out var sections))
+        if (document.RootElement.ValueKind != JsonValueKind.Object ||
+            !document.RootElement.TryGetProperty("sections", out var sections) ||
+            sections.ValueKind != JsonValueKind.Array)
         {
-            foreach (var section in sections.EnumerateArray())
-            {
-                var sectionName = section.GetProperty("name").GetString() ?? "unknown";
+            throw new InvalidOperationException("CLI report sections must be an array.");
+        }
 
-                foreach (var item in section.GetProperty("items").EnumerateArray())
-                {
-                    var id = item.GetProperty("id").GetString() ?? "unknown";
-                    items.Add($"{sectionName}:{id}");
-                }
+        foreach (var section in sections.EnumerateArray())
+        {
+            var sectionName = section.GetProperty("name").GetString() ?? "unknown";
+
+            foreach (var item in section.GetProperty("items").EnumerateArray())
+            {
+                var id = item.GetProperty("id").GetString() ?? "unknown";
+                items.Add($"{sectionName}:{id}");
             }
         }
 
@@ -744,6 +755,18 @@ internal sealed record FlowManifestSnapshot(int SchemaVersion, IReadOnlyDictiona
             root.TryGetProperty("format", out var format) &&
             format.ValueKind == JsonValueKind.String &&
             StringComparer.Ordinal.Equals(format.GetString(), "astraflow.flow-manifest");
+    }
+
+    public static bool HasManifestFields(JsonElement root)
+    {
+        return root.ValueKind == JsonValueKind.Object &&
+            (root.TryGetProperty("format", out _) ||
+                root.TryGetProperty("schemaVersion", out _) ||
+                root.TryGetProperty("completeness", out _) ||
+                root.TryGetProperty("scope", out _) ||
+                root.TryGetProperty("registrations", out _) ||
+                root.TryGetProperty("relationships", out _) ||
+                root.TryGetProperty("mappingPlans", out _));
     }
 
     public static FlowManifestSnapshot Load(JsonElement root)

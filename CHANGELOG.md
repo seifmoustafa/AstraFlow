@@ -7,7 +7,7 @@ All notable AstraFlow changes are tracked here.
 ### Added
 
 - Add timed async-enumerable completion and expected-failure assertions to `AstraFlow.Assertions`, with cooperative cancellation and observed late faults.
-- Add versioned partial flow manifests from `AstraFlow.Diagnostics` and semantic manifest diffing to `AstraFlow.Cli`, covering mediator request stages with per-contract order and rejecting malformed snapshots.
+- Add versioned partial flow manifests from `AstraFlow.Diagnostics` and semantic manifest diffing to `AstraFlow.Cli`, covering mediator request stages with per-contract order and rejecting malformed manifests instead of treating them as empty CLI reports.
 
 ## [2.4.1] - 2026-11-15
 

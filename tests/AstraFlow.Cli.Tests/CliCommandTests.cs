@@ -132,6 +132,42 @@ public sealed class CliCommandTests
         error.Should().Contain("schema versions must match");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Diff_FlowManifests_RejectsMissingOrInvalidFormat(bool omitFormat)
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        var malformedManifest = FlowManifestJson("Scoped");
+        malformedManifest = omitFormat
+            ? malformedManifest.Replace("\"format\":\"astraflow.flow-manifest\",", string.Empty, StringComparison.Ordinal)
+            : malformedManifest.Replace("astraflow.flow-manifest", "unknown.flow-manifest", StringComparison.Ordinal);
+        File.WriteAllText(beforePath, malformedManifest);
+        File.WriteAllText(afterPath, malformedManifest);
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("Flow manifest fields require the 'astraflow.flow-manifest' format.");
+    }
+
+    [Fact]
+    public void Diff_CliReports_RejectsMissingSectionsCollection()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, "{\"command\":\"inspect\",\"status\":\"ok\"}");
+        File.WriteAllText(afterPath, "{\"command\":\"inspect\",\"status\":\"ok\"}");
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("CLI report sections must be an array.");
+    }
+
     [Fact]
     public void Diff_FlowManifests_RejectsUnsupportedMatchingSchemaVersions()
     {
