@@ -5,6 +5,9 @@ import { parseSemver } from './policy';
  * Formats the compact release-spine tag and edition folio stamp.
  */
 export function getShortSpineTag(release: ChangelogRelease): string {
+  if (release.isUnreleased) {
+    return 'Upcoming Milestone';
+  }
   if (release.status === 'deprecated') {
     return release.releaseDate
       ? `Deprecated · ${release.releaseDate}`
