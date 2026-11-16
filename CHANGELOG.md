@@ -4,12 +4,6 @@ All notable AstraFlow changes are tracked here.
 
 ## [Unreleased]
 
-### Added
-
-- None.
-
-## [2.5.0] (unreleased)
-
 ### Breaking Changes
 
 - None.
@@ -22,6 +16,69 @@ All notable AstraFlow changes are tracked here.
 ### Changed
 
 - None.
+
+### Fixed
+
+- None.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
+## [2.4.3] - 2026-11-16
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Add `BooleanAssertions.Be(bool)` and formatted failure-context overloads for null/presence, non-whitespace, negative containment, and dictionary-key assertions.
+
+### Changed
+
+- None.
+
+### Fixed
+
+- Fix nullable-flow analysis in assertion reason formatting for `netstandard2.0`, preventing CS8602 build errors.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
+## [2.4.2] - 2026-11-16
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Add formatted reason/context overloads for common boolean, value, string, collection, dictionary, GUID, and throw assertions.
+- Add explicit typed result access for runtime type and assignability assertions, dictionary value access after `ContainKey`, and missing negative/type collection checks used during migration.
+- Add collection equivalency overloads for params and collection-expression call sites, plus `WithStrictOrdering()`.
+- Add compile-tested migration examples for common AwesomeAssertions call patterns.
+
+### Changed
+
+- Refresh assertion and generator package documentation and correct the 2.4.1 publication guidance.
 
 ### Fixed
 
@@ -955,8 +1012,9 @@ All notable AstraFlow changes are tracked here.
 - Added `AstraFlow` convenience registration package.
 - Added package tests, integration tests, samples, NuGet metadata, XML documentation, symbols, SourceLink-ready metadata, and MIT license.
 
-[Unreleased]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...HEAD
-[2.5.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...HEAD
+[Unreleased]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.3...HEAD
+[2.4.3]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.2...v2.4.3
+[2.4.2]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...v2.4.2
 [2.4.1]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.2.0...v2.3.0

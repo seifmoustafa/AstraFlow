@@ -2,14 +2,14 @@
 
 `AstraFlow.Assertions` is the general-purpose assertion library for tests of any .NET application. It checks values returned by the code under test and observable effects such as emitted items or thrown exceptions. It is independent of AstraFlow's mediator/mapper runtime and of test runners.
 
-The package shipped in AstraFlow 2.4.0 and is available in the published 2.4.1 package line.
+The package shipped in AstraFlow 2.4.0 and is available in the published 2.4.3 package line. The 2.4.3 release adds formatted failure context for boolean equality, null/presence, non-whitespace, negative containment, and dictionary-key assertions.
 
-The timed `IAsyncEnumerable<T>` assertions documented below are planned for AstraFlow 2.5.0 and are not included in the published 2.4.1 package.
+The timed `IAsyncEnumerable<T>` assertions documented below are planned for AstraFlow 2.5.0 and are not included in the published 2.4.3 package. See the [migration guide](assertion-migration.md) for the formatted overloads available in 2.4.3.
 
-## Install when released
+## Install
 
 ```powershell
-dotnet add package AstraFlow.Assertions --version 2.4.1
+dotnet add package AstraFlow.Assertions --version 2.4.3
 ```
 
 The shipping project has no `PackageReference` dependencies. Test-runner packages stay in the consumer's test project.
@@ -263,7 +263,7 @@ On `net8.0`, `net9.0`, and `net10.0`, `IAsyncEnumerable<T>.Should()` provides `B
 
 Each call obtains one async enumerator and disposes it on success, assertion failure, cancellation, or producer failure. Expected sequences are enumerated once. Methods that accept a cancellation token pass it to `GetAsyncEnumerator`. Cancellation, predicate, comparer, callback, and producer exceptions propagate unchanged, except that `ThrowAsync<TException>` converts the requested producer exception into `ExceptionAssertions<TException>` and `NotThrowAsync` converts a non-cancellation producer or disposal exception into an assertion failure. `AllSatisfyAsync` invokes its callback sequentially once per item; `SatisfyRespectivelyAsync` requires one callback per item and invokes them in order. Neither callback API aggregates multiple callback failures. Count checks stop once they have observed more items than requested; checks that need full absence, uniqueness, every-item validity, exact count, equal multisets, complete ordered equality, or completion without a producer exception must reach the end of the stream and therefore require finite sources. Multiset and uniqueness comparisons may require quadratic equality-comparer calls.
 
-`CompleteWithinAsync`, `NotCompleteWithinAsync`, `ThrowWithinAsync<TException>`, and `NotThrowWithinAsync` fully enumerate the source once under a finite, nonnegative timeout supported by `Task.Delay`. A zero timeout is allowed and checks for work that is already complete; invalid timeouts fail before enumeration. When a timeout expires, the assertion signals cancellation to the enumerator and stops waiting. It cannot forcibly stop a producer that ignores cancellation; that source can continue in the background, and its eventual exit disposes the enumerator. Later faults are observed. Caller cancellation propagates and is also signaled to the enumerator. `CompleteWithinAsync` propagates producer exceptions unchanged. `NotCompleteWithinAsync` fails if enumeration completes or throws before the deadline. `ThrowWithinAsync<TException>` returns the expected producer exception, while failure messages include exception types and omit producer messages and stream values.
+`CompleteWithinAsync`, `NotCompleteWithinAsync`, `ThrowWithinAsync<TException>`, and `NotThrowWithinAsync` fully enumerate the source once under a finite, nonnegative timeout supported by `Task.Delay`. A zero timeout is allowed and checks for work that is already complete; invalid timeouts fail before enumeration. When a timeout expires, the assertion signals cancellation asynchronously to the enumerator and stops waiting. It cannot forcibly stop a producer that ignores cancellation; that source can continue in the background, and its eventual exit disposes the enumerator. Later faults are observed. Caller cancellation propagates through the linked enumerator token; the asynchronous cancellation dispatch described here applies to the timeout path. `CompleteWithinAsync` propagates producer exceptions unchanged. `NotCompleteWithinAsync` fails if enumeration completes or throws before the deadline. `ThrowWithinAsync<TException>` returns the expected producer exception, while failure messages include exception types and omit producer messages and stream values.
 
 ## Dictionary checks
 

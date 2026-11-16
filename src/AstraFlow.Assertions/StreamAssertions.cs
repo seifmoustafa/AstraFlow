@@ -11,6 +11,41 @@ public sealed class StreamAssertions
 
     internal StreamAssertions(Stream? subject) => _subject = subject;
 
+    /// <summary>Gets the stream being asserted.</summary>
+    public Stream? Subject => _subject;
+
+    /// <summary>Asserts that the stream reference is null.</summary>
+    public StreamAssertions BeNull() => BeNull(null);
+
+    /// <summary>Asserts that the stream reference is null and adds formatted context to a failure message.</summary>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public StreamAssertions BeNull(string? because, params object?[] becauseArgs)
+    {
+        if (_subject is not null)
+        {
+            AssertionFailure.FailWithBecause("Expected a null stream.", because, becauseArgs);
+        }
+
+        return this;
+    }
+
+    /// <summary>Asserts that the stream reference is not null.</summary>
+    public StreamAssertions NotBeNull() => NotBeNull(null);
+
+    /// <summary>Asserts that the stream reference is not null and adds formatted context to a failure message.</summary>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public StreamAssertions NotBeNull(string? because, params object?[] becauseArgs)
+    {
+        if (_subject is null)
+        {
+            AssertionFailure.FailWithBecause("Expected a non-null stream.", because, becauseArgs);
+        }
+
+        return this;
+    }
+
     /// <summary>Asserts that the stream reports that it can read.</summary>
     public StreamAssertions BeReadable() => CheckCapability(stream => stream.CanRead, "readable");
 

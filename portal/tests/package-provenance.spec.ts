@@ -323,3 +323,32 @@ test('changelog lifecycle policy marks 1.x releases deprecated on NuGet and keep
   expect(featuredVersions).toContain('2.0.0');
   expect(stats.deprecatedReleaseCount).toBeGreaterThanOrEqual(legacyReleases.length);
 });
+
+test('Keep a Changelog Unreleased content maps to the newer package source milestone', () => {
+  const sourceVersion = getDirectoryBuildInfo().sourceVersion;
+  const source = parseSemver(sourceVersion);
+  const latestPublished = parseSemver(LATEST_PUBLISHED_VERSION);
+  const isSourceVersionNewer = Boolean(
+    source &&
+      latestPublished &&
+      (source.major > latestPublished.major ||
+        (source.major === latestPublished.major && source.minor > latestPublished.minor) ||
+        (source.major === latestPublished.major &&
+          source.minor === latestPublished.minor &&
+          source.patch > latestPublished.patch)),
+  );
+
+  const sourceRelease = getAllChangelogReleases().find(
+    (release) => release.version === sourceVersion,
+  );
+
+  if (isSourceVersionNewer) {
+    expect(sourceRelease).toMatchObject({
+      isPublished: false,
+      isUnreleased: true,
+      statusLabel: 'Upcoming Milestone',
+    });
+  } else {
+    expect(sourceRelease?.isUnreleased ?? false).toBe(false);
+  }
+});

@@ -9,6 +9,9 @@ public sealed class StringAssertions
 
     internal StringAssertions(string? actual) => _actual = actual;
 
+    /// <summary>Gets the string being asserted.</summary>
+    public string? Subject => _actual;
+
     /// <summary>Returns this assertion object for an additional related check.</summary>
     public StringAssertions And => this;
 
@@ -21,6 +24,15 @@ public sealed class StringAssertions
         }
     }
 
+    /// <summary>Asserts ordinal equality and includes formatted context in a failure message.</summary>
+    public void Be(string? expected, string? because, params object?[] becauseArgs)
+    {
+        if (!string.Equals(_actual, expected, StringComparison.Ordinal))
+        {
+            AssertionFailure.FailWithBecause($"Expected strings to be ordinally equal; actual string length was {_actual?.Length.ToString() ?? "<null>"}.", because, becauseArgs);
+        }
+    }
+
     /// <summary>Asserts that the string is not ordinally equal to the unexpected value.</summary>
     public void NotBe(string? unexpected)
     {
@@ -30,12 +42,45 @@ public sealed class StringAssertions
         }
     }
 
+    /// <summary>Asserts ordinal inequality and includes formatted context in a failure message.</summary>
+    public void NotBe(string? unexpected, string? because, params object?[] becauseArgs)
+    {
+        if (string.Equals(_actual, unexpected, StringComparison.Ordinal))
+        {
+            AssertionFailure.FailWithBecause("Expected strings not to be ordinally equal.", because, becauseArgs);
+        }
+    }
+
+    /// <summary>Asserts that the string equals one of the supplied choices using ordinal comparison.</summary>
+    public void BeOneOf(params string?[] expectations)
+    {
+        if (expectations is null)
+        {
+            throw new ArgumentNullException(nameof(expectations));
+        }
+
+        foreach (var expected in expectations)
+        {
+            if (string.Equals(_actual, expected, StringComparison.Ordinal))
+            {
+                return;
+            }
+        }
+
+        AssertionFailure.Fail("Expected string to equal one of the supplied choices.");
+    }
+
     /// <summary>Asserts that the string is not null.</summary>
-    public void NotBeNull()
+    public void NotBeNull() => NotBeNull(null);
+
+    /// <summary>Asserts that the string is not null and adds formatted context to a failure message.</summary>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public void NotBeNull(string? because, params object?[] becauseArgs)
     {
         if (_actual is null)
         {
-            AssertionFailure.Fail("Expected a non-null string.");
+            AssertionFailure.FailWithBecause("Expected a non-null string.", because, becauseArgs);
         }
     }
 
@@ -45,6 +90,15 @@ public sealed class StringAssertions
         if (string.IsNullOrEmpty(_actual))
         {
             AssertionFailure.Fail("Expected a non-empty string.");
+        }
+    }
+
+    /// <summary>Asserts that the string is non-empty and includes formatted context in a failure message.</summary>
+    public void NotBeEmpty(string? because, params object?[] becauseArgs)
+    {
+        if (string.IsNullOrEmpty(_actual))
+        {
+            AssertionFailure.FailWithBecause("Expected a non-empty string.", because, becauseArgs);
         }
     }
 
@@ -220,12 +274,26 @@ public sealed class StringAssertions
         }
     }
 
+    /// <summary>Asserts that the string is empty and includes formatted context in a failure message.</summary>
+    public void BeEmpty(string? because, params object?[] becauseArgs)
+    {
+        if (_actual is null || _actual.Length != 0)
+        {
+            AssertionFailure.FailWithBecause($"Expected an empty string, but actual string length was {_actual?.Length.ToString() ?? "<null>"}.", because, becauseArgs);
+        }
+    }
+
     /// <summary>Asserts that the string is null.</summary>
-    public void BeNull()
+    public void BeNull() => BeNull(null);
+
+    /// <summary>Asserts that the string is null and adds formatted context to a failure message.</summary>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public void BeNull(string? because, params object?[] becauseArgs)
     {
         if (_actual is not null)
         {
-            AssertionFailure.Fail($"Expected a null string, but actual string length was {_actual.Length}.");
+            AssertionFailure.FailWithBecause($"Expected a null string, but actual string length was {_actual.Length}.", because, becauseArgs);
         }
     }
 
@@ -257,11 +325,16 @@ public sealed class StringAssertions
     }
 
     /// <summary>Asserts that the string is not null, empty, or whitespace.</summary>
-    public void NotBeNullOrWhiteSpace()
+    public void NotBeNullOrWhiteSpace() => NotBeNullOrWhiteSpace(null);
+
+    /// <summary>Asserts that the string is not null, empty, or whitespace and adds formatted context to a failure message.</summary>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public void NotBeNullOrWhiteSpace(string? because, params object?[] becauseArgs)
     {
         if (string.IsNullOrWhiteSpace(_actual))
         {
-            AssertionFailure.Fail("Expected a non-whitespace string, but found null, empty, or whitespace.");
+            AssertionFailure.FailWithBecause("Expected a non-whitespace string, but found null, empty, or whitespace.", because, becauseArgs);
         }
     }
 
@@ -277,11 +350,17 @@ public sealed class StringAssertions
     }
 
     /// <summary>Asserts that the string does not contain the specified substring.</summary>
-    public void NotContain(string unexpected)
+    public void NotContain(string unexpected) => NotContain(unexpected, null);
+
+    /// <summary>Asserts that the string does not contain the specified substring and adds formatted context to a failure message.</summary>
+    /// <param name="unexpected">The substring that must not be present.</param>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    public void NotContain(string unexpected, string? because, params object?[] becauseArgs)
     {
         if (_actual is not null && unexpected is not null && _actual.IndexOf(unexpected, StringComparison.Ordinal) >= 0)
         {
-            AssertionFailure.Fail($"Expected string not to contain a substring of length {unexpected.Length}, but it did.");
+            AssertionFailure.FailWithBecause($"Expected string not to contain a substring of length {unexpected.Length}, but it did.", because, becauseArgs);
         }
     }
 

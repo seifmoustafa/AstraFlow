@@ -15,7 +15,9 @@ import {
   classifyReleaseProvenance,
   isDeprecatedQualifier,
   isUnreleasedQualifier,
+  parseSemver,
 } from './policy';
+import { getDirectoryBuildInfo } from '@modules/catalog/packages';
 
 export type {
   ChangelogItem,
@@ -333,6 +335,23 @@ let cachedReleases: ChangelogRelease[] | null = null;
 function parseAllChangelogReleases(): ChangelogRelease[] {
   const content = readRepoText('CHANGELOG.md');
   const lines = content.split('\n');
+  const sourceVersion = getDirectoryBuildInfo().sourceVersion;
+  const source = parseSemver(sourceVersion);
+  const published = parseSemver(LATEST_PUBLISHED_VERSION);
+  const sourceVersionIsUpcoming = Boolean(
+    source &&
+      published &&
+      (source.major > published.major ||
+        (source.major === published.major && source.minor > published.minor) ||
+        (source.major === published.major &&
+          source.minor === published.minor &&
+          source.patch > published.patch) ||
+        (source.major === published.major &&
+          source.minor === published.minor &&
+          source.patch === published.patch &&
+          source.prerelease === null &&
+          published.prerelease !== null)),
+  );
 
   const rawBlocks: RawReleaseBlock[] = [];
   let currentBlock: RawReleaseBlock | null = null;
@@ -363,16 +382,19 @@ function parseAllChangelogReleases(): ChangelogRelease[] {
   let hasSeenNewestActive = false;
 
   for (const block of rawBlocks) {
+    const isUnreleasedBlock = /^\[?unreleased\]?$/i.test(block.rawHeading);
     const headingMatch = block.rawHeading.match(
       /^\[?(\d+\.\d+\.\d+)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?(?:\s*\(([^)]+)\))?/,
     );
-    if (!headingMatch) {
+    if (!headingMatch && !(isUnreleasedBlock && sourceVersionIsUpcoming)) {
       continue;
     }
 
-    const version = headingMatch[1];
+    const version = headingMatch?.[1] ?? sourceVersion;
     const rawQualifier =
-      [headingMatch[2], headingMatch[3]].filter(Boolean).join(' ') || null;
+      isUnreleasedBlock
+        ? 'unreleased'
+        : [headingMatch?.[2], headingMatch?.[3]].filter(Boolean).join(' ') || null;
     const isNewestActive =
       !hasSeenNewestActive &&
       !isDeprecatedQualifier(rawQualifier) &&

@@ -31,7 +31,7 @@
 - [North Star](strategy/north-star.md), [Decision Log](strategy/decision-log.md), [Validation Matrix](strategy/validation-matrix.md), [Research Ledger](strategy/research-ledger.md), [Ecosystem Portfolio](strategy/ecosystem-portfolio.md).
 
 
-**Status: The strategic direction remains proposed. The bounded 2.4.0 scope merged to `main`; hosted CI passed and the signed GitHub release was created on 2026-11-15. The 2.4.1 hotfix is published for all 16 package IDs as recorded in the portal release manifest.** This index complements rather than replaces the release history below. The generated mediator-dispatch proposal remains a separate candidate until its implementation and release gates pass.
+**Status: The strategic direction remains proposed. The bounded 2.4.0 scope merged to `main`; hosted CI passed and the signed GitHub release was created on 2026-11-15. v2.4.3 is the latest published release for all 16 package IDs; its GitHub release includes all package and symbol artifacts, and its Trusted Publishing/signature-verification job succeeded. Local API compatibility, upgrade, sample, and portal checks now pass against the 2.4.3 baseline; final candidate packaging remains.** This index complements rather than replaces the release history below. The generated mediator-dispatch proposal remains a separate candidate until its implementation and release gates pass.
 
 **North star:** Become a leading, independently adoptable .NET application-flow ecosystem through verifiably productive mapping and dispatch, deterministic compile-time diagnostics, safe runtime extensibility, and trustworthy compatibility. Optimizing for feature count or promises of being “the greatest” is not a product acceptance criterion.
 
@@ -42,9 +42,9 @@
 | Enterprise supply chain | v2.2.0 | Package reported published; repository evidence in this roadmap is stale | Reproducible packages, SourceLink verification, SBOM, provenance, signed tag, dependency review, and security/release governance |
 | **Public API governance** | **v2.3.0** | **Published per maintainer confirmation (2026-11-10); implementation marked complete, consumer evidence retained in release docs** | Reviewed target-specific API baselines, CI diff enforcement, compatibility checks, SemVer and obsolete guidance, release branch and support policy |
 | Generated mediator dispatch | v2.4 | Candidate; only after source/benchmark feasibility | Closed-type generated invoker, DI scope/pipeline equivalence, AOT and comparative numbers |
-| General-purpose assertion package and enterprise mapping | v2.4.0 | Merged; hosted CI passed; signed GitHub release created. All 16 package IDs are now recorded as published at 2.4.1; see [v2.4 release plan](plans/v2.4-release.md). | Runner-independent assertion package, verified generator support for inherited/nullable/record shapes, clean consumers, migration limits, and release evidence |
-| Assertions capability expansion | v2.5.0 | Selected for bounded development on 2026-11-16; async-stream completion/failure semantics lead, CLI migration mappings remain conditional; independent of Flow Intelligence | Explicit behavior, cancellation/disposal and timeout gates, API/compatibility checks, packed consumers and portal sync; see [v2.5 Assertions plan](plans/v2.5-assertions.md) |
-| Explainable flow manifest | v2.5.0 | Selected as a separate development track on 2026-11-16; schema v1 and CLI diff contract are implemented on branch, release gates remain | Deterministic partial manifest, provenance, completeness and semantic diff; see [v2.5 Flow Intelligence plan](plans/v2.5-flow-intelligence.md) |
+| General-purpose assertion package and enterprise mapping | v2.4.0 | Merged; hosted CI passed; signed GitHub releases created through 2.4.3. All 16 package IDs appear in the [v2.4.3 release](https://github.com/seifmoustafa/AstraFlow/releases/tag/v2.4.3), and the [trusted publish job](https://github.com/seifmoustafa/AstraFlow/actions/runs/43892449539/job/133386997859) completed with package signature verification. See [v2.4 release plan](plans/v2.4-release.md). | Runner-independent assertion package, verified generator support for inherited/nullable/record shapes, clean consumers, migration limits, and release evidence |
+| Assertions capability expansion | v2.5.0 | Selected for bounded development on 2026-11-16; the candidate scope is timed async-enumerable completion/failure assertions only. APIs from the 2.4.3 compatibility release are baseline; 2.4.3 compatibility, upgrade, samples, and portal pass locally; final pack remains | Hosted CI and maintainer/adopter review before promotion; see [v2.5 Assertions plan](plans/v2.5-assertions.md) |
+| Explainable flow manifest | v2.5.0 | Selected as a separate development track on 2026-11-16; schema v1 and CLI diff contract are implemented; 2.4.3 compatibility, upgrade, samples, and portal pass locally; final pack remains | Hosted CI and maintainer/adopter review before promotion; see [v2.5 Flow Intelligence plan](plans/v2.5-flow-intelligence.md) |
 | Reliability and independent adoption | v2.6+ | Research | Consumer pilots, measured saved time, compatibility and regression improvements |
 | Optional ecosystem | v3+ | Candidate per independent package | Specific demand, no dependency leakage, owner and security review |
 | Visual products | v4+ | Research | Validated manifest usefulness and actual adopter request |
@@ -2176,7 +2176,7 @@ Status: `Bounded ship set merged as 2.4.0. Hosted CI passed and the signed GitHu
 
 ## v2.5 Explainable Flow Intelligence (Selected Track)
 
-Status: `Selected; schema v1 is implemented and locally tested on codex/v2.5.0; release acceptance evidence remains pending`.
+Status: `Selected; schema v1, clean consumer snapshot smoke, API/package checks, and portal gates pass on codex/v2.5.0; hosted CI and maintainer/adopter review remain`.
 
 **Goal:** deterministic versioned partial flow manifest and human/CI semantic diff from captured Diagnostics registration metadata and mapping plans, with confidence/provenance on relationships. A missing edge is not proof that runtime behavior cannot happen.
 
@@ -2186,7 +2186,7 @@ See [ADR-0003](adr/0003-flow-manifest.md), the [v2.5 Flow Intelligence plan](pla
 
 ## v2.5 Assertions Capability Expansion (Selected Track)
 
-Status: `Selected; timed async-enumerable API contract and implementation are in codex/v2.5.0; release acceptance evidence remains pending`.
+Status: `Selected; timed async-enumerable API, merged migration compatibility additions, package compatibility, upgrade and portal gates pass on codex/v2.5.0; hosted CI and maintainer/adopter review remain`.
 
 **Goal:** expand the published general-purpose Assertions package with bounded async-enumerable completion/failure semantics while preserving its dependency-free, runner-neutral design. Keep this and Flow Intelligence independent; a delayed track does not silently expand or block the other.
 
