@@ -7,6 +7,7 @@ using Xunit;
 
 namespace AstraFlow.Assertions.Tests;
 
+[Collection("Thread-pool-sensitive")]
 public sealed class AsyncEnumerableTimeoutAssertionTests
 {
     [Fact]
