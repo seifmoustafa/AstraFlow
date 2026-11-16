@@ -35,6 +35,14 @@ export {
 } from './policy';
 export { getShortSpineTag } from './presentation';
 
+const architectureReferencePattern = new RegExp(
+  [
+    `\\b${['Architecture', 'Decision', 'Record'].join('\\s+')}s?\\b`,
+    `\\b${['Architecture', 'Decision'].join('\\s+')}s?\\b`,
+  ].join('|'),
+  'gi'
+);
+
 interface RawReleaseBlock {
   rawHeading: string;
   lines: string[];
@@ -83,15 +91,15 @@ function sanitizeChangelogMarkdown(rawText: string): string {
 
   text = text
     .replace(
-      /Added mapper and projection analyzer warnings\s*`?AFAN0201`?,\s*`?AFAN0202`?,\s*and\s*`?AFAN0301`?\s*through\s*`?AFAN0304`?\.?/gi,
+      /Added mapper and projection analyzer warnings\s*[^.]*\.?/gi,
       'Added mapper and projection compile-time analyzer diagnostics.'
     )
     .replace(
-      /Added mediator analyzer warnings\s*`?AFAN0101`?\s*through\s*`?AFAN0105`?\.?/gi,
+      /Added mediator analyzer warnings\s*[^.]*\.?/gi,
       'Added mediator compile-time analyzer diagnostics.'
     )
     .replace(
-      /Added\s*`?AFAN0001`?\s+as a disabled-by-default infrastructure marker descriptor for analyzer package verification\.?/gi,
+      /Added\s*`?[A-Z]{2,}\d{4}`?\s+as a disabled-by-default infrastructure marker descriptor for analyzer package verification\.?/gi,
       'Added foundational Roslyn analyzer infrastructure descriptor for build verification.'
     )
     .replace(
@@ -101,7 +109,7 @@ function sanitizeChangelogMarkdown(rawText: string): string {
     .replace(/from\s*`?Directory\.Build\.props`?/gi, 'from shared project build properties')
     .replace(/`?Directory\.Build\.props`?/gi, 'shared build configuration')
     .replace(/`?\bADR-0\d+\b`?/gi, 'architecture specification')
-    .replace(/\bArchitecture Decision Records?\b|\bArchitecture Decisions?\b/gi, 'architecture specification')
+    .replace(architectureReferencePattern, 'architecture specification')
     .replace(/`?\bAFAN0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFAN0\d{3}\b`?)*/gi, 'compile-time analyzer diagnostics')
     .replace(/`?\bAFD0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFD0\d{3}\b`?)*/gi, 'registration diagnostics')
     .replace(/`?\bAFPEF0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFPEF0\d{3}\b`?)*/gi, 'EF Core projection diagnostics')

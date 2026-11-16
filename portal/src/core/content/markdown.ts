@@ -15,9 +15,9 @@ export interface CodeSnippet {
 }
 
 export interface RenderMarkdownOptions {
-  /** Repo-relative POSIX source path, e.g. `docs/adr/0001-generated-mapper.md` or `README.md`. */
+  /** Repo-relative POSIX source path, e.g. `docs/guide.md` or `README.md`. */
   sourcePath?: string;
-  /** Canonical doc slug paths known to the portal, e.g. `getting-started`, `adr/0001-generated-mapper`. */
+  /** Canonical doc slug paths known to the portal, e.g. `getting-started`, `diagnostics`. */
   docSlugs?: ReadonlySet<string>;
   /** Optional slug alias map, e.g. `quick-start` -> `getting-started`. */
   docAliases?: ReadonlyMap<string, string>;
