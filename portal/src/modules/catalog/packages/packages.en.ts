@@ -226,9 +226,10 @@ export const packagesEn = {
       shortName: 'Diagnostics',
       categoryLabel: 'Inspection',
       roleSummary:
-        'Framework-neutral registration snapshots, severity-coded findings, JSON/Markdown reports, and health summaries.',
+        'Framework-neutral registration snapshots, severity-coded findings, JSON/Markdown reports, and health summaries; the planned AstraFlow 2.5.0 release adds versioned partial flow manifests.',
       capabilities: [
-        'Preserves DI registration order for behaviors, processors, and exception handlers',
+        'Planned for AstraFlow 2.5.0: preserve DI registration order for behaviors, processors, and exception handlers',
+        'Planned for AstraFlow 2.5.0: export partial request-flow snapshots with known/unknown relationships, projection metadata, and mapping plans',
         'Generates deterministic JSON and Markdown reports without inspecting payload values',
         'Provides HasErrors summary state without an ASP.NET Core dependency',
       ],
@@ -259,7 +260,7 @@ export const packagesEn = {
       shortName: 'Assertions',
       categoryLabel: 'Test Support',
       roleSummary:
-        'Framework-neutral assertion API (Should()) for object graphs, structural collection equivalency, XML structure, HTTP response metadata, nullable values, numeric precision, dates and durations, strings, typed collection and runtime-type sequence checks, ordered sequence membership and key ordering, dictionary content and mapping equality, exact runtime Type identity, async sequences with positive and negative ordering assertions, deferred actions and lazy iterator assertions, enums, GUIDs, sync/async exceptions, and explicit failure scopes.',
+        'Framework-neutral assertion API (Should()) for object graphs, structural collection equivalency, XML structure, HTTP response metadata, nullable values, numeric precision, dates and durations, strings, typed collection and runtime-type sequence checks, ordered sequence membership and key ordering, dictionary content and mapping equality, exact runtime Type identity, async sequences with positive and negative ordering assertions, deferred actions and lazy iterator assertions, enums, GUIDs, sync/async exceptions, and explicit failure scopes; the planned AstraFlow 2.5.0 release adds timed async-enumeration checks.',
       capabilities: [
         'Zero AstraFlow runtime or test-runner package dependencies',
         'Value-free predicates, ordinal/wildcard/timeout-bounded regex matching, and safe failure messages',
@@ -287,6 +288,7 @@ export const packagesEn = {
         'Structural equivalency shaped by expected public properties, with per-call type-wide and path-specific comparers, nested-path exclusions, ordered or unordered sequences, dictionary matching, cycle handling, safe mismatch paths, and bounded depth',
         'AssertionScope aggregates failures from explicitly checked synchronous and awaited asynchronous actions, with nested-scope forwarding',
         'IAsyncEnumerable<T> assertions on net8.0, net9.0, and net10.0 for comparer-aware uniqueness and duplicate membership, predicate checks, sequential per-item callbacks, ordered/consecutive subsequences, single-item, ordered equality, and expected producer-exception checks; acquired enumerators are cancellation-aware and disposed',
+        'Planned for AstraFlow 2.5.0: CompleteWithinAsync, NotCompleteWithinAsync, ThrowWithinAsync<TException>, and NotThrowWithinAsync with cooperative cancellation and observed late faults',
         'NotContainInOrderAsync and NotContainInConsecutiveOrderAsync reject gapped or adjacent matches; both require a non-null subject, accept empty expectations, use default equality, consume finite expected inputs at most once, forward cancellation when acquiring the async enumerator, dispose it, and report only the ending index without item values',
         'FluentActions.Invoking/Awaiting/Enumerating and subject extensions defer operations until asserted; Task helpers are available on all targets, ValueTask subject Awaiting extensions on net8.0+, and lazy iterator factories are fully enumerated and disposed',
       ],
@@ -320,6 +322,7 @@ export const packagesEn = {
         'Global/local .NET tool (`astraflow`) for inspecting handlers/mappings, validating, diffing, reviewing assertion migration candidates, scanning migrations, and exporting Mermaid/DOT/Canvas JSON graphs.',
       capabilities: [
         'Relational request -> handler -> response Mermaid, pipeline, and event views',
+        'Planned for AstraFlow 2.5.0: semantic diffs for saved Diagnostics flow manifests, with malformed v1 snapshots rejected',
         'Structured Canvas JSON, SARIF 2.1.0, Markdown, and JSON report exports',
         'Read-only assertion analysis can bind against an explicitly selected single-target project’s existing package compile assets without invoking MSBuild; verified ordinal string Be/NotBe mappings are separated from manual and unknown findings, and reports remain partial without build-condition evaluation',
         'Keeps its Roslyn syntax-analysis dependency in the CLI; AstraFlow.Assertions remains dependency-free',

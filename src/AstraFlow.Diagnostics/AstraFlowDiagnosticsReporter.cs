@@ -94,6 +94,299 @@ internal sealed class AstraFlowDiagnosticsReporter : IAstraFlowDiagnosticsReport
             summary);
     }
 
+    public AstraFlowManifest CreateFlowManifest()
+    {
+        var registrations = new List<AstraFlowManifestRegistration>();
+        var relationships = new List<AstraFlowManifestRelationship>();
+        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        var pipelineOrders = new Dictionary<Type, int>();
+
+        foreach (var descriptor in _snapshot.Descriptors)
+        {
+            if (!TryGetManifestCategory(descriptor.ServiceType, out var category, out var relationshipKind, out var isPipeline))
+            {
+                continue;
+            }
+
+            if (category == "projection")
+            {
+                continue;
+            }
+
+            var implementationType = GetImplementationType(descriptor);
+            var serviceTypeName = GetDisplayName(descriptor.ServiceType);
+            var implementationTypeName = implementationType is null ? null : GetDisplayName(implementationType);
+            var lifetime = descriptor.Lifetime.ToString();
+            int? order = null;
+            if (isPipeline)
+            {
+                pipelineOrders.TryGetValue(descriptor.ServiceType, out var currentOrder);
+                order = currentOrder;
+                pipelineOrders[descriptor.ServiceType] = currentOrder + 1;
+            }
+            var identity = $"{category}|{serviceTypeName}|{implementationTypeName}";
+            occurrences.TryGetValue(identity, out var occurrence);
+            occurrences[identity] = occurrence + 1;
+            var id = $"registration|{identity}|{occurrence}";
+            var registration = new AstraFlowManifestRegistration(
+                id,
+                category,
+                serviceTypeName,
+                implementationTypeName,
+                lifetime,
+                order,
+                new AstraFlowManifestProvenance("service-descriptor-snapshot", "known"));
+            registrations.Add(registration);
+
+            if (relationshipKind is not null && descriptor.ServiceType.IsGenericType)
+            {
+                var genericArguments = descriptor.ServiceType.GetGenericArguments();
+                if (genericArguments.Length > 0)
+                {
+                    var source = GetDisplayName(genericArguments[0]);
+                    var target = implementationTypeName ?? "unknown";
+                    var confidence = implementationTypeName is null ? "unknown" : "known";
+                    relationships.Add(new AstraFlowManifestRelationship(
+                        $"relationship|{relationshipKind}|{id}",
+                        relationshipKind,
+                        source,
+                        target,
+                        order,
+                        new AstraFlowManifestProvenance("service-descriptor-snapshot", confidence)));
+                }
+            }
+        }
+
+        var projectionOccurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var projection in GetFlowManifestProjections())
+        {
+            var serviceTypeName = GetDisplayName(projection.ServiceType);
+            var implementationTypeName = projection.ImplementationType is null
+                ? null
+                : GetDisplayName(projection.ImplementationType);
+            var source = GetDisplayName(projection.SourceType);
+            var destination = GetDisplayName(projection.DestinationType);
+            var identity = $"projection|{serviceTypeName}|{implementationTypeName}|{projection.Name}";
+            projectionOccurrences.TryGetValue(identity, out var occurrence);
+            projectionOccurrences[identity] = occurrence + 1;
+            var id = $"registration|{identity}|{occurrence}";
+            registrations.Add(new AstraFlowManifestRegistration(
+                id,
+                "projection",
+                serviceTypeName,
+                implementationTypeName,
+                projection.Lifetime.ToString(),
+                null,
+                new AstraFlowManifestProvenance(projection.Provenance, projection.Confidence),
+                projection.Name));
+            relationships.Add(new AstraFlowManifestRelationship(
+                $"relationship|projects-to|{id}",
+                "projects-to",
+                source,
+                destination,
+                null,
+                new AstraFlowManifestProvenance(projection.Provenance, "known")));
+        }
+
+        var planOccurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        var mappingPlans = GetMappingPlans()
+            .OrderBy(plan => plan.SourceType, StringComparer.Ordinal)
+            .ThenBy(plan => plan.DestinationType, StringComparer.Ordinal)
+            .ThenBy(plan => string.Join("|", plan.Members
+                .OrderBy(member => member.DestinationMember, StringComparer.Ordinal)
+                .Select(member => $"{member.DestinationMember}:{member.SourceMember}:{member.Decision}")), StringComparer.Ordinal)
+            .Select(plan =>
+            {
+                var source = plan.SourceType;
+                var destination = plan.DestinationType;
+                var pair = $"{source}|{destination}";
+                planOccurrences.TryGetValue(pair, out var occurrence);
+                planOccurrences[pair] = occurrence + 1;
+                var id = $"mapping|{pair}|{occurrence}";
+                var members = plan.Members
+                    .Select(member => new AstraFlowManifestMappingMember(
+                        $"{id}|{member.DestinationMember}",
+                        member.DestinationMember,
+                        member.SourceMember,
+                        member.Decision))
+                    .OrderBy(member => member.Id, StringComparer.Ordinal)
+                    .ToArray();
+
+                relationships.Add(new AstraFlowManifestRelationship(
+                    $"relationship|maps-to|{source}|{destination}|{occurrence}",
+                    "maps-to",
+                    source,
+                    destination,
+                    null,
+                    new AstraFlowManifestProvenance("mapping-plan-provider", "known")));
+
+                return new AstraFlowManifestMappingPlan(
+                    id,
+                    source,
+                    destination,
+                    members,
+                    new AstraFlowManifestProvenance("mapping-plan-provider", "known"));
+            })
+            .OrderBy(plan => plan.Id, StringComparer.Ordinal)
+            .ToArray();
+
+        return new AstraFlowManifest(
+            "astraflow.flow-manifest",
+            1,
+            "partial",
+            "service-descriptor-snapshot-and-mapping-plan-providers",
+            registrations.OrderBy(registration => registration.Id, StringComparer.Ordinal).ToArray(),
+            relationships.OrderBy(relationship => relationship.Id, StringComparer.Ordinal).ToArray(),
+            mappingPlans);
+    }
+
+    private IReadOnlyList<FlowManifestProjectionRegistration> GetFlowManifestProjections()
+    {
+        var capturedMetadata = _snapshot.Descriptors
+            .Where(descriptor => descriptor.ServiceType == typeof(ProjectionDescriptor))
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<ProjectionDescriptor>()
+            .ToArray();
+        var capturedByKey = capturedMetadata
+            .GroupBy(ProjectionDescriptorKey, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        var resolvedByKey = new Dictionary<string, Queue<ProjectionRegistration>>(StringComparer.Ordinal);
+
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var registry = scope.ServiceProvider.GetService<IProjectionRegistry>();
+            if (registry is not null)
+            {
+                foreach (var registration in registry.Registrations)
+                {
+                    var key = ProjectionRegistrationKey(registration);
+                    if (!capturedByKey.TryGetValue(key, out var remaining) || remaining == 0)
+                    {
+                        continue;
+                    }
+
+                    if (!resolvedByKey.TryGetValue(key, out var matches))
+                    {
+                        matches = new Queue<ProjectionRegistration>();
+                        resolvedByKey.Add(key, matches);
+                    }
+
+                    matches.Enqueue(registration);
+                    capturedByKey[key] = remaining - 1;
+                }
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Use the captured type metadata when a projection registry cannot be resolved.
+        }
+
+        var projections = new List<FlowManifestProjectionRegistration>();
+        foreach (var registration in capturedMetadata)
+        {
+            var key = ProjectionDescriptorKey(registration);
+            var resolved = resolvedByKey.TryGetValue(key, out var matches) && matches.Count > 0
+                ? matches.Dequeue()
+                : new ProjectionRegistration(
+                    registration.SourceType,
+                    registration.DestinationType,
+                    null,
+                    registration.ParameterType,
+                    registration.ServiceType,
+                    registration.ImplementationType,
+                    registration.Lifetime);
+            projections.Add(new FlowManifestProjectionRegistration(
+                resolved.SourceType,
+                resolved.DestinationType,
+                resolved.ParameterType,
+                resolved.Name,
+                resolved.ServiceType,
+                resolved.ImplementationType,
+                resolved.Lifetime,
+                "projection-registration-snapshot",
+                "known"));
+        }
+
+        var remainingDescriptorCounts = capturedMetadata
+            .GroupBy(registration => registration.ServiceType)
+            .ToDictionary(group => group.Key, group => group.Count());
+        foreach (var descriptor in _snapshot.Descriptors)
+        {
+            if (!IsServiceMatch(descriptor.ServiceType, typeof(IProjection<,>)) &&
+                !IsServiceMatch(descriptor.ServiceType, typeof(IParameterizedProjection<,,>)))
+            {
+                continue;
+            }
+
+            if (remainingDescriptorCounts.TryGetValue(descriptor.ServiceType, out var remaining) && remaining > 0)
+            {
+                remainingDescriptorCounts[descriptor.ServiceType] = remaining - 1;
+                continue;
+            }
+
+            var arguments = descriptor.ServiceType.GetGenericArguments();
+            if (arguments.Length < 2)
+            {
+                continue;
+            }
+
+            var implementationType = GetImplementationType(descriptor);
+            projections.Add(new FlowManifestProjectionRegistration(
+                arguments[0],
+                arguments[1],
+                arguments.Length > 2 ? arguments[2] : null,
+                null,
+                descriptor.ServiceType,
+                implementationType,
+                descriptor.Lifetime,
+                "service-descriptor-snapshot",
+                implementationType is null ? "unknown" : "known"));
+        }
+
+        return projections
+            .OrderBy(projection => GetDisplayName(projection.SourceType), StringComparer.Ordinal)
+            .ThenBy(projection => GetDisplayName(projection.DestinationType), StringComparer.Ordinal)
+            .ThenBy(projection => projection.Name, StringComparer.Ordinal)
+            .ThenBy(projection => GetDisplayName(projection.ServiceType), StringComparer.Ordinal)
+            .ThenBy(projection => projection.ImplementationType is null ? "" : GetDisplayName(projection.ImplementationType), StringComparer.Ordinal)
+            .ThenBy(projection => projection.Lifetime)
+            .ToArray();
+    }
+
+    private static string ProjectionRegistrationKey(ProjectionRegistration registration)
+    {
+        return string.Join("|",
+            GetDisplayName(registration.SourceType),
+            GetDisplayName(registration.DestinationType),
+            registration.ParameterType is null ? "" : GetDisplayName(registration.ParameterType),
+            GetDisplayName(registration.ServiceType),
+            GetDisplayName(registration.ImplementationType),
+            registration.Lifetime.ToString());
+    }
+
+    private static string ProjectionDescriptorKey(ProjectionDescriptor registration)
+    {
+        return string.Join("|",
+            GetDisplayName(registration.SourceType),
+            GetDisplayName(registration.DestinationType),
+            registration.ParameterType is null ? "" : GetDisplayName(registration.ParameterType),
+            GetDisplayName(registration.ServiceType),
+            GetDisplayName(registration.ImplementationType),
+            registration.Lifetime.ToString());
+    }
+
+    public string CreateFlowManifestJson(JsonSerializerOptions? jsonOptions = null)
+    {
+        return JsonSerializer.Serialize(
+            CreateFlowManifest(),
+            jsonOptions ?? new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                WriteIndented = true
+            });
+    }
+
     /// <inheritdoc />
     public string CreateJsonReport(JsonSerializerOptions? jsonOptions = null)
     {
@@ -474,6 +767,113 @@ internal sealed class AstraFlowDiagnosticsReporter : IAstraFlowDiagnosticsReport
         return serviceType.IsGenericType && serviceType.GetGenericTypeDefinition() == openServiceType;
     }
 
+    private static bool TryGetManifestCategory(
+        Type serviceType,
+        out string category,
+        out string? relationshipKind,
+        out bool isPipeline)
+    {
+        isPipeline = false;
+        if (IsServiceMatch(serviceType, typeof(IRequestHandler<,>)))
+        {
+            category = "request-handler";
+            relationshipKind = "handles-request";
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestHandler<>)))
+        {
+            category = "void-request-handler";
+            relationshipKind = "handles-request";
+        }
+        else if (IsServiceMatch(serviceType, typeof(IStreamRequestHandler<,>)))
+        {
+            category = "stream-request-handler";
+            relationshipKind = "handles-stream-request";
+        }
+        else if (IsServiceMatch(serviceType, typeof(INotificationHandler<>)))
+        {
+            category = "notification-handler";
+            relationshipKind = "handles-notification";
+        }
+        else if (IsServiceMatch(serviceType, typeof(IPipelineBehavior<,>)))
+        {
+            category = "pipeline-behavior";
+            relationshipKind = "pipeline-behavior";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestPipelineBehavior<>)))
+        {
+            category = "void-pipeline-behavior";
+            relationshipKind = "pipeline-behavior";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IStreamPipelineBehavior<,>)))
+        {
+            category = "stream-pipeline-behavior";
+            relationshipKind = "pipeline-behavior";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestPreProcessor<>)))
+        {
+            category = "request-pre-processor";
+            relationshipKind = "pre-processes-request";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestPostProcessor<>)))
+        {
+            category = "void-request-post-processor";
+            relationshipKind = "post-processes-request";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestPostProcessor<,>)))
+        {
+            category = "response-request-post-processor";
+            relationshipKind = "post-processes-request";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestExceptionAction<,>)))
+        {
+            category = "void-request-exception-action";
+            relationshipKind = "acts-on-request-exception";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestExceptionAction<,,>)))
+        {
+            category = "response-request-exception-action";
+            relationshipKind = "acts-on-request-exception";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestExceptionHandler<,>)))
+        {
+            category = "void-request-exception-handler";
+            relationshipKind = "handles-request-exception";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IRequestExceptionHandler<,,>)))
+        {
+            category = "response-request-exception-handler";
+            relationshipKind = "handles-request-exception";
+            isPipeline = true;
+        }
+        else if (IsServiceMatch(serviceType, typeof(IProjection<,>)))
+        {
+            category = "projection";
+            relationshipKind = "projects-to";
+        }
+        else if (IsServiceMatch(serviceType, typeof(IObjectMappingRule)))
+        {
+            category = "mapping-rule";
+            relationshipKind = null;
+        }
+        else
+        {
+            category = "";
+            relationshipKind = null;
+            return false;
+        }
+
+        return true;
+    }
+
     private static Type? GetImplementationType(ServiceDescriptor descriptor)
     {
         if (descriptor.ImplementationType is not null)
@@ -587,4 +987,15 @@ internal sealed class AstraFlowDiagnosticsReporter : IAstraFlowDiagnosticsReport
 
         return value.Replace("|", "\\|");
     }
+
+    private sealed record FlowManifestProjectionRegistration(
+        Type SourceType,
+        Type DestinationType,
+        Type? ParameterType,
+        string? Name,
+        Type ServiceType,
+        Type? ImplementationType,
+        ServiceLifetime Lifetime,
+        string Provenance,
+        string Confidence);
 }

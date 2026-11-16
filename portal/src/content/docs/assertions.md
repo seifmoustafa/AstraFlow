@@ -12,6 +12,8 @@ The package has no runtime dependencies. Install it in a test project with:
 dotnet add package AstraFlow.Assertions --version 2.4.1
 ```
 
+**Upcoming in 2.5.0:** The timed `IAsyncEnumerable<T>` assertions documented below are planned for the next release and are not included in the currently published 2.4.1 package. Use these APIs after upgrading to 2.5.0 when it is published.
+
 ## Start with `Should()`
 
 Call `.Should()` on the value or delegate being checked. A failed assertion throws `AstraFlowAssertionException`, which standard .NET test runners report as a failed test.
@@ -319,7 +321,9 @@ settings.Should()
 
 ### Asynchronous sequence checks
 
-`IAsyncEnumerable<T>.Should()` and its async sequence assertions are available on the `net8.0`, `net9.0`, and `net10.0` package assets. The methods are `BeEmptyAsync`, `NotBeEmptyAsync`, `HaveCountAsync`, `ContainAsync`, `NotContainAsync`, `OnlyContainAsync`, `OnlyHaveUniqueItemsAsync`, `ContainEquivalentItemsAsync`, `HaveSameItemsAsync`, `ContainSingleAsync`, `ContainInOrderAsync`, `ContainConsecutiveAsync`, `NotContainInOrderAsync`, `NotContainInConsecutiveOrderAsync`, `AllSatisfyAsync`, `SatisfyRespectivelyAsync`, `EqualAsync`, and `ThrowAsync<TException>`. `ContainAsync` and `NotContainAsync` each support expected-value and predicate overloads. Await each assertion. `ContainSingleAsync` returns the only item through `.Which`.
+`IAsyncEnumerable<T>.Should()` and its async sequence assertions are available on the `net8.0`, `net9.0`, and `net10.0` package assets. The methods are `BeEmptyAsync`, `NotBeEmptyAsync`, `HaveCountAsync`, `ContainAsync`, `NotContainAsync`, `OnlyContainAsync`, `OnlyHaveUniqueItemsAsync`, `ContainEquivalentItemsAsync`, `HaveSameItemsAsync`, `ContainSingleAsync`, `ContainInOrderAsync`, `ContainConsecutiveAsync`, `NotContainInOrderAsync`, `NotContainInConsecutiveOrderAsync`, `AllSatisfyAsync`, `SatisfyRespectivelyAsync`, `EqualAsync`, and `ThrowAsync<TException>`. `ContainAsync` and `NotContainAsync` each support expected-value and predicate overloads. Await each assertion. `ContainSingleAsync` returns the only item through `.Which`. Planned for AstraFlow 2.5.0 are timed completion and expected-failure methods: `CompleteWithinAsync`, `NotCompleteWithinAsync`, `ThrowWithinAsync<TException>`, and `NotThrowWithinAsync`.
+
+These timed methods fully enumerate the source once under a finite, nonnegative timeout supported by `Task.Delay`. Zero is allowed and checks for work that is already complete; invalid timeouts fail before enumeration. When a timeout expires, AstraFlow signals cancellation asynchronously and stops waiting; a producer that ignores cancellation may continue in the background, and its eventual exit disposes the enumerator. Later faults are observed. Caller cancellation is propagated and signaled asynchronously to the enumerator. `CompleteWithinAsync` propagates producer exceptions unchanged. Failure messages include exception types but omit producer messages and stream values.
 
 Each assertion call acquires at most one asynchronous enumerator, disposes it on success or failure, and forwards its `CancellationToken` when acquiring it. A later assertion call acquires a new enumerator, so a sequence must support another enumeration when multiple checks are made against it. For ordinary sequence checks, cancellation, exceptions raised by the sequence producer, and exceptions from a supplied predicate or equality comparer propagate to the caller.
 

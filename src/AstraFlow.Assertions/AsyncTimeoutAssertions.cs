@@ -102,6 +102,6 @@ internal static class AsyncTimeoutAssertions
             TaskScheduler.Default);
     }
 
-    private static string FormatTimeout(TimeSpan timeout) =>
+    internal static string FormatTimeout(TimeSpan timeout) =>
         timeout.TotalMilliseconds.ToString("0.###", CultureInfo.InvariantCulture) + " ms";
 }

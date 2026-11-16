@@ -36,7 +36,7 @@
 - No package advertises direct .NET Framework or `netstandard2.0` support until package assets exist for that target.
 - `scripts/verify-package-install.ps1` passes for the release version.
 - `scripts/verify-package-reproducibility.ps1` produces identical package and symbol package hashes from the same Release build outputs.
-- `scripts/verify-package-sourcelink.ps1` validates packaged SourceLink metadata; for a release commit, run it with `-VerifyRemoteSources` to fetch and checksum commit-pinned files.
+- `scripts/verify-package-sourcelink.ps1` validates packaged SourceLink metadata; pass `-Version <candidate>` while published metadata remains unchanged. For a release commit, also run it with `-VerifyRemoteSources` to fetch and checksum commit-pinned files.
 - `scripts/verify-nuget-signatures.ps1 -Version <version>` passes against every exact package version on NuGet.org after publication.
 - `scripts/verify-api-compatibility.ps1` passes against the previous published version.
 - `scripts/verify-upgrade-smoke.ps1` passes from the previous published version to the current packed version.

@@ -39,6 +39,19 @@ string markdown = reporter.CreateMarkdownReport();
 
 Use `CreateReport()` for application decisions or tests. Use JSON for tooling and CI artifacts. Use Markdown for humans, issue reports, pull requests, or startup logs in development.
 
+## Flow manifest
+
+`CreateFlowManifest()` returns a versioned registration snapshot for the CLI and other review tools. `CreateFlowManifestJson()` writes the same data as indented camelCase JSON:
+
+```csharp
+var reporter = app.Services.GetRequiredService<IAstraFlowDiagnosticsReporter>();
+File.WriteAllText("flow-manifest.json", reporter.CreateFlowManifestJson());
+```
+
+The schema uses format `astraflow.flow-manifest`, version `1`, and completeness `partial`. It contains request and notification handlers, request/stream behaviors, request pre/post processors, exception actions/handlers, projection implementation metadata and optional names, and mapping plans from registered providers. Ordered mediator stages record their position within the same DI service contract. Factory registrations that hide an implementation are retained with an `unknown` relationship target and confidence. Every relationship and mapping record carries provenance and confidence. The snapshot excludes payload values and does not claim to describe application execution. AstraFlow registrations added after `AddAstraFlowDiagnostics`, dynamic registrations, and behavior outside captured descriptors or mapping plans are not represented. Keep that uncertainty visible when reviewing diffs.
+
+Generate before and after snapshots from the relevant app or test configuration, then use `astraflow diff before.json after.json`. The CLI compares saved snapshots without launching the consumer.
+
 ## What The Report Contains
 
 | Section | Contents |

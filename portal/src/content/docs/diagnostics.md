@@ -2,6 +2,8 @@
 
 `AstraFlow.Diagnostics` inspects your registered AstraFlow services at startup or on demand, producing deterministic in-memory snapshots, JSON reports, and Markdown summaries covering handlers, pipelines, mapping rules, and query projections.
 
+**Upcoming in 2.5.0:** Versioned flow-manifest export is planned for the next release and is not included in the currently published 2.4.1 package. Use this capability after upgrading to 2.5.0 when it is published.
+
 ## Installation & Setup
 
 Install `AstraFlow.Diagnostics` alongside your core mediator or mapper setup:
@@ -55,6 +57,8 @@ Each `AstraFlowDiagnosticReport` organizes discovered metadata deterministically
 - **`MappingRules`, `MappingPlans`, and `Projections`:** Inventories explicit rules, convention plans, and registered `IProjection<,>` shapes.
 - **`Findings`:** Aggregates coverage gaps, catalog validation failures, projection risk warnings, and registration counts sorted cleanly without exposing sensitive payload data.
 - **`Summary`:** Provides aggregate counts (`RequestHandlerCount`, `NotificationHandlerCount`, `PipelineBehaviorCount`, `MappingRuleCount`, `MappingPlanCount`, `ProjectionCount`, `InfoCount`, `WarningCount`, `ErrorCount`, `FatalCount`) and a `HasErrors` helper suitable for readiness probes.
+
+`CreateFlowManifest()` and `CreateFlowManifestJson()` provide a versioned `astraflow.flow-manifest` snapshot for review tooling. It captures request and notification handlers, request and stream behaviors, request processors, exception stages, projection implementation types and optional names, and mapping plans. Factory registrations that hide their implementation remain visible as unknown relationships. Its completeness is `partial`: registrations added after diagnostics setup, dynamic behavior, and application execution paths are outside the snapshot. The manifest records provenance and confidence, preserves order within each matching mediator service contract, and excludes request or DTO payload values. Consumers can save snapshots and compare them with `AstraFlow.Cli diff` without launching the application from the CLI.
 
 ## Configuration Options (`AstraFlowDiagnosticsOptions`)
 
