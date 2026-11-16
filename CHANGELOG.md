@@ -6,8 +6,38 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
+- None.
+
+## [2.5.0] (unreleased)
+
+### Breaking Changes
+
+- None.
+
+### Added
+
 - Add timed async-enumerable completion and expected-failure assertions to `AstraFlow.Assertions`, with cooperative cancellation and observed late faults.
 - Add versioned partial flow manifests from `AstraFlow.Diagnostics` and semantic manifest diffing to `AstraFlow.Cli`, covering mediator request stages with per-contract order and rejecting malformed manifests instead of treating them as empty CLI reports.
+
+### Changed
+
+- None.
+
+### Fixed
+
+- None.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
 
 ## [2.4.1] - 2026-11-15
 
@@ -926,6 +956,7 @@ All notable AstraFlow changes are tracked here.
 - Added package tests, integration tests, samples, NuGet metadata, XML documentation, symbols, SourceLink-ready metadata, and MIT license.
 
 [Unreleased]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...HEAD
+[2.5.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...HEAD
 [2.4.1]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/seifmoustafa/AstraFlow/compare/v2.2.0...v2.3.0
