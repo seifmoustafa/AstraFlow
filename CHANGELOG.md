@@ -19,6 +19,99 @@ All notable AstraFlow changes are tracked here.
 
 ### Fixed
 
+- Align bundled package installation and project-reference examples with the current AstraFlow family version; verify version pins in every packed package.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
+## [2.4.7] - 2026-11-18
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- None.
+
+### Changed
+
+- Make `astraflow scan` parse C# namespace/API references and declared package references in project, props, and targets files.
+- Sort migration scan findings consistently for JSON and Markdown reports.
+
+### Fixed
+
+- Ignore legacy package names that appear only in comments, string literals, or negative assertion search text.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
+## [2.4.6] - 2026-11-18
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Add formatted failure context to non-nullable BeGreaterThanOrEqualTo comparisons.
+- Add null and non-null checks to dictionary assertion chains.
+
+### Changed
+
+- None.
+
+### Fixed
+
+- None.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
+## [2.4.5] - 2026-11-18
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Add formatted failure context to string prefix checks, finite-timeout regex checks, nullable equality and inclusive comparisons, reference identity checks, and GUID inequality checks.
+- Support nullable-to-nullable `Be(T?)` equality, including matching null to null.
+
+### Changed
+
+- None.
+
+### Fixed
+
 - None.
 
 ### Deprecated
@@ -134,7 +227,8 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
-- None.
+- Add formatted failure context to non-nullable `BeGreaterThanOrEqualTo` comparisons.
+- Add null and non-null checks to dictionary assertion chains.
 
 ### Changed
 
@@ -1042,7 +1136,10 @@ All notable AstraFlow changes are tracked here.
 - Added `AstraFlow` convenience registration package.
 - Added package tests, integration tests, samples, NuGet metadata, XML documentation, symbols, SourceLink-ready metadata, and MIT license.
 
-[Unreleased]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.4...HEAD
+[Unreleased]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.7...HEAD
+[2.4.7]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.6...HEAD
+[2.4.6]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.5...v2.4.6
+[2.4.5]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.4...v2.4.5
 [2.4.4]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.3...v2.4.4
 [2.4.3]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.2...v2.4.3
 [2.4.2]: https://github.com/seifmoustafa/AstraFlow/compare/v2.4.1...v2.4.2

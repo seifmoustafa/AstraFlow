@@ -18,3 +18,11 @@ Durable choices for the active AstraFlow release work. Source and verification s
 - **2.4.0 baseline:** Standalone `AstraFlow.Assertions`, the bounded assertion migration tool, and mapper generator support for inherited properties, nullable scalars, records/primary constructors, and init-only targets.
 - **2.4.1 baseline:** NuGet README image URL correction and portal synchronization. Preserve patch releases for compatible fixes and release hardening; no new assertion APIs in 2.4.x.
 - **Reopen if:** Current NuGet or GitHub release evidence contradicts the repository's published-version records.
+
+## 2026-11-18 — 2.5.0 baseline and 2.6.0 deferrals
+
+- **Published baseline:** Current `main` and merged [PR #107](https://github.com/seifmoustafa/AstraFlow/pull/107) record AstraFlow 2.4.7 as the latest published NuGet family version. The 2.5.0 compatibility baseline and synchronized docs must use 2.4.7, not the candidate's earlier 2.4.4 baseline.
+- **Scope freeze:** Keep 2.5.0 limited to the two approved independent tracks: bounded async-enumerable assertions and partial runtime Flow Manifest snapshots with saved-manifest CLI diffs. The runtime snapshot is the selected source; static source analysis remains out of scope.
+- **Deferred issues:** Keep #103 (mapping-scoped, plan-visible source-member omission acknowledgements) and #104 (formatted context for nullable `BeOneOf`) open in the 2.6.0 planning queue. No implementation or scope expansion belongs in 2.5.0. Before #103 implementation, decide whether the omission records should appear in Flow Manifest.
+- **New consumer report:** A sanitized report about enum `Be` failure rendering is a 2.6+ candidate for design review, including value-safe formatting and formatted context. Comparison behavior is correct; no 2.4.x fix was requested and no public issue was created.
+- **Verification/publication:** Previous local checks on `b4fd30f` are historical. The reconciled local branch must pass the merged-source release gates before readiness is claimed. Candidate hosted CI and remote SourceLink cannot be observed until the branch is pushed; no push or publication is authorized by this decision.

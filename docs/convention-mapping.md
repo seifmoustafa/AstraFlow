@@ -5,8 +5,8 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.Mapper --version 2.3.0
-dotnet add package AstraFlow.Mapper.Conventions --version 2.3.0
+dotnet add package AstraFlow.Mapper --version 2.5.0
+dotnet add package AstraFlow.Mapper.Conventions --version 2.5.0
 ```
 
 ## Register
