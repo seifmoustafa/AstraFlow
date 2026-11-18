@@ -1,5 +1,6 @@
 param(
     [string]$Configuration = "Release",
+    [string]$Version,
     [string]$PackageRoot,
     [switch]$VerifyRemoteSources
 )
@@ -8,9 +9,13 @@ $ErrorActionPreference = "Stop"
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $propsPath = Join-Path $repositoryRoot "Directory.Build.props"
 [xml]$props = Get-Content -LiteralPath $propsPath
-$version = [string]$props.Project.PropertyGroup.Version
+$version = if ([string]::IsNullOrWhiteSpace($Version)) {
+    [string]$props.Project.PropertyGroup.Version
+} else {
+    $Version
+}
 if ([string]::IsNullOrWhiteSpace($version)) {
-    throw "Could not read package Version from '$propsPath'."
+    throw "Could not read package Version from '$propsPath' or the -Version parameter."
 }
 $packageRootPath = if ([string]::IsNullOrWhiteSpace($PackageRoot)) {
     Join-Path $repositoryRoot "src"

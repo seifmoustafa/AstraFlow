@@ -337,6 +337,7 @@ export function ReleaseFolio({
 
   const localizedSpineTag = (release: ChangelogRelease): string => {
     const date = release.releaseDate;
+    if (release.isUnreleased) return t('upcomingStatus');
     if (release.status === 'deprecated') {
       return date
         ? t('spineDeprecatedDate', { date })

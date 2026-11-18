@@ -10,7 +10,8 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
-- None.
+- Add time-bounded async-enumerable completion and exception assertions on .NET 8+ targets, with cooperative cancellation and observed late faults.
+- Add partial versioned Diagnostics flow-manifest snapshots and saved-manifest semantic diffs through AstraFlow.Cli.
 
 ### Changed
 

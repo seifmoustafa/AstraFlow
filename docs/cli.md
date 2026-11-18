@@ -13,7 +13,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.3.0
+dotnet tool install --global AstraFlow.Cli --version 2.4.4
 ```
 
 ## Commands
@@ -30,6 +30,12 @@ astraflow assertions analyze [C# file|project|solution|directory] --format text|
 ```
 
 `assertions analyze` is a read-only migration aid in `2.4.0`. It accepts a `.cs` file, `.csproj`, `.sln`, `.slnx`, or directory and scans C# source without changing it. When a single-target `.csproj` is selected and restored `obj/project.assets.json` exists, the command may read package compile assets for Roslyn symbol binding. JSON output has a versioned schema with `schemaVersion`, `status`, `resolutionContext`, `filesAnalyzed`, and `findings`; each finding has a code, relative source path, one-based line and column, method name when known, classification, and safe suggestion. Text output presents the same findings. Neither output includes source expressions, literal values, or an absolute project path.
+
+## Flow manifest diff
+
+The unreleased `2.5.0` candidate adds support for two JSON flow manifests produced by `AstraFlow.Diagnostics` alongside the existing CLI inspection-report diff. Manifest diffs report added, removed, and changed registrations, relationships, mapping plans, and mapping members. The snapshot includes mediator request/notification handlers, behaviors, request processors, and exception stages; ordered stages compare positions within their matching service contract. Both manifests must use the same supported `schemaVersion` and `scope`, unique record IDs, and valid required fields and record collections; a manifest cannot be compared with a CLI report.
+
+Flow manifests are explicitly partial snapshots of registrations captured by `AddAstraFlowDiagnostics`, mapper projection metadata, and mapping-plan providers. Create before/after files from the corresponding application or test setup with `CreateFlowManifestJson()`, then pass those files to `astraflow diff`. The CLI reads the saved JSON and does not build or execute consumer projects. A missing relationship means it was not present in the captured snapshot; it does not prove that runtime behavior is impossible. Factory-only handlers remain unknown edges. Manifest diff requires the same supported schema version and scope, unique record IDs, and valid record collections; output includes warning `AFCLI2408` to keep snapshot limits visible.
 
 The analyzer uses Roslyn symbol resolution for source declarations and the CLI host's .NET framework metadata. For one selected single-target project, it can also read package compile references from an existing restore-assets file; it does not evaluate project properties, imports, conditional symbols, source inclusion rules, or project references. It never invokes MSBuild, restore, project targets, source generators, scripts, or inspected project code. Bound string equality calls with a verified ordinal mapping are identified separately; other bound assertion-like calls need manual review, unrelated `Should()` methods are skipped, and calls that cannot be bound remain unknown. The command never rewrites source. Conditional branches, syntax errors, and incomplete metadata keep results partial.
 

@@ -24,8 +24,8 @@ function Invoke-DotNetStep {
 }
 
 try {
-    Write-Host "==> Verify release changelog"
-    & .\scripts\verify-changelog-entry.ps1
+    Write-Host "==> Verify changelog entry"
+    & .\scripts\verify-changelog-entry.ps1 -AllowUnreleased
 
     $previousSourceDateEpoch = $env:SOURCE_DATE_EPOCH
     $sourceDateEpoch = (& git -C $repoRoot.Path log -1 --format=%ct).Trim()

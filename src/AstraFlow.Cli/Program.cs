@@ -61,6 +61,7 @@ public static class Program
         catch (Exception exception) when (exception is IOException
             or UnauthorizedAccessException
             or JsonException
+            or KeyNotFoundException
             or InvalidOperationException
             or ArgumentException
             or NotSupportedException
@@ -189,6 +190,71 @@ public static class Program
 
         var beforePath = ResolveReportPath(arguments.Positionals[0]);
         var afterPath = ResolveReportPath(arguments.Positionals[1]);
+        var beforeDocument = JsonDocument.Parse(File.ReadAllText(beforePath));
+        var afterDocument = JsonDocument.Parse(File.ReadAllText(afterPath));
+        using (beforeDocument)
+        using (afterDocument)
+        {
+            var beforeIsManifest = FlowManifestSnapshot.IsManifest(beforeDocument.RootElement);
+            var afterIsManifest = FlowManifestSnapshot.IsManifest(afterDocument.RootElement);
+            var beforeHasManifestFields = FlowManifestSnapshot.HasManifestFields(beforeDocument.RootElement);
+            var afterHasManifestFields = FlowManifestSnapshot.HasManifestFields(afterDocument.RootElement);
+            if ((beforeHasManifestFields && !beforeIsManifest) || (afterHasManifestFields && !afterIsManifest))
+            {
+                return CliResult.Fail("Flow manifest fields require the 'astraflow.flow-manifest' format.");
+            }
+
+            if (beforeIsManifest != afterIsManifest)
+            {
+                return CliResult.Fail("The diff command cannot compare a flow manifest with a CLI report.");
+            }
+
+            if (beforeIsManifest)
+            {
+                var beforeSchemaVersion = FlowManifestSnapshot.GetSchemaVersion(beforeDocument.RootElement);
+                var afterSchemaVersion = FlowManifestSnapshot.GetSchemaVersion(afterDocument.RootElement);
+                if (beforeSchemaVersion != afterSchemaVersion)
+                {
+                    return CliResult.Fail($"Flow manifest schema versions must match (before: {beforeSchemaVersion}, after: {afterSchemaVersion}).");
+                }
+
+                if (beforeSchemaVersion != FlowManifestSnapshot.CurrentSchemaVersion)
+                {
+                    return CliResult.Fail($"Flow manifest schema version {beforeSchemaVersion} is not supported; supported version: {FlowManifestSnapshot.CurrentSchemaVersion}.");
+                }
+
+                var beforeManifest = FlowManifestSnapshot.Load(beforeDocument.RootElement);
+                var afterManifest = FlowManifestSnapshot.Load(afterDocument.RootElement);
+                if (!StringComparer.Ordinal.Equals(beforeManifest.Scope, afterManifest.Scope))
+                {
+                    return CliResult.Fail("Flow manifest scopes must match.");
+                }
+
+                var addedManifest = afterManifest.Items.Keys.Except(beforeManifest.Items.Keys, StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal).ToArray();
+                var removedManifest = beforeManifest.Items.Keys.Except(afterManifest.Items.Keys, StringComparer.Ordinal)
+                    .Order(StringComparer.Ordinal).ToArray();
+                var changedManifest = beforeManifest.Items.Keys.Intersect(afterManifest.Items.Keys, StringComparer.Ordinal)
+                    .Where(id => !StringComparer.Ordinal.Equals(beforeManifest.Items[id], afterManifest.Items[id]))
+                    .Order(StringComparer.Ordinal).ToArray();
+                var manifestSections = new[]
+                {
+                    new CliSection("added", addedManifest.Select(id => new CliItem(id, "added", afterPath, afterManifest.Items[id])).ToArray()),
+                    new CliSection("removed", removedManifest.Select(id => new CliItem(id, "removed", beforePath, beforeManifest.Items[id])).ToArray()),
+                    new CliSection("changed", changedManifest.Select(id => new CliItem(id, "changed", $"{beforePath} -> {afterPath}", $"before: {beforeManifest.Items[id]}\nafter: {afterManifest.Items[id]}")).ToArray())
+                };
+                var manifestReport = new CliReport(
+                    "diff",
+                    timestamp.UtcDateTime.ToString("O"),
+                    $"{beforePath} -> {afterPath}",
+                    addedManifest.Length == 0 && removedManifest.Length == 0 && changedManifest.Length == 0 ? "ok" : "changed",
+                    manifestSections,
+                    [new CliFinding("AFCLI2408", "warning", "flow manifest", "Flow manifest diffs compare partial registration snapshots; absence does not prove that runtime behavior is unavailable.")]);
+
+                return CliResult.Success(FormatReport(manifestReport, arguments.Output));
+            }
+        }
+
         var before = ReportSnapshot.Load(beforePath);
         var after = ReportSnapshot.Load(afterPath);
         var beforeItems = before.Items;
@@ -661,21 +727,269 @@ internal sealed record ReportSnapshot(IReadOnlySet<string> Items)
         using var document = JsonDocument.Parse(File.ReadAllText(path));
         var items = new SortedSet<string>(StringComparer.Ordinal);
 
-        if (document.RootElement.TryGetProperty("sections", out var sections))
+        if (document.RootElement.ValueKind != JsonValueKind.Object ||
+            !document.RootElement.TryGetProperty("sections", out var sections) ||
+            sections.ValueKind != JsonValueKind.Array)
         {
-            foreach (var section in sections.EnumerateArray())
-            {
-                var sectionName = section.GetProperty("name").GetString() ?? "unknown";
+            throw new InvalidOperationException("CLI report sections must be an array.");
+        }
 
-                foreach (var item in section.GetProperty("items").EnumerateArray())
-                {
-                    var id = item.GetProperty("id").GetString() ?? "unknown";
-                    items.Add($"{sectionName}:{id}");
-                }
+        foreach (var section in sections.EnumerateArray())
+        {
+            var sectionName = section.GetProperty("name").GetString() ?? "unknown";
+
+            foreach (var item in section.GetProperty("items").EnumerateArray())
+            {
+                var id = item.GetProperty("id").GetString() ?? "unknown";
+                items.Add($"{sectionName}:{id}");
             }
         }
 
         return new ReportSnapshot(items);
+    }
+}
+
+internal sealed record FlowManifestSnapshot(int SchemaVersion, string Scope, IReadOnlyDictionary<string, string> Items)
+{
+    public const int CurrentSchemaVersion = 1;
+
+    public static bool IsManifest(JsonElement root)
+    {
+        return root.ValueKind == JsonValueKind.Object &&
+            root.TryGetProperty("format", out var format) &&
+            format.ValueKind == JsonValueKind.String &&
+            StringComparer.Ordinal.Equals(format.GetString(), "astraflow.flow-manifest");
+    }
+
+    public static bool HasManifestFields(JsonElement root)
+    {
+        return root.ValueKind == JsonValueKind.Object &&
+            (root.TryGetProperty("format", out _) ||
+                root.TryGetProperty("schemaVersion", out _) ||
+                root.TryGetProperty("completeness", out _) ||
+                root.TryGetProperty("scope", out _) ||
+                root.TryGetProperty("registrations", out _) ||
+                root.TryGetProperty("relationships", out _) ||
+                root.TryGetProperty("mappingPlans", out _));
+    }
+
+    public static FlowManifestSnapshot Load(JsonElement root)
+    {
+        RequireObject(root, "root");
+        if (!root.TryGetProperty("format", out var format) ||
+            format.ValueKind != JsonValueKind.String ||
+            !StringComparer.Ordinal.Equals(format.GetString(), "astraflow.flow-manifest"))
+        {
+            throw new InvalidOperationException("Flow manifest format must be 'astraflow.flow-manifest'.");
+        }
+
+        var schemaVersion = GetSchemaVersion(root);
+        if (schemaVersion != CurrentSchemaVersion)
+        {
+            throw new InvalidOperationException($"Flow manifest schema version {schemaVersion} is not supported; supported version: {CurrentSchemaVersion}.");
+        }
+
+        var completeness = RequireString(root, "completeness", "root");
+        if (!StringComparer.Ordinal.Equals(completeness, "partial"))
+        {
+            throw new InvalidOperationException("Flow manifest completeness must be 'partial'.");
+        }
+
+        var scope = RequireString(root, "scope", "root");
+        var items = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        AddRecords(root, "registrations", "registration", items, ValidateRegistration);
+        AddRecords(root, "relationships", "relationship", items, ValidateRelationship);
+        var plans = RequireArray(root, "mappingPlans", "root");
+        var planIndex = 0;
+        foreach (var plan in plans.EnumerateArray())
+        {
+            var path = $"mappingPlans[{planIndex}]";
+            ValidateMappingPlan(plan, path);
+            AddRecord(plan, "mapping-plan", items, "members");
+            var members = RequireArray(plan, "members", path);
+            var memberIndex = 0;
+            foreach (var member in members.EnumerateArray())
+            {
+                var memberPath = $"{path}.members[{memberIndex}]";
+                ValidateMappingMember(member, memberPath);
+                AddRecord(member, "mapping-member", items);
+                memberIndex++;
+            }
+
+            planIndex++;
+        }
+
+        return new FlowManifestSnapshot(schemaVersion, scope, items);
+    }
+
+    public static int GetSchemaVersion(JsonElement root)
+    {
+        if (root.ValueKind != JsonValueKind.Object ||
+            !root.TryGetProperty("schemaVersion", out var schemaVersion) ||
+            schemaVersion.ValueKind != JsonValueKind.Number ||
+            !schemaVersion.TryGetInt32(out var value))
+        {
+            throw new InvalidOperationException("Flow manifest schemaVersion must be an integer.");
+        }
+
+        return value;
+    }
+
+    private static void AddRecords(
+        JsonElement root,
+        string property,
+        string kind,
+        IDictionary<string, string> items,
+        Action<JsonElement, string> validate)
+    {
+        var records = RequireArray(root, property, "root");
+        var index = 0;
+        foreach (var record in records.EnumerateArray())
+        {
+            var path = $"{property}[{index}]";
+            validate(record, path);
+            AddRecord(record, kind, items);
+            index++;
+        }
+    }
+
+    private static void ValidateRegistration(JsonElement record, string path)
+    {
+        RequireObject(record, path);
+        _ = RequireString(record, "id", path);
+        _ = RequireString(record, "category", path);
+        _ = RequireString(record, "serviceType", path);
+        _ = RequireOptionalString(record, "implementationType", path);
+        _ = RequireString(record, "lifetime", path);
+        _ = RequireOptionalInt32(record, "registrationOrder", path);
+        ValidateProvenance(record, path);
+        _ = RequireOptionalString(record, "name", path);
+    }
+
+    private static void ValidateRelationship(JsonElement record, string path)
+    {
+        RequireObject(record, path);
+        _ = RequireString(record, "id", path);
+        _ = RequireString(record, "kind", path);
+        _ = RequireString(record, "source", path);
+        _ = RequireString(record, "target", path);
+        _ = RequireOptionalInt32(record, "order", path);
+        ValidateProvenance(record, path);
+    }
+
+    private static void ValidateMappingPlan(JsonElement record, string path)
+    {
+        RequireObject(record, path);
+        _ = RequireString(record, "id", path);
+        _ = RequireString(record, "sourceType", path);
+        _ = RequireString(record, "destinationType", path);
+        ValidateProvenance(record, path);
+    }
+
+    private static void ValidateMappingMember(JsonElement record, string path)
+    {
+        RequireObject(record, path);
+        _ = RequireString(record, "id", path);
+        _ = RequireString(record, "destinationMember", path);
+        _ = RequireOptionalString(record, "sourceMember", path);
+        _ = RequireString(record, "decision", path);
+    }
+
+    private static void ValidateProvenance(JsonElement record, string path)
+    {
+        if (!record.TryGetProperty("provenance", out var provenance))
+        {
+            throw new InvalidOperationException($"Flow manifest {path}.provenance is required.");
+        }
+
+        RequireObject(provenance, $"{path}.provenance");
+        _ = RequireString(provenance, "kind", $"{path}.provenance");
+        _ = RequireString(provenance, "confidence", $"{path}.provenance");
+    }
+
+    private static JsonElement RequireArray(JsonElement parent, string property, string path)
+    {
+        if (!parent.TryGetProperty(property, out var value) || value.ValueKind != JsonValueKind.Array)
+        {
+            throw new InvalidOperationException($"Flow manifest {path}.{property} must be an array.");
+        }
+
+        return value;
+    }
+
+    private static string RequireString(JsonElement parent, string property, string path)
+    {
+        if (!parent.TryGetProperty(property, out var value) ||
+            value.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(value.GetString()))
+        {
+            throw new InvalidOperationException($"Flow manifest {path}.{property} must be a non-empty string.");
+        }
+
+        return value.GetString()!;
+    }
+
+    private static string? RequireOptionalString(JsonElement parent, string property, string path)
+    {
+        if (!parent.TryGetProperty(property, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            throw new InvalidOperationException($"Flow manifest {path}.{property} must be a string or null.");
+        }
+
+        return value.GetString();
+    }
+
+    private static int? RequireOptionalInt32(JsonElement parent, string property, string path)
+    {
+        if (!parent.TryGetProperty(property, out var value) || value.ValueKind == JsonValueKind.Null)
+        {
+            return null;
+        }
+
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var result))
+        {
+            throw new InvalidOperationException($"Flow manifest {path}.{property} must be an integer or null.");
+        }
+
+        return result;
+    }
+
+    private static void RequireObject(JsonElement value, string path)
+    {
+        if (value.ValueKind != JsonValueKind.Object)
+        {
+            throw new InvalidOperationException($"Flow manifest {path} must be an object.");
+        }
+    }
+
+    private static void AddRecord(
+        JsonElement record,
+        string kind,
+        IDictionary<string, string> items,
+        string? omittedProperty = null)
+    {
+        var id = record.GetProperty("id").GetString()!;
+        var key = $"{kind}:{id}";
+        if (!items.TryAdd(key, Canonicalize(record, omittedProperty)))
+            throw new InvalidOperationException($"Flow manifest contains duplicate {kind} id '{id}'.");
+    }
+
+    private static string Canonicalize(JsonElement element, string? omittedProperty = null)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.Object => "{" + string.Join(",", element.EnumerateObject()
+                .Where(property => !StringComparer.Ordinal.Equals(property.Name, omittedProperty))
+                .OrderBy(property => property.Name, StringComparer.Ordinal)
+                .Select(property => JsonSerializer.Serialize(property.Name) + ":" + Canonicalize(property.Value))) + "}",
+            JsonValueKind.Array => "[" + string.Join(",", element.EnumerateArray().Select(item => Canonicalize(item))) + "]",
+            _ => element.GetRawText()
+        };
     }
 }
 

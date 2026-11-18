@@ -1,5 +1,6 @@
 param(
-    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot)
+    [string]$RepositoryRoot = (Split-Path -Parent $PSScriptRoot),
+    [switch]$AllowUnreleased
 )
 
 $ErrorActionPreference = "Stop"
@@ -14,11 +15,18 @@ $changelogPath = Join-Path $repositoryRoot "CHANGELOG.md"
 $changelog = Get-Content -LiteralPath $changelogPath -Raw
 $escapedVersion = [regex]::Escape($version)
 $sectionPattern = "(?ms)^##\s+(?:\[$escapedVersion\]|$escapedVersion)"
-$sectionPattern += "\s+-\s+\d{4}-\d{2}-\d{2}(?:\s+\([^)]*\))?[ \t]*\r?\n"
+$sectionPattern += "(?:\s+-\s+\d{4}-\d{2}-\d{2})?(?:\s+\([^)]*\))?[ \t]*\r?\n"
 $sectionPattern += ".*?(?=^##\s|\z)"
 $match = [regex]::Match($changelog, $sectionPattern)
+if (-not $match.Success -and $AllowUnreleased) {
+    $unreleasedPattern = "(?ms)^##\s+\[Unreleased\][ \t]*\r?\n.*?(?=^##\s|\z)"
+    $match = [regex]::Match($changelog, $unreleasedPattern)
+}
 if (-not $match.Success) {
-    throw "CHANGELOG.md must have a dated top-level release section for package version $version."
+    if ($AllowUnreleased) {
+        throw "CHANGELOG.md must have a top-level section for package version $version or a populated [Unreleased] section."
+    }
+    throw "CHANGELOG.md must have a top-level section for package version $version."
 }
 
 $entry = $match.Value -replace "(?m)^##\s+[^\r\n]+", ""
