@@ -704,7 +704,9 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
 
       const article = page.locator(`article[id="${rel.anchorId}"]`);
       await expect(article).toBeVisible();
-      if (rel.status === 'latest') {
+      if (rel.isUnreleased) {
+        await expect(article).toContainText(rel.statusLabel);
+      } else if (rel.status === 'latest') {
         await expect(article).toContainText(rel.statusLabel);
         await expect(article).toContainText(
           rel.releaseTypeLabel.replace(/ Release$/, ''),
