@@ -31,7 +31,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Security
 
-- None.
+- Update the Diagnostics JSON dependency to 10.0.16 to address upstream security advisories.
 
 ## [2.4.7] - 2026-11-18
 
