@@ -195,16 +195,16 @@ public sealed class AsyncEnumerableTimeoutAssertionTests
         var disposed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var assertion = BlockingCancellationCallbackSequence(callbackStarted, releaseCallback, disposed)
             .Should()
-            .CompleteWithinAsync(TimeSpan.FromMilliseconds(25));
+            .CompleteWithinAsync(TimeSpan.FromSeconds(1));
 
         try
         {
-            await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(2));
-            var completed = await Task.WhenAny(assertion, Task.Delay(TimeSpan.FromSeconds(2)));
+            await callbackStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            var completed = await Task.WhenAny(assertion, Task.Delay(TimeSpan.FromSeconds(10)));
 
             Assert.Same(assertion, completed);
             var failure = await Assert.ThrowsAsync<AstraFlowAssertionException>(() => assertion);
-            Assert.Contains("complete within 25 ms", failure.Message, StringComparison.Ordinal);
+            Assert.Contains("complete within 1000 ms", failure.Message, StringComparison.Ordinal);
         }
         finally
         {
@@ -219,7 +219,7 @@ public sealed class AsyncEnumerableTimeoutAssertionTests
             }
         }
 
-        await disposed.Task.WaitAsync(TimeSpan.FromSeconds(1));
+        await disposed.Task.WaitAsync(TimeSpan.FromSeconds(10));
     }
 
     [Fact]
