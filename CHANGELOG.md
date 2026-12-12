@@ -2,7 +2,7 @@
 
 All notable AstraFlow changes are tracked here.
 
-## [Unreleased]
+## [2.5.0] (upcoming)
 
 ### Breaking Changes
 
