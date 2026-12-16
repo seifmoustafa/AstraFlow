@@ -96,6 +96,231 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public void Diff_FlowManifests_ReportsChangesToExistingRegistrationAndPartialScope()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, FlowManifestJson("Scoped"));
+        File.WriteAllText(afterPath, FlowManifestJson("Singleton"));
+
+        var output = Run("diff", beforePath, afterPath);
+
+        using var document = JsonDocument.Parse(output);
+        var root = document.RootElement;
+        root.GetProperty("status").GetString().Should().Be("changed");
+        root.GetProperty("findings").EnumerateArray()
+            .Should().Contain(finding => finding.GetProperty("code").GetString() == "AFCLI2408");
+        var changed = root.GetProperty("sections").EnumerateArray()
+            .Single(section => section.GetProperty("name").GetString() == "changed");
+        changed.GetProperty("items").GetArrayLength().Should().Be(1);
+        changed.GetProperty("items")[0].GetProperty("detail").GetString().Should().Contain("Scoped").And.Contain("Singleton");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsDifferentSchemaVersions()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, FlowManifestJson("Scoped", schemaVersion: 1));
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped", schemaVersion: 2));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("schema versions must match");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsDifferentScopes()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, FlowManifestJson("Scoped", scope: "registrations"));
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped", scope: "registrations-and-mappings"));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("scopes must match");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Diff_FlowManifests_RejectsMissingOrInvalidFormat(bool omitFormat)
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        var malformedManifest = FlowManifestJson("Scoped");
+        malformedManifest = omitFormat
+            ? malformedManifest.Replace("\"format\":\"astraflow.flow-manifest\",", string.Empty, StringComparison.Ordinal)
+            : malformedManifest.Replace("astraflow.flow-manifest", "unknown.flow-manifest", StringComparison.Ordinal);
+        File.WriteAllText(beforePath, malformedManifest);
+        File.WriteAllText(afterPath, malformedManifest);
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("Flow manifest fields require the 'astraflow.flow-manifest' format.");
+    }
+
+    [Fact]
+    public void Diff_CliReports_RejectsMissingSectionsCollection()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, "{\"command\":\"inspect\",\"status\":\"ok\"}");
+        File.WriteAllText(afterPath, "{\"command\":\"inspect\",\"status\":\"ok\"}");
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("CLI report sections must be an array.");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsUnsupportedMatchingSchemaVersions()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, FlowManifestJson("Scoped", schemaVersion: 2));
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped", schemaVersion: 2));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("schema version 2 is not supported");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsMissingRecordCollections()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, """
+            {"format":"astraflow.flow-manifest","schemaVersion":1,"completeness":"partial","scope":"test","relationships":[],"mappingPlans":[]}
+            """);
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped"));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("registrations must be an array");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsMalformedRecordShapes()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, """
+            {"format":"astraflow.flow-manifest","schemaVersion":1,"completeness":"partial","scope":"test","registrations":[{}],"relationships":[],"mappingPlans":[]}
+            """);
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped"));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("registrations[0].id must be a non-empty string");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsMalformedMappingMemberCollections()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, """
+            {"format":"astraflow.flow-manifest","schemaVersion":1,"completeness":"partial","scope":"test","registrations":[],"relationships":[],"mappingPlans":[{"id":"mapping","sourceType":"Source","destinationType":"Destination","members":null,"provenance":{"kind":"mapping-plan-provider","confidence":"known"}}]}
+            """);
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped"));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("mappingPlans[0].members must be an array");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_RejectsDuplicateRecordIds()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, DuplicateFlowManifestJson());
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped"));
+
+        var exitCode = Execute(["diff", beforePath, afterPath], out _, out var error, FixedTimestamp);
+
+        exitCode.Should().Be(1);
+        error.Should().Contain("duplicate registration id");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_ReportsAddedAndRemovedMappingPlansAndMembers()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, MappingFlowManifestJson(includeMapping: false));
+        File.WriteAllText(afterPath, MappingFlowManifestJson(includeMapping: true));
+
+        var addedOutput = Run("diff", beforePath, afterPath);
+        using var addedDocument = JsonDocument.Parse(addedOutput);
+        var added = addedDocument.RootElement.GetProperty("sections")
+            .EnumerateArray()
+            .Single(section => section.GetProperty("name").GetString() == "added");
+        added.GetProperty("items").GetArrayLength().Should().Be(2);
+
+        File.WriteAllText(beforePath, MappingFlowManifestJson(includeMapping: true));
+        File.WriteAllText(afterPath, MappingFlowManifestJson(includeMapping: false));
+
+        var removedOutput = Run("diff", beforePath, afterPath);
+        using var removedDocument = JsonDocument.Parse(removedOutput);
+        var removed = removedDocument.RootElement.GetProperty("sections")
+            .EnumerateArray()
+            .Single(section => section.GetProperty("name").GetString() == "removed");
+        removed.GetProperty("items").GetArrayLength().Should().Be(2);
+
+        File.WriteAllText(beforePath, MappingFlowManifestJson(includeMapping: true, memberDecision: "mapped"));
+        File.WriteAllText(afterPath, MappingFlowManifestJson(includeMapping: true, memberDecision: "ignored"));
+
+        var changedOutput = Run("diff", beforePath, afterPath);
+        using var changedDocument = JsonDocument.Parse(changedOutput);
+        var changed = changedDocument.RootElement.GetProperty("sections")
+            .EnumerateArray()
+            .Single(section => section.GetProperty("name").GetString() == "changed");
+        changed.GetProperty("items").GetArrayLength().Should().Be(1);
+        changed.GetProperty("items")[0].GetProperty("id").GetString().Should().Contain("mapping-member:");
+    }
+
+    [Fact]
+    public void Diff_FlowManifests_ReportsPipelineOrderAsChangedRegistrationData()
+    {
+        using var temp = new TempDirectory();
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, FlowManifestJson("Scoped", registrationOrder: 0));
+        File.WriteAllText(afterPath, FlowManifestJson("Scoped", registrationOrder: 1));
+
+        var output = Run("diff", beforePath, afterPath);
+
+        using var document = JsonDocument.Parse(output);
+        var changed = document.RootElement.GetProperty("sections").EnumerateArray()
+            .Single(section => section.GetProperty("name").GetString() == "changed");
+        changed.GetProperty("items").GetArrayLength().Should().Be(1);
+        changed.GetProperty("items")[0].GetProperty("detail").GetString().Should().Contain("registrationOrder");
+    }
+
+    [Fact]
     public void GraphDot_ReturnsDotGraph()
     {
         var output = Run("graph", FindRepoDirectory("src"), "--format", "dot", "--cluster");
@@ -825,6 +1050,107 @@ public sealed class CliCommandTests
         return $$"""
             {"command":"inspect","timestamp":"2026-06-02T12:00:00.0000000Z","path":"sample","status":"ok","sections":[{"name":"{{section}}","items":[{"id":"{{id}}","type":"sample","source":"sample","detail":null}]}],"findings":[]}
             """;
+    }
+
+    private static string FlowManifestJson(
+        string lifetime,
+        int schemaVersion = 1,
+        int? registrationOrder = null,
+        string scope = "test")
+    {
+        return JsonSerializer.Serialize(new
+        {
+            format = "astraflow.flow-manifest",
+            schemaVersion,
+            completeness = "partial",
+            scope,
+            registrations = new[]
+            {
+                new
+                {
+                    id = "registration|handler",
+                    category = "request-handler",
+                    serviceType = "IRequestHandler",
+                    implementationType = "Handler",
+                    lifetime,
+                    registrationOrder,
+                    provenance = new { kind = "service-descriptor-snapshot", confidence = "known" }
+                }
+            },
+            relationships = Array.Empty<object>(),
+            mappingPlans = Array.Empty<object>()
+        });
+    }
+
+    private static string MappingFlowManifestJson(bool includeMapping, string memberDecision = "mapped")
+    {
+        return JsonSerializer.Serialize(new
+        {
+            format = "astraflow.flow-manifest",
+            schemaVersion = 1,
+            completeness = "partial",
+            scope = "test",
+            registrations = Array.Empty<object>(),
+            relationships = Array.Empty<object>(),
+            mappingPlans = includeMapping
+                ? new object[]
+                {
+                    new
+                    {
+                        id = "mapping|Source|Destination|0",
+                        sourceType = "Source",
+                        destinationType = "Destination",
+                        provenance = new { kind = "mapping-plan-provider", confidence = "known" },
+                        members = new[]
+                        {
+                            new
+                            {
+                                id = "mapping|Source|Destination|0|Name",
+                                destinationMember = "Name",
+                                sourceMember = "Name",
+                                decision = memberDecision
+                            }
+                        }
+                    }
+                }
+                : Array.Empty<object>()
+        });
+    }
+
+    private static string DuplicateFlowManifestJson()
+    {
+        return JsonSerializer.Serialize(new
+        {
+            format = "astraflow.flow-manifest",
+            schemaVersion = 1,
+            completeness = "partial",
+            scope = "test",
+            registrations = new[]
+            {
+                new
+                {
+                    id = "duplicate",
+                    category = "request-handler",
+                    serviceType = "IRequestHandler",
+                    implementationType = "Handler",
+                    lifetime = "Scoped",
+                    registrationOrder = (int?)null,
+                    provenance = new { kind = "service-descriptor-snapshot", confidence = "known" }
+                },
+                new
+                {
+                    id = "duplicate",
+                    category = "request-handler",
+                    serviceType = "IRequestHandler",
+                    implementationType = "OtherHandler",
+                    lifetime = "Scoped",
+                    registrationOrder = (int?)null,
+                    provenance = new { kind = "service-descriptor-snapshot", confidence = "known" }
+                }
+            },
+            relationships = Array.Empty<object>(),
+            mappingPlans = Array.Empty<object>()
+        });
     }
 
     private static string FindRepoFile(params string[] pathParts)

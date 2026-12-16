@@ -316,11 +316,44 @@ test('changelog lifecycle policy marks 1.x releases deprecated on NuGet and keep
   expect(featured.length).toBeGreaterThan(0);
   expect(featured.length).toBeLessThanOrEqual(6);
   const featuredVersions = featured.map((release) => release.version);
-  expect(featuredVersions[0]).toBe(supportedLineReleases[0]?.version);
+  expect(featuredVersions[0]).toBe(releases.find((release) => !release.isDeprecated)?.version);
   expect(featuredVersions).toContain(LATEST_PUBLISHED_VERSION);
+  expect(releases.find((release) => release.version === LATEST_PUBLISHED_VERSION)).toMatchObject({
+    isPublished: true,
+    isUnreleased: false,
+  });
   expect(featuredVersions).toContain(PREVIOUS_PUBLISHED_VERSION);
   expect(featuredVersions).toContain('2.0.0');
   expect(stats.deprecatedReleaseCount).toBeGreaterThanOrEqual(legacyReleases.length);
+});
+
+test('Keep a Changelog Unreleased content maps to the newer package source milestone', () => {
+  const sourceVersion = getDirectoryBuildInfo().sourceVersion;
+  const source = parseSemver(sourceVersion);
+  const latestPublished = parseSemver(LATEST_PUBLISHED_VERSION);
+  const isSourceVersionNewer = Boolean(
+    source &&
+      latestPublished &&
+      (source.major > latestPublished.major ||
+        (source.major === latestPublished.major && source.minor > latestPublished.minor) ||
+        (source.major === latestPublished.major &&
+          source.minor === latestPublished.minor &&
+          source.patch > latestPublished.patch)),
+  );
+
+  const sourceRelease = getAllChangelogReleases().find(
+    (release) => release.version === sourceVersion,
+  );
+
+  if (isSourceVersionNewer) {
+    expect(sourceRelease).toMatchObject({
+      isPublished: false,
+      isUnreleased: true,
+      statusLabel: 'Upcoming Milestone',
+    });
+  } else {
+    expect(sourceRelease?.isUnreleased ?? false).toBe(false);
+  }
 });
 
 test('changelog release types follow section content independently from publication status', () => {

@@ -163,6 +163,7 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | JSON mapping helpers | Research | Should not replace serializers. |
 | Compile-time mapping plan generation | Planned | Source generator phase. |
 | Mapping analyzer code fixes | Candidate | Generate missing declared mappings or fix drift. |
+| Plan-visible per-mapping source-member omission acknowledgements (#103) | Deferred to 2.6.0 planning | Keep acknowledgements scoped and visible in mapping plans; decide whether they belong in the Flow Manifest before implementation. |
 
 ## Projection And Query Ideas
 
@@ -223,7 +224,9 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | Diagnostics assertions | Done | Shipped in `1.3.0`; report error and finding assertions. |
 | Diagnostics snapshot helper | Candidate | Golden report tests. |
 | Upgrade smoke-test harness | Planned | Restore previous packages, upgrade, then build/test representative consumers. |
-| Assertions capability expansion | Candidate for v2.5.0 scope review; see [v2.5 Assertions plan](plans/v2.5-assertions.md) | Consider async-enumerable completion/failure/timeout semantics and additional exact behavior-tested CLI mappings. Read-only dictionary key, value, count, and mapping checks are already in the 2.4.0 candidate. Choose new slices from adopter evidence; do not add APIs to 2.4.x patches. |
+| Assertions capability expansion | Selected as an independent v2.5.0 development track; see [v2.5 Assertions plan](plans/v2.5-assertions.md) | Lead with bounded async-enumerable completion/failure semantics. Add exact behavior-tested CLI mappings only for evidenced migrations. Do not add APIs to 2.4.x patches. |
+| Nullable `BeOneOf` formatted failure context (#104) | Deferred to 2.6.0 planning | Preserve existing overload resolution and format context only on failure; see the open issue acceptance criteria. |
+| Enum comparison failure rendering | Candidate from a sanitized consumer report (2026-11-18) | Review safe formatting for `ObjectAssertions<T>.Be` so enum failures distinguish symbolic values or underlying numbers while preserving formatted `because` context. Comparison behavior is correct; no 2.4.x hotfix or 2.5.0 scope change is requested. |
 | Public API approval tests | In progress in v2.3.0 | `scripts/verify-public-api-baselines.ps1` gates target-specific API ID drift in CI. |
 | Analyzer/generator snapshot helpers | Planned | Required once compile-time packages exist. |
 | Test fixture builders | Candidate | Useful if minimal and optional. |

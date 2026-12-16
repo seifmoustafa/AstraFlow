@@ -4,6 +4,8 @@
 
 The 2.4.0 release adds read-only assertion migration review through `astraflow assertions analyze`. Results include relative locations, method names, behavior-verified mappings where available, review candidates, and syntax warnings; the command never modifies source files.
 
+**Upcoming in 2.5.0:** Semantic diffs for versioned Diagnostics flow-manifest snapshots are in the next-release candidate and are not included in the published 2.4.4 CLI package.
+
 ## Installation
 
 Install `AstraFlow.Cli` locally in your repository tool manifest or globally:
@@ -30,7 +32,7 @@ astraflow inspect ./src
 | `inspect` | `astraflow inspect [handlers\|notifications\|mappings\|projections] [path] [--detail] [-o json\|markdown\|sarif\|text]` | Lists discovered AstraFlow registrations and candidates across modules |
 | `validate` | `astraflow validate [path] [-o json\|markdown\|sarif\|text]` | Audits wiring and emits structured validation findings for CI gates |
 | `report` | `astraflow report [path] [-o json\|markdown\|sarif\|text]` | Generates a full architectural inspection report |
-| `diff` | `astraflow diff <before.json> <after.json> [-o json\|markdown\|text]` | Compares two saved JSON inspection reports to surface added/removed contracts |
+| `diff` | `astraflow diff <before.json> <after.json> [-o json\|markdown\|text]` | Compares saved CLI reports or Diagnostics flow manifests to surface added, removed, and changed records |
 | `graph` | `astraflow graph [path] [--style relational\|pipeline\|events] [--group-by module\|feature] [-f\|--format mermaid\|dot\|canvas-json] [--direction TB\|LR] [-o graph.json]` | Exports dependency and flow diagrams in Mermaid, Graphviz DOT, or Canvas JSON |
 | `scan` | `astraflow scan [path] [-o json\|markdown\|text]` | Scans repositories for AstraFlow conventions and migration opportunities |
 | `assertions analyze` | `astraflow assertions analyze [path] [--format text\|json]` | Read-only Roslyn migration review with optional project compile metadata; reports verified mappings and review-required candidates without editing source |
@@ -56,6 +58,8 @@ astraflow graph ./src --style pipeline --group-by module -f mermaid --direction 
 astraflow report ./src -o json > baseline.json
 astraflow diff baseline.json current.json -o markdown
 ```
+
+Partial JSON flow manifests from `AstraFlow.Diagnostics` can be compared with `diff`. Generate before and after snapshots from the relevant application or test service setup with `CreateFlowManifestJson()`, then compare those files. The CLI reads saved JSON and does not build or run consumer projects. Manifests include request and notification handlers, request and stream behaviors, request processors, exception stages, projections, and mapping plans. Ordered mediator stages are compared within their matching service contract. The CLI requires the same supported schema version and scope, unique record IDs, and valid required fields and record collections. Manifest-specific fields require the `astraflow.flow-manifest` format discriminator; malformed manifests are rejected instead of being treated as empty CLI reports. Factory-only registrations remain unknown edges. A missing relationship only means it was not present in the captured snapshot; it does not prove that application behavior is impossible.
 
 ## Assertion migration analysis
 

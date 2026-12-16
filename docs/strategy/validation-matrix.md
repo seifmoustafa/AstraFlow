@@ -4,7 +4,7 @@
 
 ## Verification dimensions
 
-| Concern | Mapper generator v2.1 | Mediator candidate v2.4 | Flow manifest candidate v2.5 | Assertions candidate v2.5 | Optional integrations v3+ |
+| Concern | Mapper generator v2.1 | Mediator candidate v2.4 | Selected Flow manifest v2.5 | Selected Assertions v2.5 | Optional integrations v3+ |
 | --- | --- | --- | --- | --- | --- |
 | Deterministic output | Rebuild snapshots + incremental edits | Invoker order/IDs snapshots | Canonical sort and versioned schema | Stable assertion outcomes and versioned CLI report shape | Configuration/documentation snapshots |
 | Correct behavior | Same semantics as supported explicit maps | Equal pipeline/exception behavior | Accurate known vs unknown edges | Explicit async completion/failure/timeout semantics; exact CLI mapping behavior | Clear state/consistency semantics |
@@ -41,4 +41,4 @@ Reviewer / sign-off:
 
 **Gate states:** Not started → In progress → Pass → Blocked → Explicitly waived with owner/expiry (only for non-critical items). A failing sensitive-write or hidden fallback test cannot be waived for a release making secure-generated claims.
 
-See [evidence policy](evidence-and-gates.md), [v2.1 plan](../plans/v2.1-generated-mapping.md), and the [v2.5 Assertions candidate plan](../plans/v2.5-assertions.md).
+See [evidence policy](evidence-and-gates.md), [v2.1 plan](../plans/v2.1-generated-mapping.md), and the [v2.5 Assertions plan](../plans/v2.5-assertions.md).

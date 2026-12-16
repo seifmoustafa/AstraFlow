@@ -2,7 +2,7 @@
 
 All notable AstraFlow changes are tracked here.
 
-## [Unreleased]
+## [2.5.0] (upcoming)
 
 ### Breaking Changes
 
@@ -10,7 +10,8 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
-- None.
+- Add time-bounded async-enumerable completion and exception assertions on .NET 8+ targets, with cooperative cancellation and observed late faults.
+- Add partial versioned Diagnostics flow-manifest snapshots and saved-manifest semantic diffs through AstraFlow.Cli.
 
 ### Changed
 
@@ -30,7 +31,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Security
 
-- None.
+- Update the Diagnostics JSON dependency to 10.0.16 to address upstream security advisories.
 
 ## [2.4.7] - 2026-11-18
 

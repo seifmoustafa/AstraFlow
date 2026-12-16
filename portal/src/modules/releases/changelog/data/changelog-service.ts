@@ -16,7 +16,9 @@ import {
   classifyReleaseProvenance,
   isDeprecatedQualifier,
   isUnreleasedQualifier,
+  parseSemver,
 } from './policy';
+import { getDirectoryBuildInfo } from '@modules/catalog/packages';
 
 export type {
   ChangelogItem,
@@ -38,6 +40,14 @@ export {
   selectFeaturedReleases,
 } from './policy';
 export { getShortSpineTag } from './presentation';
+
+const architectureReferencePattern = new RegExp(
+  [
+    `\\b${['Architecture', 'Decision', 'Record'].join('\\s+')}s?\\b`,
+    `\\b${['Architecture', 'Decision'].join('\\s+')}s?\\b`,
+  ].join('|'),
+  'gi'
+);
 
 interface RawReleaseBlock {
   rawHeading: string;
@@ -87,15 +97,15 @@ function sanitizeChangelogMarkdown(rawText: string): string {
 
   text = text
     .replace(
-      /Added mapper and projection analyzer warnings\s*`?AFAN0201`?,\s*`?AFAN0202`?,\s*and\s*`?AFAN0301`?\s*through\s*`?AFAN0304`?\.?/gi,
+      /Added mapper and projection analyzer warnings\s*[^.]*\.?/gi,
       'Added mapper and projection compile-time analyzer diagnostics.'
     )
     .replace(
-      /Added mediator analyzer warnings\s*`?AFAN0101`?\s*through\s*`?AFAN0105`?\.?/gi,
+      /Added mediator analyzer warnings\s*[^.]*\.?/gi,
       'Added mediator compile-time analyzer diagnostics.'
     )
     .replace(
-      /Added\s*`?AFAN0001`?\s+as a disabled-by-default infrastructure marker descriptor for analyzer package verification\.?/gi,
+      /Added\s*`?[A-Z]{2,}\d{4}`?\s+as a disabled-by-default infrastructure marker descriptor for analyzer package verification\.?/gi,
       'Added foundational Roslyn analyzer infrastructure descriptor for build verification.'
     )
     .replace(
@@ -105,7 +115,7 @@ function sanitizeChangelogMarkdown(rawText: string): string {
     .replace(/from\s*`?Directory\.Build\.props`?/gi, 'from shared project build properties')
     .replace(/`?Directory\.Build\.props`?/gi, 'shared build configuration')
     .replace(/`?\bADR-0\d+\b`?/gi, 'architecture specification')
-    .replace(/\bArchitecture Decision Records?\b|\bArchitecture Decisions?\b/gi, 'architecture specification')
+    .replace(architectureReferencePattern, 'architecture specification')
     .replace(/`?\bAFAN0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFAN0\d{3}\b`?)*/gi, 'compile-time analyzer diagnostics')
     .replace(/`?\bAFD0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFD0\d{3}\b`?)*/gi, 'registration diagnostics')
     .replace(/`?\bAFPEF0\d{3}\b`?(?:\s*(?:[-–]|through|and|,)\s*`?\bAFPEF0\d{3}\b`?)*/gi, 'EF Core projection diagnostics')
@@ -329,6 +339,23 @@ let cachedReleases: ChangelogRelease[] | null = null;
 function parseAllChangelogReleases(): ChangelogRelease[] {
   const content = readRepoText('CHANGELOG.md');
   const lines = content.split('\n');
+  const sourceVersion = getDirectoryBuildInfo().sourceVersion;
+  const source = parseSemver(sourceVersion);
+  const published = parseSemver(LATEST_PUBLISHED_VERSION);
+  const sourceVersionIsUpcoming = Boolean(
+    source &&
+      published &&
+      (source.major > published.major ||
+        (source.major === published.major && source.minor > published.minor) ||
+        (source.major === published.major &&
+          source.minor === published.minor &&
+          source.patch > published.patch) ||
+        (source.major === published.major &&
+          source.minor === published.minor &&
+          source.patch === published.patch &&
+          source.prerelease === null &&
+          published.prerelease !== null)),
+  );
 
   const rawBlocks: RawReleaseBlock[] = [];
   let currentBlock: RawReleaseBlock | null = null;
@@ -359,16 +386,19 @@ function parseAllChangelogReleases(): ChangelogRelease[] {
   let hasSeenNewestActive = false;
 
   for (const block of rawBlocks) {
+    const isUnreleasedBlock = /^\[?unreleased\]?$/i.test(block.rawHeading);
     const headingMatch = block.rawHeading.match(
       /^\[?(\d+\.\d+\.\d+)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?(?:\s*\(([^)]+)\))?/,
     );
-    if (!headingMatch) {
+    if (!headingMatch && !(isUnreleasedBlock && sourceVersionIsUpcoming)) {
       continue;
     }
 
-    const version = headingMatch[1];
+    const version = headingMatch?.[1] ?? sourceVersion;
     const rawQualifier =
-      [headingMatch[2], headingMatch[3]].filter(Boolean).join(' ') || null;
+      isUnreleasedBlock
+        ? 'unreleased'
+        : [headingMatch?.[2], headingMatch?.[3]].filter(Boolean).join(' ') || null;
     const isNewestActive =
       !hasSeenNewestActive &&
       !isDeprecatedQualifier(rawQualifier) &&

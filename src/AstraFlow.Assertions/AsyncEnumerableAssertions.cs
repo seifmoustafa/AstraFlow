@@ -682,6 +682,150 @@ public sealed class AsyncEnumerableAssertions<T>
         return this;
     }
 
+    /// <summary>Asserts that fully enumerating the asynchronous sequence completes within the timeout.</summary>
+    /// <remarks>
+    /// The caller cancellation token is passed to the async enumerator. When the timeout expires, AstraFlow signals
+    /// cancellation to the enumerator and stops waiting. A source that ignores cancellation may continue running;
+    /// its eventual fault is observed, and its enumerator is disposed if enumeration later exits. A producer
+    /// exception that occurs before completion is propagated unchanged.
+    /// </remarks>
+    /// <param name="timeout">The nonnegative, finite time allowed for enumeration to complete.</param>
+    /// <param name="cancellationToken">Cancels the assertion and is passed to the async enumerator.</param>
+    public async Task<AsyncEnumerableAssertions<T>> CompleteWithinAsync(
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        AsyncTimeoutAssertions.ValidateTimeout(timeout);
+        cancellationToken.ThrowIfCancellationRequested();
+        var actual = RequireSubject();
+        var enumerationCancellation = new EnumerationCancellation(cancellationToken);
+        var enumeration = EnumerateAsync(actual, enumerationCancellation.Token);
+        try
+        {
+            if (!await WaitForCompletionOrTimeoutAsync(enumeration, timeout, cancellationToken, enumerationCancellation).ConfigureAwait(false))
+            {
+                AssertionFailure.Fail($"Expected async sequence enumeration to complete within {AsyncTimeoutAssertions.FormatTimeout(timeout)}, but it did not.");
+            }
+
+            await enumeration.ConfigureAwait(false);
+            return this;
+        }
+        finally
+        {
+            enumerationCancellation.DisposeAfter(enumeration);
+        }
+    }
+
+    /// <summary>Asserts that the asynchronous sequence does not complete within the timeout.</summary>
+    /// <remarks>
+    /// The caller cancellation token is passed to the async enumerator. At timeout, AstraFlow signals cancellation
+    /// and returns without waiting for a non-cooperative source to stop. A source that completes or throws before
+    /// the timeout fails the assertion.
+    /// </remarks>
+    /// <param name="timeout">The nonnegative, finite interval during which enumeration must remain incomplete.</param>
+    /// <param name="cancellationToken">Cancels the assertion and is passed to the async enumerator.</param>
+    public async Task<AsyncEnumerableAssertions<T>> NotCompleteWithinAsync(
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        AsyncTimeoutAssertions.ValidateTimeout(timeout);
+        cancellationToken.ThrowIfCancellationRequested();
+        var actual = RequireSubject();
+        var enumerationCancellation = new EnumerationCancellation(cancellationToken);
+        var enumeration = EnumerateAndCaptureAsync(actual, enumerationCancellation.Token);
+        try
+        {
+            if (await WaitForCompletionOrTimeoutAsync(enumeration, timeout, cancellationToken, enumerationCancellation).ConfigureAwait(false))
+            {
+                var exception = await enumeration.ConfigureAwait(false);
+                ObserveLaterFailure(enumeration);
+                AssertionFailure.Fail(exception is null
+                    ? $"Expected async sequence enumeration not to complete within {AsyncTimeoutAssertions.FormatTimeout(timeout)}, but it completed."
+                    : $"Expected async sequence enumeration not to complete within {AsyncTimeoutAssertions.FormatTimeout(timeout)}, but it terminated with '{exception.GetType().FullName}'.");
+            }
+
+            return this;
+        }
+        finally
+        {
+            enumerationCancellation.DisposeAfter(enumeration);
+        }
+    }
+
+    /// <summary>Asserts that enumerating the asynchronous sequence throws the requested exception within the timeout.</summary>
+    /// <remarks>
+    /// The caller cancellation token is passed to the async enumerator. At timeout, AstraFlow signals cancellation
+    /// and stops waiting. The timeout cannot forcibly stop a source that ignores cancellation.
+    /// </remarks>
+    /// <param name="timeout">The nonnegative, finite time allowed for the expected exception to occur.</param>
+    /// <param name="cancellationToken">Cancels the assertion and is passed to the async enumerator.</param>
+    public async Task<ExceptionAssertions<TException>> ThrowWithinAsync<TException>(
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+        where TException : Exception
+    {
+        AsyncTimeoutAssertions.ValidateTimeout(timeout);
+        cancellationToken.ThrowIfCancellationRequested();
+        var actual = RequireSubject();
+        var enumerationCancellation = new EnumerationCancellation(cancellationToken);
+        var enumeration = EnumerateAndCaptureAsync(actual, enumerationCancellation.Token);
+        try
+        {
+            if (!await WaitForCompletionOrTimeoutAsync(enumeration, timeout, cancellationToken, enumerationCancellation).ConfigureAwait(false))
+            {
+                AssertionFailure.Fail($"Expected async sequence enumeration to throw '{typeof(TException).FullName}' within {AsyncTimeoutAssertions.FormatTimeout(timeout)}, but it did not.");
+            }
+
+            var exception = await enumeration.ConfigureAwait(false);
+            if (exception is TException expected)
+            {
+                return new ExceptionAssertions<TException>(expected);
+            }
+
+            AssertionFailure.Fail(exception is null
+                ? $"Expected async sequence enumeration to throw '{typeof(TException).FullName}', but it completed successfully."
+                : $"Expected async sequence enumeration to throw '{typeof(TException).FullName}', but an exception of type '{exception.GetType().FullName}' was thrown.");
+            throw new InvalidOperationException("Unreachable assertion state.");
+        }
+        finally
+        {
+            enumerationCancellation.DisposeAfter(enumeration);
+        }
+    }
+
+    /// <summary>Asserts that fully enumerating the asynchronous sequence completes without throwing within the timeout.</summary>
+    /// <param name="timeout">The nonnegative, finite time allowed for enumeration to complete.</param>
+    /// <param name="cancellationToken">Cancels the assertion and is passed to the async enumerator.</param>
+    public async Task<AsyncEnumerableAssertions<T>> NotThrowWithinAsync(
+        TimeSpan timeout,
+        CancellationToken cancellationToken = default)
+    {
+        AsyncTimeoutAssertions.ValidateTimeout(timeout);
+        cancellationToken.ThrowIfCancellationRequested();
+        var actual = RequireSubject();
+        var enumerationCancellation = new EnumerationCancellation(cancellationToken);
+        var enumeration = EnumerateAndCaptureAsync(actual, enumerationCancellation.Token);
+        try
+        {
+            if (!await WaitForCompletionOrTimeoutAsync(enumeration, timeout, cancellationToken, enumerationCancellation).ConfigureAwait(false))
+            {
+                AssertionFailure.Fail($"Expected async sequence enumeration not to throw and to complete within {AsyncTimeoutAssertions.FormatTimeout(timeout)}, but it did not complete.");
+            }
+
+            var exception = await enumeration.ConfigureAwait(false);
+            if (exception is not null)
+            {
+                AssertionFailure.Fail($"Expected async sequence enumeration not to throw, but it threw '{exception.GetType().FullName}'.");
+            }
+
+            return this;
+        }
+        finally
+        {
+            enumerationCancellation.DisposeAfter(enumeration);
+        }
+    }
+
     private IAsyncEnumerable<T> RequireSubject()
     {
         if (_actual is null)
@@ -690,6 +834,105 @@ public sealed class AsyncEnumerableAssertions<T>
         }
 
         return _actual;
+    }
+
+    private static async Task EnumerateAsync(IAsyncEnumerable<T> subject, CancellationToken cancellationToken)
+    {
+        await using var enumerator = subject.GetAsyncEnumerator(cancellationToken);
+        while (await enumerator.MoveNextAsync().ConfigureAwait(false))
+        {
+            _ = enumerator.Current;
+        }
+    }
+
+    private static async Task<Exception?> EnumerateAndCaptureAsync(
+        IAsyncEnumerable<T> subject,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await EnumerateAsync(subject, cancellationToken).ConfigureAwait(false);
+            return null;
+        }
+        catch (Exception exception)
+        {
+            return exception;
+        }
+    }
+
+    private sealed class EnumerationCancellation
+    {
+        private readonly CancellationTokenSource _source;
+        private Task _dispatch = Task.CompletedTask;
+
+        public EnumerationCancellation(CancellationToken callerToken)
+        {
+            _source = CancellationTokenSource.CreateLinkedTokenSource(callerToken);
+        }
+
+        public CancellationToken Token => _source.Token;
+
+        public void SignalWithoutWaiting()
+        {
+            var dispatch = _source.CancelAsync();
+            ObserveLaterFailure(dispatch);
+            _dispatch = Task.WhenAll(_dispatch, dispatch);
+        }
+
+        public void DisposeAfter(Task enumeration)
+        {
+            var completion = Task.WhenAll(enumeration, _dispatch);
+            _ = completion.ContinueWith(
+                static (completed, state) =>
+                {
+                    if (completed.IsFaulted)
+                    {
+                        _ = completed.Exception;
+                    }
+
+                    ((CancellationTokenSource)state!).Dispose();
+                },
+                _source,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+    }
+
+    private static async Task<bool> WaitForCompletionOrTimeoutAsync(
+        Task operation,
+        TimeSpan timeout,
+        CancellationToken cancellationToken,
+        EnumerationCancellation enumerationCancellation)
+    {
+        using var delayCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var delay = Task.Delay(timeout, delayCancellation.Token);
+        var completed = await Task.WhenAny(operation, delay).ConfigureAwait(false);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            enumerationCancellation.SignalWithoutWaiting();
+            ObserveLaterFailure(operation);
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        if (ReferenceEquals(completed, operation))
+        {
+            delayCancellation.Cancel();
+            return true;
+        }
+
+        enumerationCancellation.SignalWithoutWaiting();
+        ObserveLaterFailure(operation);
+        return false;
+    }
+
+    private static void ObserveLaterFailure(Task operation)
+    {
+        _ = operation.ContinueWith(
+            static completed => { _ = completed.Exception; },
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
     }
 
     private static bool WindowMatches(Queue<T> window, IReadOnlyList<T> expected, IEqualityComparer<T> comparer)

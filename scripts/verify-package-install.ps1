@@ -198,6 +198,7 @@ function Set-MediatorSmokeProgram {
     $programPath = Join-Path $projectDirectory "Program.cs"
     $program = @'
 using AstraFlow.Assertions;
+using AstraFlow.Diagnostics;
 using AstraFlow.Mediator;
 using AstraFlow.Mapper;
 using Microsoft.Extensions.DependencyInjection;
@@ -205,6 +206,11 @@ using System.Runtime.CompilerServices;
 
 var services = new ServiceCollection();
 services.AddAstraFlowMediator(typeof(Program));
+services.AddAstraFlowDiagnostics(options =>
+{
+    options.ValidateRequestCoverage = false;
+    options.ValidateMappingCatalog = false;
+});
 using var provider = services.BuildServiceProvider();
 
 var mediator = provider.GetRequiredService<IMediator>();
@@ -254,6 +260,20 @@ if (responseModel.Id != itemId || responseModel.CreatedAt != createdAt || respon
 Console.WriteLine("AstraFlow mediator package smoke passed.");
 Console.WriteLine("AstraFlow generated mapping package smoke passed.");
 Console.WriteLine("AstraFlow inherited entity to positional record smoke passed.");
+
+var reporter = provider.GetRequiredService<IAstraFlowDiagnosticsReporter>();
+File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "flow-before.json"), reporter.CreateFlowManifestJson());
+services.AddScoped<IRequestHandler<SmokeQuery, string>>(_ => new SmokeQueryHandler());
+services.AddAstraFlowDiagnostics(options =>
+{
+    options.ValidateRequestCoverage = false;
+    options.ValidateMappingCatalog = false;
+});
+using var afterProvider = services.BuildServiceProvider();
+File.WriteAllText(
+    Path.Combine(AppContext.BaseDirectory, "flow-after.json"),
+    afterProvider.GetRequiredService<IAstraFlowDiagnosticsReporter>().CreateFlowManifestJson());
+Console.WriteLine("AstraFlow Diagnostics package produced before/after flow snapshots.");
 
 public sealed record SmokeQuery(string Value) : IRequest<string>;
 
@@ -396,6 +416,7 @@ function Test-AllConsumer {
     Invoke-DotNetStep "Restore net10.0 all-package consumer" @("restore", $project, "--configfile", $config, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
     Invoke-DotNetStep "Build net10.0 all-package consumer" @("build", $project, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
     Invoke-DotNetStep "Run net10.0 all-package consumer" @("run", "--project", $project, "--no-build")
+    $script:FlowManifestOutputDirectory = Join-Path (Split-Path -Parent $project) "bin\Debug\net10.0"
 }
 
 function Test-AssertionsOnlyConsumer {
@@ -405,6 +426,10 @@ function Test-AssertionsOnlyConsumer {
     $programPath = Join-Path (Split-Path -Parent $project) "Program.cs"
     $program = @'
 using AstraFlow.Assertions;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
 
 201.Should().Be(201);
 new[] { 1, 2, 3 }.Should().Contain(1, 3);
@@ -414,6 +439,31 @@ new[] { 1, 2, 3 }.Should().Contain(1, 3);
     .WithMessage("*sample failure*");
 
 Console.WriteLine("AstraFlow.Assertions standalone package smoke passed.");
+
+await ValuesAsync().Should().CompleteWithinAsync(TimeSpan.FromSeconds(1));
+await ValuesAsync().Should().NotThrowWithinAsync(TimeSpan.FromSeconds(1));
+await PendingAsync().Should().NotCompleteWithinAsync(TimeSpan.FromMilliseconds(10));
+await ThrowsAsync().Should().ThrowWithinAsync<InvalidOperationException>(TimeSpan.FromSeconds(1));
+Console.WriteLine("AstraFlow.Assertions timed async-enumerable package smoke passed.");
+
+static async IAsyncEnumerable<int> ValuesAsync()
+{
+    yield return 1;
+    await Task.Yield();
+}
+
+static async IAsyncEnumerable<int> PendingAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+{
+    yield return 1;
+    await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+}
+
+static async IAsyncEnumerable<int> ThrowsAsync()
+{
+    yield return 1;
+    await Task.Yield();
+    throw new InvalidOperationException("consumer smoke failure");
+}
 '@
     Set-Content -LiteralPath $programPath -Value $program -Encoding UTF8
 
@@ -453,6 +503,23 @@ function Test-CliTool {
     & $command inspect $repoRoot
     if ($LASTEXITCODE -ne 0) {
         throw "AstraFlow.Cli inspect smoke failed with exit code $LASTEXITCODE."
+    }
+
+    $beforeManifest = Join-Path $script:FlowManifestOutputDirectory "flow-before.json"
+    $afterManifest = Join-Path $script:FlowManifestOutputDirectory "flow-after.json"
+    if (-not (Test-Path -LiteralPath $beforeManifest) -or -not (Test-Path -LiteralPath $afterManifest)) {
+        throw "The package consumer did not create both flow manifest snapshots."
+    }
+
+    Write-Host "==> Run AstraFlow.Cli before/after flow manifest smoke"
+    $diffOutput = & $command diff $beforeManifest $afterManifest
+    if ($LASTEXITCODE -ne 0) {
+        throw "AstraFlow.Cli flow manifest diff smoke failed with exit code $LASTEXITCODE."
+    }
+
+    $diffReport = $diffOutput | ConvertFrom-Json
+    if ($diffReport.status -ne "changed" -or -not ($diffReport.findings | Where-Object { $_.code -eq "AFCLI2408" })) {
+        throw "AstraFlow.Cli flow manifest diff did not report the expected changed partial snapshot."
     }
 }
 

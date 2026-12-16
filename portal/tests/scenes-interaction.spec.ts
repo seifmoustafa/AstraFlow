@@ -12,6 +12,14 @@ function getPackageReleaseLabel(packageId: string): string {
   return `Published · ${version} NuGet`;
 }
 
+function getPublishedPackageVersion(packageId: string): string {
+  const pkg = getAllPackages().find((p) => p.id === packageId);
+  if (!pkg || pkg.release.availability !== 'published') {
+    throw new Error(`Package ${packageId} has no published release.`);
+  }
+  return pkg.release.version;
+}
+
 const MAIN_ROUTES = [
   "/",
   "/packages",
@@ -295,13 +303,16 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await expect(composer).toContainText(/Separate test-project references/i);
 
     await cliTab.click();
-    await expect(outputPre).toContainText("dotnet add package AstraFlow.Assertions --version " + LATEST_PUBLISHED_VERSION);
-    await expect(composer).toContainText(LATEST_PUBLISHED_VERSION + " · Published");
+    const assertionsVersion = getPublishedPackageVersion('AstraFlow.Assertions');
+    await expect(outputPre).toContainText(
+      `dotnet add package AstraFlow.Assertions --version ${assertionsVersion}`,
+    );
+    await expect(composer).toContainText(`${assertionsVersion} · Published`);
 
     const assertionsDirectoryCard = page.locator(
       'article[id="AstraFlow.Assertions"]',
     );
-    await expect(assertionsDirectoryCard).toContainText(LATEST_PUBLISHED_VERSION + " · Published");
+    await expect(assertionsDirectoryCard).toContainText(`${assertionsVersion} · Published`);
 
     const packageDirectorySearch = page.getByRole("searchbox", {
       name: "Filter package directory",
@@ -460,16 +471,21 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await expect(page.locator("main")).toContainText(/ALIASED ROUTE/i);
     await expect(page.locator("main")).toContainText("/docs/getting-started");
 
-    // Verify legacy redirect route /docs/adr/0001-generated-mapper resolves to canonical /docs/generated-mapping
-    const legacyResp = await page.goto("/docs/adr/0001-generated-mapper", {
-      waitUntil: "networkidle",
-    });
-    expect(legacyResp?.status()).toBe(200);
-    await expect(page.locator("h1")).toBeVisible();
-    await expect(page.locator("main")).toContainText("/docs/generated-mapping");
-    await expect(page.locator("main")).not.toContainText(
-      /ADR-000|Architecture Decision/i,
-    );
+    // Internal planning slugs must not be published as portal routes.
+    for (const internalSlug of [
+      "security-and-supply-chain",
+      "branch-protection-rollout",
+      "api-governance",
+      "engineering-blueprint",
+      "adr/0001-generated-mapper",
+      "adr/0002-generated-mediator",
+      "adr/0003-flow-manifest",
+    ]) {
+      const internalSlugResponse = await page.goto(`/docs/${internalSlug}`, {
+        waitUntil: "networkidle",
+      });
+      expect(internalSlugResponse?.status()).toBe(404);
+    }
   });
 
   test("5. Guides GuidesKineticRunway milestones 01..06 mouse & keyboard + published suite", async ({
@@ -638,7 +654,6 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await expect(latestRelease).toBeVisible();
     await latestRelease.click();
     await expect(page.locator(`article[id="${latestMeta.anchorId}"]`)).toBeVisible();
-
     await majorPill.click();
     if (majorMeta) {
       await expect(page.locator(`article[id="${majorMeta.anchorId}"]`)).toBeVisible();
@@ -670,6 +685,10 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
 
     expect(latestMeta.version).toBe(LATEST_PUBLISHED_VERSION);
     expect(latestMeta.status).toBe('latest');
+    expect(releases.find((release) => release.version === LATEST_PUBLISHED_VERSION)).toMatchObject({
+      isPublished: true,
+      isUnreleased: false,
+    });
     const spineTargets = [latestMeta, featureMeta, minorArchiveMeta].filter(
       (entry): entry is NonNullable<typeof entry> => Boolean(entry),
     );
@@ -685,7 +704,9 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
 
       const article = page.locator(`article[id="${rel.anchorId}"]`);
       await expect(article).toBeVisible();
-      if (rel.status === 'latest') {
+      if (rel.isUnreleased) {
+        await expect(article).toContainText(rel.statusLabel);
+      } else if (rel.status === 'latest') {
         await expect(article).toContainText(rel.statusLabel);
         await expect(article).toContainText(
           rel.releaseTypeLabel.replace(/ Release$/, ''),

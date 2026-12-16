@@ -5,7 +5,7 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.OpenTelemetry --version 2.4.7
+dotnet add package AstraFlow.OpenTelemetry --version 2.5.0
 ```
 
 Register it after mediator registration:
