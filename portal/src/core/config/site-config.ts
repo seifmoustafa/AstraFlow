@@ -20,7 +20,7 @@ export const KNOWN_RELEASE_DATES: Readonly<Record<string, string>> = {
 
 export const LICENSE_NAME = 'MIT';
 
-export const GITHUB_OWNER = 'seifmoustafa';
+export const GITHUB_OWNER = 'SCRIPE-org';
 export const GITHUB_REPO = 'AstraFlow';
 export const GITHUB_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}`;
 export const NUGET_BASE_URL = 'https://www.nuget.org/packages';

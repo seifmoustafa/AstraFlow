@@ -15,7 +15,7 @@ git init
 git add .
 git commit -m "Initial AstraFlow v1 package family"
 git branch -M main
-git remote add origin https://github.com/seifmoustafa/AstraFlow.git
+git remote add origin https://github.com/SCRIPE-org/AstraFlow.git
 git push -u origin main
 ```
 
@@ -29,11 +29,11 @@ The `Publish AstraFlow Packages` workflow uses GitHub Actions OIDC with `NuGet/l
 
 ### NuGet Trusted Publishing policy
 
-Create an active Trusted Publishing policy for the `seifmoustafa/AstraFlow` GitHub repository with these values:
+Create an active Trusted Publishing policy for the `SCRIPE-org/AstraFlow` GitHub repository with these values:
 
 - Package owner: the NuGet account that owns the AstraFlow packages.
 - Publisher: GitHub Actions.
-- Repository owner: `seifmoustafa`.
+- Repository owner: `SCRIPE-org`.
 - Repository: `AstraFlow`.
 - Workflow file: `publish-nuget.yml` (filename only; do not enter the GitHub URL or `.github/workflows/` path).
 - Environment: `nuget`, matching `environment: nuget` in `.github/workflows/publish-nuget.yml`.

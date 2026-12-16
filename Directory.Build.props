@@ -15,14 +15,14 @@
     <Copyright>Copyright (c) AstraFlow Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://astraflow.org</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/seifmoustafa/AstraFlow</RepositoryUrl>
+    <RepositoryUrl>https://github.com/SCRIPE-org/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReleaseNotes>AstraFlow 2.5.0:
       - Add time-bounded async-enumerable completion and exception assertions on .NET 8+ targets.
       - Add partial versioned Diagnostics flow-manifest snapshots and saved-manifest semantic diffs in AstraFlow.Cli.
-      - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
-      - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
+      - Full changelog: https://github.com/SCRIPE-org/AstraFlow/blob/main/CHANGELOG.md
+      - GitHub releases: https://github.com/SCRIPE-org/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <Deterministic>true</Deterministic>

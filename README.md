@@ -1,6 +1,6 @@
 # AstraFlow
 
-![AstraFlow — Engineered Clarity](https://raw.githubusercontent.com/seifmoustafa/AstraFlow/main/assets/astraflow-readme.png)
+![AstraFlow — Engineered Clarity](https://raw.githubusercontent.com/SCRIPE-org/AstraFlow/main/assets/astraflow-readme.png)
 
 A modular .NET suite of **16 focused packages** for explicit request dispatch, object mapping, query projections, compile-time analyzers, source generators, diagnostics, observability, and test workflows. Install only the packages your application needs and keep optional integrations isolated.
 
