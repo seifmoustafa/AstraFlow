@@ -350,7 +350,7 @@ test.describe("AstraFlow Brand Lock Verification", () => {
       await expect(desktopGhLink).toBeVisible();
       await expect(desktopGhLink).toHaveAttribute(
         "href",
-        "https://github.com/seifmoustafa/AstraFlow",
+        "https://github.com/SCRIPE-org/AstraFlow",
       );
       await expect(desktopGhLink.locator("svg").first()).toBeVisible();
       const rect = await desktopGhLink.boundingBox();
@@ -370,7 +370,7 @@ test.describe("AstraFlow Brand Lock Verification", () => {
       await expect(mobileGhLink).toBeVisible();
       await expect(mobileGhLink).toHaveAttribute(
         "href",
-        "https://github.com/seifmoustafa/AstraFlow",
+        "https://github.com/SCRIPE-org/AstraFlow",
       );
       await expect(mobileGhLink.locator("svg").first()).toBeVisible();
 

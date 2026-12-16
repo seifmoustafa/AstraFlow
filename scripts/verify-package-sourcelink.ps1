@@ -73,7 +73,7 @@ try {
                     throw "Could not parse SourceLink metadata in '$($package.Name)' / '$($pdb.Name)'. Output:`n$output"
                 }
 
-                $expectedSourcePrefix = "https://raw.githubusercontent.com/seifmoustafa/AstraFlow/$commit/"
+                $expectedSourcePrefix = "https://raw.githubusercontent.com/SCRIPE-org/AstraFlow/$commit/"
                 $hasCommitPinnedSource = @($sourceUrls | Where-Object {
                     $_.StartsWith($expectedSourcePrefix, [System.StringComparison]::OrdinalIgnoreCase)
                 }).Count -gt 0
