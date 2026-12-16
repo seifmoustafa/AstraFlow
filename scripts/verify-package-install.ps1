@@ -173,21 +173,6 @@ function Add-AstraFlowPackage {
     Invoke-DotNetStep "Add $PackageId to $(Split-Path -Leaf $Project)" @("add", $Project, "package", $PackageId, "--version", $Version, "--no-restore")
 }
 
-function Add-NuGetPackage {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Project,
-
-        [Parameter(Mandatory = $true)]
-        [string]$PackageId,
-
-        [Parameter(Mandatory = $true)]
-        [string]$PackageVersion
-    )
-
-    Invoke-DotNetStep "Add $PackageId to $(Split-Path -Leaf $Project)" @("add", $Project, "package", $PackageId, "--version", $PackageVersion, "--no-restore")
-}
-
 function Set-MediatorSmokeProgram {
     param(
         [Parameter(Mandatory = $true)]
@@ -409,8 +394,8 @@ function Test-AllConsumer {
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Generators"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Mapper.EntityFrameworkCore"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow"
-    Add-NuGetPackage -Project $project -PackageId "Microsoft.Extensions.DependencyInjection" -PackageVersion "10.0.2"
 
+    # Exercise the DependencyInjection version supplied by the packed Mediator dependency graph.
     Set-MediatorSmokeProgram -Project $project
 
     Invoke-DotNetStep "Restore net10.0 all-package consumer" @("restore", $project, "--configfile", $config, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
