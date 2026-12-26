@@ -442,6 +442,7 @@ using System.Threading.Tasks;
 201.Should().Be(201);
 int? status = 201;
 status.Should().BeOneOf(200, 201);
+status.Should().NotBeOneOf(400, 500).NotBeOneOf(new[] { 400, 500 }, "operation {0} failed", 1);
 status.Should().BeOneOf(new[] { 200, 201 }, "operation {0} succeeded", 1);
 new[] { 1, 2, 3 }.Should().Contain(1, 3);
 ((Action)(() => throw new InvalidOperationException("sample failure")))

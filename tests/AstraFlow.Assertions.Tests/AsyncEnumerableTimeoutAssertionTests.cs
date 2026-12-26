@@ -330,7 +330,10 @@ public sealed class AsyncEnumerableTimeoutAssertionTests
 
         try
         {
-            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            // A cancellable delay can resume and dispose the registration before the callback starts.
+            // Keep the iterator alive until the test explicitly releases the blocked callback.
+            await releaseCallback.Task;
+            cancellationToken.ThrowIfCancellationRequested();
         }
         finally
         {

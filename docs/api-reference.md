@@ -17,7 +17,7 @@ This reference describes the AstraFlow `2.4.x` API, the `2.5.0` release and `2.6
 
 ## Local 2.6.0 preview
 
-- [Nullable assertions](assertions.md) add `BeOneOf(T[] expected, string? because, params object?[] becauseArgs)`, returning the same assertion object. Enum failures display the value.
+- [Nullable assertions](assertions.md) add `BeOneOf(T[] expected, string? because, params object?[] becauseArgs)` and `NotBeOneOf(T[] unexpected, string? because, params object?[] becauseArgs)`. Both return the same assertion object. Enum failures display the value.
 - [Convention maps](convention-mapping.md) add `AllowUnmappedSource<TMember>(Expression<Func<TSource, TMember>> sourceMember)`, returning the same mapping expression. The acknowledgement affects unused-source findings only.
 
 ## Assertions API (`2.5.0`)

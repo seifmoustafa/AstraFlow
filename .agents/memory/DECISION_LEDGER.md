@@ -33,3 +33,8 @@ Durable choices for the active AstraFlow release work. Source and verification s
 - Preserve release/2.5.0 at d6477f1. Develop #104, safe enum rendering and #103 on feature/2-6-0-developer-experience. Publication and hosted review remain separate.
 - Record intentional unused source properties as informational AFC020 per pair. Flow Manifest v1 excludes findings. Reopen only with a concrete policy-diff use case and schema review.
 - The sanitized project-reference reproduction yielded two AFCLI2404 findings versus zero with the type in the selected project. Keep unresolved calls unknown. See [pilot criteria](../../docs/plans/v2.6-preview.md) before making adoption claims.
+
+## 2026-12-26 — 2.6 preview review
+
+- Pair nullable inclusion and exclusion reason overloads. Keep the variadic APIs, null behavior and failure-only formatting. Revisit string overloads only with binding evidence.
+- Count a successfully consumed nested path against its source root. Keep the path in the plan. Prefer exact names within an included parent or unflattened lookup and report ambiguous fallback candidates via AFC003. Review cross-parent ordering separately.

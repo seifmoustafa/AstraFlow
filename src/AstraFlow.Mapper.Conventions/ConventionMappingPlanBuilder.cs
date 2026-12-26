@@ -185,7 +185,9 @@ internal static class ConventionMappingPlanBuilder
                 continue;
             }
 
-            usedSourceMembers.Add(sourceMemberName);
+            // Findings describe top-level properties, while the plan retains the full source path.
+            var separator = sourceMemberName.IndexOf('.');
+            usedSourceMembers.Add(separator < 0 ? sourceMemberName : sourceMemberName.Substring(0, separator));
             var valueTransformer = ResolveValueTransformer(definition, destinationProperty.PropertyType);
             var decisionText = GetDecisionText(memberConfiguration, compatibility, sourceResolution, valueTransformer);
             if (isConstructorBound)
@@ -492,11 +494,16 @@ internal static class ConventionMappingPlanBuilder
             if (sourceParent is null)
                 continue;
 
-            var child = GetReadableProperties(sourceParent.PropertyType)
-                .SingleOrDefault(property => MemberNameEquals(property.Name, destinationMemberName, allowCaseInsensitive));
-            if (child is null)
+            var matches = FindSourceMatches(GetReadableProperties(sourceParent.PropertyType), destinationMemberName, allowCaseInsensitive);
+            if (matches.Length == 0)
                 continue;
+            if (matches.Length > 1)
+            {
+                return new SourceMemberResolution(null, null, null, null, true,
+                    matches.Select(property => $"{sourceParent.Name}.{property.Name}").ToArray());
+            }
 
+            var child = matches[0];
             var sourcePath = $"{sourceParent.Name}.{child.Name}";
             return new SourceMemberResolution(
                 sourcePath,
@@ -545,19 +552,11 @@ internal static class ConventionMappingPlanBuilder
         bool allowCaseInsensitive)
     {
         var flattenedName = string.Concat(destinationTarget.Path.Select(property => property.Name));
-        var sourceProperty = sourceProperties.SingleOrDefault(property =>
-            MemberNameEquals(property.Name, flattenedName, allowCaseInsensitive));
-        if (sourceProperty is null)
-            return null;
+        var resolution = ResolveSourceMemberByName(sourceProperties, flattenedName, null, allowCaseInsensitive);
+        if (resolution.IsAmbiguous)
+            return resolution;
 
-        return new SourceMemberResolution(
-            sourceProperty.Name,
-            sourceProperty.PropertyType,
-            sourceProperty,
-            source => sourceProperty.GetValue(source),
-            false,
-            Array.Empty<string>(),
-            "Unflattened");
+        return resolution.SourceProperty is null ? null : resolution with { DecisionOverride = "Unflattened" };
     }
 
     private static PropertyInfo[] FindSourceMatches(

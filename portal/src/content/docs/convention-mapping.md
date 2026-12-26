@@ -63,6 +63,8 @@ public sealed class CatalogMappingProfile : ConventionMappingProfile
 
 **Planned for 2.6.0** — If `ProductDto` deliberately leaves out `ProductEntity.InternalCode`, use `CreateMap<ProductEntity, ProductDto>().AllowUnmappedSource(s => s.InternalCode)`. The mapping plan records the unused property as an informational finding for this pair. Other unused properties still produce warnings. This setting does not prevent a matching property from being mapped or grant permission to map sensitive data.
 
+In the 2.6 preview, mapping `Address.City` through flattening or included members counts `Address` as used. The plan retains the full path. Included and unflattened lookups prefer exact names. Ambiguous case-insensitive matches produce `AFC003` with the candidate names.
+
 ## Update Mapping with `IConventionMapper`
 
 Use `IConventionMapper.MapInto` to update an existing destination instance when `.EnableUpdateMapping()` is enabled on that pair:

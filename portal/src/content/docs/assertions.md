@@ -79,7 +79,7 @@ The 2.4.4 release adds string `NotContainEquivalentOf(unexpected)`, which reject
 
 `BeNull` and `NotHaveValue` pass for null. `NotBeNull`, `HaveValue`, `Which`, and operations that need to inspect a value—including `Be(T)`, comparisons, ranges, `BeOneOf`, and numeric checks—fail for null. `NotBe(T)` and `NotBeOneOf(...)` pass for null because it cannot equal a supplied value.
 
-**Planned for 2.6.0** — For a nullable retry count, use `retries.Should().BeOneOf(new[] { 2, 3, 4 }, "the {0} policy limits retries", "standard")` to explain the allowed values. The assertion formats the reason only if the value is null or outside the supplied set. Existing calls such as `BeOneOf(2, 3, 4)` keep their behavior.
+**Planned for 2.6.0** — For a nullable retry count, use `retries.Should().BeOneOf(new[] { 2, 3, 4 }, "the {0} policy limits retries", "standard")` to explain the allowed values. The assertion formats the reason only if the value is null or outside the supplied set. Use `retries.Should().NotBeOneOf(new[] { 0, 1 }, "retry policy {0}", "standard")` to explain an exclusion. A null subject passes the exclusion. Both methods keep the existing variadic syntax.
 
 Nullable enum values also support `BeDefined`, `NotBeDefined`, `HaveFlag`, and `NotHaveFlag`. Each checks the underlying enum value and fails when the nullable subject is null.
 

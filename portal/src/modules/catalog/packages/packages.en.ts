@@ -293,7 +293,7 @@ export const packagesEn = {
         'AssertionScope aggregates failures from explicitly checked synchronous and awaited asynchronous actions, with nested-scope forwarding',
         'IAsyncEnumerable<T> assertions on net8.0, net9.0, and net10.0 for comparer-aware uniqueness and duplicate membership, predicate checks, sequential per-item callbacks, ordered/consecutive subsequences, single-item, ordered equality, and expected producer-exception checks; acquired enumerators are cancellation-aware and disposed',
         'AstraFlow 2.5.0: CompleteWithinAsync, NotCompleteWithinAsync, ThrowWithinAsync<TException>, and NotThrowWithinAsync with cooperative cancellation and observed late faults',
-        'Planned for AstraFlow 2.6.0 — formatted reasons for nullable BeOneOf and distinct expected and actual values in enum equality failures',
+        'Planned for AstraFlow 2.6.0 — formatted reasons for nullable BeOneOf or NotBeOneOf and distinct expected and actual values in enum equality failures',
         'NotContainInOrderAsync and NotContainInConsecutiveOrderAsync reject gapped or adjacent matches; both require a non-null subject, accept empty expectations, use default equality, consume finite expected inputs at most once, forward cancellation when acquiring the async enumerator, dispose it, and report only the ending index without item values',
         'FluentActions.Invoking/Awaiting/Enumerating and subject extensions defer operations until asserted; Task helpers are available on all targets, ValueTask subject Awaiting extensions on net8.0+, and lazy iterator factories are fully enumerated and disposed',
       ],

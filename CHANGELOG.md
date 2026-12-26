@@ -10,7 +10,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
-- Add formatted failure reasons to nullable `BeOneOf` calls with an expected array.
+- Add formatted failure reasons to nullable `BeOneOf` and `NotBeOneOf` calls with an array.
 - Add `AllowUnmappedSource` to acknowledge an unused property on a single convention map. The plan records the omission as an informational finding.
 
 ### Changed
@@ -19,7 +19,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Fixed
 
-- None.
+- Count successfully mapped nested source paths as used in strict convention maps. Report ambiguous included and unflattened matches with `AFC003`.
 
 ### Deprecated
 

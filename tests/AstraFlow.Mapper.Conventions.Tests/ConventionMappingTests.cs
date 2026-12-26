@@ -660,6 +660,69 @@ public sealed class ConventionMappingTests
     }
 
     [Fact]
+    public void NestedSourcePaths_CountAsUsedInStrictMode()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<CustomerWithAddress, FlatCustomerDto>()
+                .EnableFlattening();
+            catalog.CreateMap<CustomerEnvelope, ContactDto>()
+                .IncludeMembers(source => source.Contact)
+                .AllowUnmappedSource(source => source.Contact);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        mapper.Map<FlatCustomerDto>(new CustomerWithAddress(new CustomerAddress("Cairo"))).AddressCity.Should().Be("Cairo");
+        mapper.Map<ContactDto>(new CustomerEnvelope(new ContactInfo("mail"))).Email.Should().Be("mail");
+        foreach (var plan in provider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans())
+            plan.Findings.Should().NotContain(finding => finding.Code == "AFC002" || finding.Code == "AFC020");
+    }
+
+    private sealed record AmbiguousEnvelope(AmbiguousCustomerEntity Customer);
+
+    [Fact]
+    public void UnflattenedCaseInsensitiveCollision_ReportsBothCandidates()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousFlatAddress, CustomerWithWritableAddress>()
+                .EnableUnflattening()
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var mapper = provider.GetRequiredService<IMapper>();
+        var act = () => mapper.Map<CustomerWithWritableAddress>(new AmbiguousFlatAddress("one", "two"));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*ADDRESSCITY*addresscity*");
+    }
+
+    private sealed record AmbiguousFlatAddress(string ADDRESSCITY, string addresscity);
+
+    [Fact]
+    public void IncludedMember_PrefersExactSpellingBeforeCaseInsensitiveFallback()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousEnvelope, ExactNameDto>()
+                .IncludeMembers(source => source.Customer)
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var source = new AmbiguousEnvelope(new AmbiguousCustomerEntity("exact", "other"));
+        provider.GetRequiredService<IMapper>().Map<ExactNameDto>(source).Name.Should().Be("exact");
+    }
+
+    private sealed class ExactNameDto
+    {
+        public string? Name { get; set; }
+    }
+
+    [Fact]
+    public void IncludedCaseInsensitiveCollision_ReportsQualifiedCandidates()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousEnvelope, AmbiguousCustomerDto>()
+                .IncludeMembers(source => source.Customer)
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var mapper = provider.GetRequiredService<IMapper>();
+        var act = () => mapper.Map<AmbiguousCustomerDto>(new AmbiguousEnvelope(new AmbiguousCustomerEntity("one", "two")));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Customer.Name*Customer.name*");
+    }
+
+    [Fact]
     public void Map_WithCustomSourceExpression_MapsConfiguredExpression()
     {
         using var provider = CreateServices(

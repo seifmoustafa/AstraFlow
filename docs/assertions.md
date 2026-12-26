@@ -5,10 +5,11 @@ In the local 2.6.0 preview, supply an array and an optional formatted reason whe
 ```csharp
 int? status = 201;
 status.Should().BeOneOf(200, 201);
+status.Should().NotBeOneOf(new[] { 400, 500 }, "step {0} failed", 3);
 status.Should().BeOneOf(new[] { 200, 201 }, "step {0} succeeded", 3);
 ```
 
-Both checks require a value. A null subject or mismatch includes the supplied reason, formatted only on failure. A null expected array is invalid. The existing variadic overload remains available. Enum comparisons now distinguish values such as `DayOfWeek.Monday` and `DayOfWeek.Friday` in failures. Unnamed values use their number. Avoid putting sensitive data in reasons or enum names.
+`BeOneOf` requires a value. `NotBeOneOf` accepts null and fails only for an excluded value. Both format the supplied reason only on failure, reject null arrays and retain their variadic overloads. Enum comparisons now distinguish values such as `DayOfWeek.Monday` and `DayOfWeek.Friday` in failures. Unnamed values use their number. Avoid putting sensitive data in reasons or enum names.
 
 `AstraFlow.Assertions` is the general-purpose assertion library for tests of any .NET application. It checks values returned by the code under test and observable effects such as emitted items or thrown exceptions. It is independent of AstraFlow's mediator/mapper runtime and of test runners. The package is published; install the latest version from NuGet with:
 

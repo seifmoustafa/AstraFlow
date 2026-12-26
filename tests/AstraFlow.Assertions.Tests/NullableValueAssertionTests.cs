@@ -65,6 +65,24 @@ public sealed class NullableValueAssertionTests
     }
 
     [Fact]
+    public void NotBeOneOf_PreservesNullParamsAndLazyFormatting()
+    {
+        var subject = ((int?)5).Should();
+        var missing = ((int?)null).Should();
+        Assert.Same(subject, subject.NotBeOneOf(1, 2));
+        Assert.Same(subject, subject.NotBeOneOf(new[] { 1, 2 }, "unused {1}", 0));
+        Assert.Same(missing, missing.NotBeOneOf(new[] { 5 }, "unused {1}", 0));
+        Assert.Same(subject, subject.NotBeOneOf(Array.Empty<int>(), "unused {1}", 0));
+        Assert.Equal("unexpected", Assert.Throws<ArgumentNullException>(() =>
+            missing.NotBeOneOf(null!, "unused {1}", 0)).ParamName);
+        var failure = Assert.Throws<AstraFlowAssertionException>(() =>
+            subject.NotBeOneOf(new[] { 5 }, "retry {0} is blocked", 42));
+        Assert.Equal("Expected the nullable value to match none of the supplied values. Because retry 42 is blocked.", failure.Message);
+        Assert.Equal(Assert.Throws<AstraFlowAssertionException>(() => subject.NotBeOneOf(5)).Message,
+            Assert.Throws<AstraFlowAssertionException>(() => subject.NotBeOneOf(new[] { 5 }, because: null)).Message);
+    }
+
+    [Fact]
     public void BeOneOf_ValidatesExpectedBeforeMembershipOrFormatting()
     {
         int? missing = null;

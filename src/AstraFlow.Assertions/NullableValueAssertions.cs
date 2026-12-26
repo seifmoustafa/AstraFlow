@@ -261,6 +261,14 @@ public sealed class NullableValueAssertions<T> where T : struct
 
     /// <summary>Asserts that the subject matches none of the supplied values; a null subject is allowed.</summary>
     public NullableValueAssertions<T> NotBeOneOf(params T[] unexpected)
+        => NotBeOneOf(unexpected, because: null);
+
+    /// <summary>Asserts exclusion and formats the supplied context only on failure.</summary>
+    /// <param name="unexpected">Disallowed values. A null subject always passes.</param>
+    /// <param name="because">Why the assertion is expected to pass. Composite format items are supported.</param>
+    /// <param name="becauseArgs">Values used to format <paramref name="because"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="unexpected"/> is null.</exception>
+    public NullableValueAssertions<T> NotBeOneOf(T[] unexpected, string? because, params object?[] becauseArgs)
     {
         if (unexpected is null)
         {
@@ -276,7 +284,7 @@ public sealed class NullableValueAssertions<T> where T : struct
         {
             if (EqualityComparer<T>.Default.Equals(_actual.Value, unexpected[index]))
             {
-                AssertionFailure.Fail("Expected the nullable value to match none of the supplied values.");
+                AssertionFailure.FailWithBecause("Expected the nullable value to match none of the supplied values.", because, becauseArgs);
             }
         }
 
