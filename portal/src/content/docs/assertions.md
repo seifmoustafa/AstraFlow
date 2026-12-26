@@ -71,11 +71,15 @@ Type metadata assertions start with `typeof(MyService).Should()`. `Be(expectedTy
 
 The 2.4.4 release adds string `NotContainEquivalentOf(unexpected)`, which rejects a substring using ordinal case-insensitive comparison and omits both strings from failure messages. For `IEnumerable<string>`, the new `Contain(expected, because, args)` overload overlaps with `Contain(params T[])`: cast string formatting arguments to `object` to select the reason overload, and pass multiple expected strings as one array (`Contain(new[] { first, second })`).
 
+**Planned for 2.6.0** — Failed enum equality checks with `Be` distinguish the expected and actual values, such as `OrderStatus.Approved` and `OrderStatus.Pending`. Equality rules stay the same.
+
 ### Nullable value checks
 
 `Should()` on any nullable value type (`T?`) returns `NullableValueAssertions<T>` on all package targets: `netstandard2.0`, `net8.0`, `net9.0`, and `net10.0`. `Which` returns the underlying value and fails when the subject is null. Presence checks are `BeNull`, `NotBeNull`, `HaveValue`, and `NotHaveValue`; equality checks are `Be(T)` and `NotBe(T)`. Comparison checks include `BeGreaterThan`, `BeGreaterThanOrEqualTo`, `BeLessThan`, and `BeLessThanOrEqualTo`. These comparisons and `BeInRange` use `Comparer<T>.Default` and require a default ordering. `BeInRange` uses inclusive bounds, and `BeOneOf` / `NotBeOneOf` use `EqualityComparer<T>.Default`.
 
 `BeNull` and `NotHaveValue` pass for null. `NotBeNull`, `HaveValue`, `Which`, and operations that need to inspect a value—including `Be(T)`, comparisons, ranges, `BeOneOf`, and numeric checks—fail for null. `NotBe(T)` and `NotBeOneOf(...)` pass for null because it cannot equal a supplied value.
+
+**Planned for 2.6.0** — For a nullable retry count, use `retries.Should().BeOneOf(new[] { 2, 3, 4 }, "the {0} policy limits retries", "standard")` to explain the allowed values. The assertion formats the reason only if the value is null or outside the supplied set. Use `retries.Should().NotBeOneOf(new[] { 0, 1 }, "retry policy {0}", "standard")` to explain an exclusion. A null subject passes the exclusion. Both methods keep the existing variadic syntax.
 
 Nullable enum values also support `BeDefined`, `NotBeDefined`, `HaveFlag`, and `NotHaveFlag`. Each checks the underlying enum value and fails when the nullable subject is null.
 

@@ -163,7 +163,7 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | JSON mapping helpers | Research | Should not replace serializers. |
 | Compile-time mapping plan generation | Planned | Source generator phase. |
 | Mapping analyzer code fixes | Candidate | Generate missing declared mappings or fix drift. |
-| Plan-visible per-mapping source-member omission acknowledgements (#103) | Deferred to 2.6.0 planning | Keep acknowledgements scoped and visible in mapping plans; decide whether they belong in the Flow Manifest before implementation. |
+| Plan-visible per-mapping source-member omission acknowledgements (#103) | Local 2.6.0 preview | Keep acknowledgements scoped and visible in mapping plans; Flow Manifest v1 excludes plan findings. |
 
 ## Projection And Query Ideas
 
@@ -214,7 +214,7 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | Notification recording assertions | Done | Shipped in `1.3.0`; verifies events published in tests. |
 | Handler harness | Done | Shipped in `1.3.0`; focused handler tests. |
 | Pipeline harness | Done | Shipped in `1.3.0`; order and short-circuit tests. |
-| Stream handler harness | Planned | After stream support. |
+| Stream handler harness | Planned | Extend coverage beyond the existing fake mediator. Observe invocation, enumeration, cancellation and disposal in [stream integration tests](plans/development-kit.md#stream-integration). |
 | Exception handler harness | Planned | After exception support. |
 | Mapper rule assertions | Done | Shipped in `1.3.0`; verifies rule ownership. |
 | Mapping snapshot helper | Candidate | Deterministic output snapshots. |
@@ -225,8 +225,8 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | Diagnostics snapshot helper | Candidate | Golden report tests. |
 | Upgrade smoke-test harness | Planned | Restore previous packages, upgrade, then build/test representative consumers. |
 | Assertions capability expansion | Selected as an independent v2.5.0 development track; see [v2.5 Assertions plan](plans/v2.5-assertions.md) | Lead with bounded async-enumerable completion/failure semantics. Add exact behavior-tested CLI mappings only for evidenced migrations. Do not add APIs to 2.4.x patches. |
-| Nullable `BeOneOf` formatted failure context (#104) | Deferred to 2.6.0 planning | Preserve existing overload resolution and format context only on failure; see the open issue acceptance criteria. |
-| Enum comparison failure rendering | Candidate from a sanitized consumer report (2026-11-18) | Review safe formatting for `ObjectAssertions<T>.Be` so enum failures distinguish symbolic values or underlying numbers while preserving formatted `because` context. Comparison behavior is correct; no 2.4.x hotfix or 2.5.0 scope change is requested. |
+| Nullable `BeOneOf` formatted failure context (#104) | Local 2.6.0 preview | Preserve existing overload resolution and format context only on failure; see the open issue acceptance criteria. |
+| Enum comparison failure rendering | Local 2.6.0 preview from a sanitized consumer report | Use safe formatting for `ObjectAssertions<T>.Be` so enum failures distinguish symbolic values or underlying numbers while preserving formatted `because` context. Comparison behavior is correct; no 2.4.x hotfix or 2.5.0 scope change is requested. |
 | Public API approval tests | In progress in v2.3.0 | `scripts/verify-public-api-baselines.ps1` gates target-specific API ID drift in CI. |
 | Analyzer/generator snapshot helpers | Planned | Required once compile-time packages exist. |
 | Test fixture builders | Candidate | Useful if minimal and optional. |
@@ -241,7 +241,7 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | Duplicate request handler analyzer | Done | Shipped in `1.8.1` as `AFAN0102`. |
 | Ambiguous request contract analyzer | Done | Shipped in `1.8.1` as `AFAN0103`. |
 | Missing stream handler analyzer | Done | Shipped in `1.8.1` as `AFAN0104`. |
-| Behavior ordering analyzer | Planned | Configurable order rules. |
+| Behavior ordering analyzer | Planned | Start with provable registration facts. Investigate authorization after cache lookup, cacheable writes, missing stream coverage and work before authorization. Preserve unknowns. |
 | Unsafe singleton lifetime analyzer | Done | Shipped in `1.8.1` as `AFAN0105` for request and stream handlers. |
 | Controller injects full mediator but only sends | Planned | Encourage narrow interfaces. |
 | Mapper declaration drift analyzer | Done | Shipped in `1.8.2` as `AFAN0201` for undeclared mapping rules. |
@@ -280,10 +280,11 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | `astraflow inspect notifications` | Done, expand | First notification inspection shipped in `1.10.0`; future work can add richer runtime metadata. |
 | `astraflow inspect mappings` | Done, expand | First mapping inspection shipped in `1.10.0`; future work can add mapping plan details. |
 | `astraflow inspect projections` | Done, expand | First projection inspection shipped in `1.10.0`; future work can add registry metadata. |
-| `astraflow validate` | Planned | Run catalog checks. |
+| `astraflow validate` | Done, expand | Existing CLI checks. Evaluate version and registration guidance here before adding a separate `doctor` command. |
 | `astraflow report` | Done, expand | JSON/Markdown/SARIF output shipped in `1.10.0`. |
 | `astraflow graph` | Done, expand | Mermaid/DOT graph output shipped in `1.10.0`. |
-| `astraflow diff` | Planned | Compare reports. |
+| `astraflow diff` | Done, expand | Compare reports and compatible partial flow manifests. Test the review workflow in a starter project. |
+| `astraflow doctor` | Candidate | Offline setup, version, order and coverage checks if existing reports leave reproducible setup problems unsolved. |
 | `astraflow pack-check` | Planned | Inspect `.nupkg` contents. |
 | `astraflow scaffold request` | Planned | Generate request and handler. |
 | `astraflow scaffold mapping` | Planned | Generate mapping rule. |
@@ -291,24 +292,29 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | `astraflow scaffold test` | Planned | Generate test harness. |
 | `dotnet new astraflow-console` | Planned | Console template. |
 | `dotnet new astraflow-worker` | Planned | Worker template. |
-| `dotnet new astraflow-api` | Planned | ASP.NET Core template. |
+| `dotnet new astraflow-api` | Planned | First [starter experiment](plans/development-kit.md#adoption-experiments). Keep worker, console and modular variants behind measured need. Distribution as `AstraFlow.Templates` remains a candidate. |
 | `dotnet new astraflow-modular-monolith` | Candidate | Larger reference architecture. |
 
 ## Integration Package Ideas
 
 | Package | Status | Candidate Features |
 | --- | --- | --- |
-| `AstraFlow.AspNetCore` | Done, expand | Minimal API helpers, controller helpers, problem details, redacted diagnostics endpoint, and health summary shipped in `1.11.0`; future work can add richer adapters. |
+| `AstraFlow.AspNetCore` | Done, expand | POST dispatch, controller helpers, problem details, diagnostics and health exist. Evaluate GET, PUT, DELETE, streaming and explicit 401/403/409 mappings with host tests. |
 | `AstraFlow.FluentValidation` | Done, expand | Validation behavior, aggregate errors, fail-fast mode, localization hook, and validation diagnostics shipped in `1.11.0`; future work can add richer severity adapters. |
-| `AstraFlow.EntityFrameworkCore` | Planned | Transaction behavior, outbox/inbox candidates, query tags, provider matrix. |
+| Stream validation and telemetry | Candidate | [First integration priority](plans/development-kit.md#stream-integration) for FluentValidation, OpenTelemetry and Testing. Existing stream dispatch and timed assertions solve different problems. |
+| `AstraFlow.Context` | Candidate | Compare host-owned scoped metadata with a small optional API and worker contract. Preserve tenant isolation across async work. |
+| `AstraFlow.EntityFrameworkCore` | Candidate | Transaction behavior and provider tests. Separate from existing Mapper projection checks and optional outbox/inbox research. |
 | `AstraFlow.OpenTelemetry` | Done, expand | ActivitySource tracing, duration/failure metrics, validation finding metrics, redaction defaults, disable switch, and sampling controls shipped in `1.12.0`; future work can add correlation context and richer adapters. |
 | `AstraFlow.Caching` | Candidate | Cache behavior, explicit keys, invalidation notifications. |
 | `AstraFlow.Authorization` | Candidate | Policy behavior and diagnostics. |
 | `AstraFlow.Idempotency` | Candidate | Idempotency key contracts and stores. |
 | `AstraFlow.Resilience` | Candidate | Timeout, retry, circuit-breaker helpers. |
-| `AstraFlow.BackgroundJobs` | Candidate | Dispatch requests from job systems without scheduler lock-in. |
+| `AstraFlow.BackgroundJobs` | Research | Compare Quartz and Hangfire adapters without scheduler lock-in. |
 | `AstraFlow.DomainEvents` | Candidate | Domain event bridge without forced base classes. |
-| `AstraFlow.Webhooks` | Candidate | Signed event publishing helpers and redaction. |
+| `AstraFlow.Outbox` | Research | Atomic enqueue, duplicate-tolerant delivery, leases, replay and operational ownership. |
+| Messaging adapters | Research | Compare a Wolverine bridge with a host-owned broker client. |
+| `AstraFlow.Webhooks` | Research | Signed event publishing helpers, replay protection and redaction. |
+| `AstraFlow.Kit` | Research | Compare an explicit package list and template first. Require stable dependencies and proof that compiler tools reach the consumer. |
 
 ## Security And Privacy Ideas
 

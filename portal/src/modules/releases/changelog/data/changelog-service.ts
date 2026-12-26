@@ -388,7 +388,7 @@ function parseAllChangelogReleases(): ChangelogRelease[] {
   for (const block of rawBlocks) {
     const isUnreleasedBlock = /^\[?unreleased\]?$/i.test(block.rawHeading);
     const headingMatch = block.rawHeading.match(
-      /^\[?(\d+\.\d+\.\d+)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?(?:\s*\(([^)]+)\))?/,
+      /^\[?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\]?(?:\s+-\s+(\d{4}-\d{2}-\d{2}))?(?:\s*\(([^)]+)\))?/,
     );
     if (!headingMatch && !(isUnreleasedBlock && sourceVersionIsUpcoming)) {
       continue;

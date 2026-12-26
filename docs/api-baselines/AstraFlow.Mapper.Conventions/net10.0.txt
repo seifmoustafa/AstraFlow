@@ -7,6 +7,7 @@ M:AstraFlow.Mapper.Conventions.ConventionMappingCatalog.AddValueTransformer``1(S
 M:AstraFlow.Mapper.Conventions.ConventionMappingCatalog.CreateMap``2
 M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.AfterMap(System.Action{`0,`1})
 M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.AllowSensitiveMember(System.String)
+M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.AllowUnmappedSource``1(System.Linq.Expressions.Expression{System.Func{`0,``0}})
 M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.BeforeMap(System.Action{`0,`1})
 M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.EnableFlattening
 M:AstraFlow.Mapper.Conventions.ConventionMappingExpression`2.EnableUnflattening

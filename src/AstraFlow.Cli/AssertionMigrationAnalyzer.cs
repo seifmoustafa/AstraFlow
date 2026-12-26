@@ -161,7 +161,7 @@ internal static class AssertionMigrationAnalyzer
         }
 
         var contextLimitation = projectMetadata.Limitation
-            ?? "Only a single literal target framework and existing package compile assets were read as metadata. Conditional symbols, project source inclusion rules, project references, and MSBuild evaluation remain unavailable; no inspected project code is built or executed.";
+            ?? "Only existing compile metadata for a single literal target framework is used. Project outputs may be stale. Conditional symbols and source inclusion rules are not evaluated. No inspected project code is built or executed.";
         findings.Add(new AssertionMigrationFinding(
             "AFCLI2403",
             null,

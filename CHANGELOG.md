@@ -2,6 +2,40 @@
 
 All notable AstraFlow changes are tracked here.
 
+## [2.6.0] - 2026-12-27 (upcoming)
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Resolve assertion receiver types from unambiguous built project references without executing inspected code.
+- Add formatted failure reasons to nullable `BeOneOf` and `NotBeOneOf` calls with an array.
+- Add `AllowUnmappedSource` to acknowledge an unused property on a single convention map. The plan records the omission as an informational finding.
+
+### Changed
+
+- Report tied included or flattened source paths as `AFC003` instead of selecting the first match. Use an explicit member mapping to resolve the tie.
+- Distinguish enum values in assertion failures, including flags and unnamed values.
+
+### Fixed
+
+- Restore analyzer and generator loading on SDK 10.0.400 and align dependency injection references with the published 2.5.0 baseline.
+- Count successfully mapped nested source paths as used in strict convention maps. Report ambiguous included and unflattened matches with `AFC003`.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
 ## [2.5.0] - 2026-12-26
 
 ### Breaking Changes

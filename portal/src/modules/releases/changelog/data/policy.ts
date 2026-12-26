@@ -134,7 +134,7 @@ export function classifyReleaseProvenance(
       status: 'latest',
       statusLabel: 'Upcoming Milestone',
       provenanceNote:
-        'Next AstraFlow development milestone currently prepared on the release branch.',
+        `AstraFlow ${version} is an upcoming milestone. Use ${policy.latestPublishedVersion} for the latest published NuGet packages.`,
       releaseDate: extractedDate,
       isPublished: false,
       isUnreleased: true,

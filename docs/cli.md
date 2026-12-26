@@ -1,5 +1,7 @@
 # AstraFlow CLI
 
+In the 2.6 preview, select a restored single-target `.csproj` to resolve assertion receivers from referenced projects. The analyzer checks existing `bin/Debug/<tfm>` and `bin/Release/<tfm>` outputs of the selected project for DLLs named by restored project compile placeholders. It reads metadata only. Missing, mismatched or ambiguous outputs can leave calls unknown (`AFCLI2404`). A build can be stale, so verify suggestions against current code. The CLI never builds the project.
+
 `AstraFlow.Cli` is the command-line package for inspection, reporting, migration assistance, diagnostics diffing, and graph output.
 
 ## Install
@@ -13,7 +15,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.5.0
+dotnet tool install --global AstraFlow.Cli --version 2.6.0
 ```
 
 ## Commands
@@ -41,7 +43,7 @@ AstraFlow `2.5.0` adds support for two JSON flow manifests produced by `AstraFlo
 
 Flow manifests are explicitly partial snapshots of registrations captured by `AddAstraFlowDiagnostics`, mapper projection metadata, and mapping-plan providers. Create before/after files from the corresponding application or test setup with `CreateFlowManifestJson()`, then pass those files to `astraflow diff`. The CLI reads the saved JSON and does not build or execute consumer projects. A missing relationship means it was not present in the captured snapshot; it does not prove that runtime behavior is impossible. Factory-only handlers remain unknown edges. Manifest diff requires the same supported schema version and scope, unique record IDs, and valid record collections; output includes warning `AFCLI2408` to keep snapshot limits visible.
 
-The analyzer uses Roslyn symbol resolution for source declarations and the CLI host's .NET framework metadata. For one selected single-target project, it can also read package compile references from an existing restore-assets file; it does not evaluate project properties, imports, conditional symbols, source inclusion rules, or project references. It never invokes MSBuild, restore, project targets, source generators, scripts, or inspected project code. Bound string equality calls with a verified ordinal mapping are identified separately; other bound assertion-like calls need manual review, unrelated `Should()` methods are skipped, and calls that cannot be bound remain unknown. The command never rewrites source. Conditional branches, syntax errors, and incomplete metadata keep results partial.
+The analyzer uses Roslyn symbol resolution for source declarations and the CLI host's .NET framework metadata. For one selected single-target project, it can also read package compile references from an existing restore-assets file; it does not evaluate project properties, imports, conditional symbols, source inclusion rules, or referenced project files. It never invokes MSBuild, restore, project targets, source generators, scripts, or inspected project code. Bound string equality calls with a verified ordinal mapping are identified separately; other bound assertion-like calls need manual review, unrelated `Should()` methods are skipped, and calls that cannot be bound remain unknown. The command never rewrites source. Conditional branches, syntax errors, and incomplete metadata keep results partial.
 
 The command exits with `2` when analysis is partial or contains review-required findings, and `1` for invalid usage or an operational error. Reports remain partial because project build conditions and source inclusion rules are not evaluated, even when a verified mapping is found. Compile and test the consumer after adapting reported calls.
 

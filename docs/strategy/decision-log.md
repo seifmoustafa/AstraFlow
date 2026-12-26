@@ -22,6 +22,7 @@
 | DEC-16 | Expand executable generated mapping for inherited entities and immutable DTOs in v2.4 | Implemented and locally verified at `91206dd`; 80 generator tests pass; hosted CI for this local head remains | Remove common compile-time mapping blockers for generic audit-base properties, safe nullable scalar flow, and positional/init-only DTOs while keeping direct mapping explicit and security checks intact. | Negative cases, incremental invalidation, supported-target builds, package consumer, or API review reveal unsafe or ambiguous semantics |
 | DEC-17 | Add read-only assertion migration analysis to the 2.4.0 CLI | Implemented and locally verified; syntax scanning and bounded symbol binding are available for explicitly selected restored single-target projects; only behavior-proven exact mappings are verified, other matches remain manual/unknown | Give teams a safe inventory of likely `.Should()` migration sites without rewriting code or claiming broad semantic equivalence. Use relative locations and omit expressions and literals. | Add mappings only when exact source identity and behavior tests justify them; do not execute inspected project code or guess unresolved calls |
 | DEC-18 | Select two bounded, independent v2.5.0 capability tracks | Approved for local 2.5.0 development; release gates pending | Add timed async-enumerable completion/failure assertions and partial Diagnostics runtime snapshots with saved-manifest CLI diff. Use 2.4.7 as the published baseline; CLI compares matching manifest scopes; no whole-program/runtime certainty or payload data. | Reopen if either track fails its contract or package/portal gates; no external adopter demand has yet been established |
+| DEC-19 | [2.6.0 preview](../plans/v2.6-preview.md) | Local development | Add nullable membership context, safe enum descriptions and per-map acknowledgements. Report equal-rank nested matches with AFC003. Bind project references only from unambiguous existing local metadata. Keep findings outside Flow Manifest v1 because they do not describe destination execution. | Revisit with a consumer need to compare policy findings and a versioned schema proposal. |
 
 ## Open decisions requiring actual source review
 
@@ -35,6 +36,14 @@
 | Manifest identity/provenance schema? | CLI/diagnostics | Deterministic snapshots and consumer CI diff | flow candidate promotion |
 | Package support/TFM lifecycle? | Release owner | Current SDK support policy + consumer matrix | future releases |
 | Separate auth feasibility? | Research lead | OpenIddict/ASP.NET Identity comparison, threat model | new repository decision |
+
+## Development kit review
+
+| ID | Direction | State | Reason | Reopen condition |
+| --- | --- | --- | --- | --- |
+| DEC-20 | [Restore compiler compatibility](../plans/development-kit.md#compiler-consumer-check) before promoting the preview | Candidate matrix passed locally | Local preview tools failed under SDK 10.0.400 where local 2.5 tools succeeded. | Repacked consumers demonstrate both analyzer and generator execution on the declared hosts, or maintainers approve an explicit host support change with migration guidance. |
+| DEC-21 | [Prioritize stream coverage and a measured starter](../plans/development-kit.md) before expanding the package family | Proposed sequencing, no release allocation | Existing integrations omit streams. Existing samples and pilots can test demand for templates and context without new dependencies. | Reorder when independent consumer evidence shows a more costly failure, a compatibility issue takes precedence, or an experiment fails its stop criteria. |
+| DEC-22 | [Plan minor releases around complete application tasks](../roadmap.md#release-priorities) | Adopted planning direction | Assess multiple packages together and validate with real consumers. | Change scope when compatibility, adoption or maintenance measurements warrant it. |
 
 ## Governance process
 

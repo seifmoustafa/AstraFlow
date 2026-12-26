@@ -6,6 +6,7 @@ internal sealed class ConventionMappingDefinition
 {
     private readonly HashSet<string> _includedMembers = new(StringComparer.Ordinal);
     private readonly HashSet<string> _ignoredMembers = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _allowedUnmappedSources = new(StringComparer.Ordinal);
     private readonly HashSet<string> _allowedSensitiveMembers = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _includedSourceMembers = new(StringComparer.Ordinal);
     private readonly Dictionary<string, ConventionMemberMappingDefinition> _memberMappings = new(StringComparer.Ordinal);
@@ -47,6 +48,8 @@ internal sealed class ConventionMappingDefinition
 
     public IReadOnlyCollection<string> IgnoredMembers => _ignoredMembers;
 
+    public IReadOnlyCollection<string> AllowedUnmappedSources => _allowedUnmappedSources;
+
     public IReadOnlyCollection<string> AllowedSensitiveMembers => _allowedSensitiveMembers;
 
     public IReadOnlyCollection<string> IncludedSourceMembers => _includedSourceMembers;
@@ -71,6 +74,11 @@ internal sealed class ConventionMappingDefinition
     public void Ignore(string destinationMemberName)
     {
         AddMember(_ignoredMembers, destinationMemberName, nameof(destinationMemberName));
+    }
+
+    public void AllowUnmappedSource(string sourceMemberName)
+    {
+        _allowedUnmappedSources.Add(sourceMemberName);
     }
 
     public void AllowSensitiveMember(string memberName)

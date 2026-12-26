@@ -106,7 +106,7 @@ const LAYER_SPECS: readonly AssemblyLayerSpec[] = [
       'IRequest',
       'INotification',
       'IStreamRequest<T>',
-      'IRequestContext',
+      'IStreamRequestHandler<,>',
     ],
     docsHref: '/docs/architecture',
   },
@@ -130,7 +130,7 @@ const LAYER_SPECS: readonly AssemblyLayerSpec[] = [
       },
     ],
     contracts: [
-      'IPipelineBehavior',
+      'IPipelineBehavior<,>',
       'IRequestHandler<,>',
       'INotificationHandler<>',
       'IDeclaredObjectMappingRule',

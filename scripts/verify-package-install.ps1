@@ -186,10 +186,14 @@ using AstraFlow.Assertions;
 using AstraFlow.Diagnostics;
 using AstraFlow.Mediator;
 using AstraFlow.Mapper;
+using AstraFlow.Mapper.Conventions;
 using Microsoft.Extensions.DependencyInjection;
 using System.Runtime.CompilerServices;
 
 var services = new ServiceCollection();
+services.AddAstraFlowMapper(Array.Empty<Type>());
+services.AddAstraFlowConventionMapping(catalog =>
+    catalog.CreateMap<SmokeSource, SmokeDestination>().AllowUnmappedSource(s => s.LegacyCode));
 services.AddAstraFlowMediator(typeof(Program));
 services.AddAstraFlowDiagnostics(options =>
 {
@@ -199,6 +203,14 @@ services.AddAstraFlowDiagnostics(options =>
 using var provider = services.BuildServiceProvider();
 
 var mediator = provider.GetRequiredService<IMediator>();
+var plan = provider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+var omission = plan.Findings.Single();
+if (omission.Code != "AFC020" || omission.Member != nameof(SmokeSource.LegacyCode) ||
+    omission.Severity != MappingPlanFindingSeverity.Info)
+{
+    throw new InvalidOperationException("Convention mapping omission was not recorded.");
+}
+Console.WriteLine("AstraFlow convention mapping omission package smoke passed.");
 
 var response = await mediator.Send(new SmokeQuery("response"));
 if (response != "handled:response")
@@ -261,6 +273,17 @@ File.WriteAllText(
 Console.WriteLine("AstraFlow Diagnostics package produced before/after flow snapshots.");
 
 public sealed record SmokeQuery(string Value) : IRequest<string>;
+
+public sealed class SmokeSource
+{
+    public int Id { get; set; }
+    public int LegacyCode { get; set; }
+}
+
+public sealed class SmokeDestination
+{
+    public int Id { get; set; }
+}
 
 public sealed class SmokeQueryHandler : IRequestHandler<SmokeQuery, string>
 {
@@ -417,6 +440,10 @@ using System.Threading;
 using System.Threading.Tasks;
 
 201.Should().Be(201);
+int? status = 201;
+status.Should().BeOneOf(200, 201);
+status.Should().NotBeOneOf(400, 500).NotBeOneOf(new[] { 400, 500 }, "operation {0} failed", 1);
+status.Should().BeOneOf(new[] { 200, 201 }, "operation {0} succeeded", 1);
 new[] { 1, 2, 3 }.Should().Contain(1, 3);
 ((Action)(() => throw new InvalidOperationException("sample failure")))
     .Should()

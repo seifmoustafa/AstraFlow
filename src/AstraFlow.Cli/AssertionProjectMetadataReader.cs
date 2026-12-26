@@ -1,3 +1,5 @@
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
 using System.Text.Json;
 using System.Xml;
 using System.Xml.Linq;
@@ -16,6 +18,7 @@ internal sealed record AssertionProjectMetadata(
 /// <summary>Reads a narrow, non-evaluating subset of existing project metadata for assertion analysis.</summary>
 internal static class AssertionProjectMetadataReader
 {
+    private const long MaximumProjectAssemblyBytes = 32 * 1024 * 1024;
     private const int MaximumCompileReferences = 512;
     private const long MaximumAssetsFileBytes = 32 * 1024 * 1024;
 
@@ -63,14 +66,40 @@ internal static class AssertionProjectMetadataReader
 
             foreach (var package in targetAssets.EnumerateObject())
             {
+                if (references.Count >= MaximumCompileReferences)
+                {
+                    limitation = "The compile reference limit was reached; analysis remains partial.";
+                    break;
+                }
+
                 if (!libraries.TryGetProperty(package.Name, out var library)
                     || !library.TryGetProperty("type", out var libraryType)
-                    || !string.Equals(libraryType.GetString(), "package", StringComparison.OrdinalIgnoreCase)
-                    || !library.TryGetProperty("path", out var packagePathElement)
                     || !package.Value.TryGetProperty("compile", out var compileAssets))
+                    continue;
+
+                if (libraryType.GetString() == "project" && package.Value.TryGetProperty("type", out var targetType) && targetType.GetString() == "project")
                 {
+                    try
+                    {
+                        var path = FindBuiltProjectReference(projectPath, targetFramework, compileAssets);
+                        if (path is not null && referencePaths.Add(path))
+                        {
+                            references.Add(MetadataReference.CreateFromFile(path));
+                            continue;
+                        }
+                    }
+                    catch (Exception ex) when (ex is BadImageFormatException or IOException or UnauthorizedAccessException)
+                    {
+                        // An unavailable project output must not discard valid package metadata.
+                    }
+
+                    limitation ??= "One or more project outputs were unavailable, ambiguous or invalid. Analysis remains partial.";
                     continue;
                 }
+
+                if (!string.Equals(libraryType.GetString(), "package", StringComparison.OrdinalIgnoreCase)
+                    || !library.TryGetProperty("path", out var packagePathElement))
+                    continue;
 
                 var packageRelativePath = packagePathElement.GetString();
                 if (string.IsNullOrWhiteSpace(packageRelativePath))
@@ -133,7 +162,7 @@ internal static class AssertionProjectMetadataReader
 
             if (references.Count == 0)
             {
-                return Missing("No package compile assets could be resolved safely from the restored metadata; only host framework metadata was used.", targetFramework);
+                return Missing("No compile assets could be resolved safely from the restored metadata; only host framework metadata was used.", targetFramework);
             }
 
             return new AssertionProjectMetadata(references, targetFramework, limitation);
@@ -163,6 +192,59 @@ internal static class AssertionProjectMetadataReader
             return Missing("The restored project metadata contains an unsupported path; only host framework metadata was used.", targetFramework);
         }
     }
+
+    private static string? FindBuiltProjectReference(string projectPath, string framework, JsonElement compileAssets)
+    {
+        // NuGet project entries describe placeholders, not paths to read. Never follow a referenced project path.
+        const string prefix = "bin/placeholder/";
+        if (compileAssets.ValueKind != JsonValueKind.Object)
+            return null;
+        var assets = compileAssets.EnumerateObject().Take(2).ToArray();
+        if (assets.Length != 1 || !assets[0].Name.StartsWith(prefix, StringComparison.Ordinal)
+            || !IsSimpleName(framework))
+            return null;
+
+        var file = assets[0].Name[prefix.Length..];
+        if (!file.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) || !IsSimpleName(file[..^4]))
+            return null;
+
+        var bin = Path.Combine(Path.GetDirectoryName(projectPath)!, "bin");
+        if (!Directory.Exists(bin) || IsReparsePoint(bin))
+            return null;
+
+        string? match = null;
+        foreach (var configuration in new[] { "Debug", "Release" })
+        {
+            var directory = Path.Combine(bin, configuration);
+            var target = Path.Combine(directory, framework);
+            var candidate = Path.Combine(target, file);
+            if (!Directory.Exists(directory) || IsReparsePoint(directory)
+                || !Directory.Exists(target) || IsReparsePoint(target) || !File.Exists(candidate))
+                continue;
+
+            if (match is not null || IsReparsePoint(candidate))
+                return null;
+            match = candidate;
+        }
+
+        if (match is null || new FileInfo(match).Length > MaximumProjectAssemblyBytes)
+            return null;
+
+        using var stream = File.OpenRead(match);
+        using var pe = new PEReader(stream);
+        if (!pe.HasMetadata)
+            return null;
+        var metadata = pe.GetMetadataReader();
+        if (!metadata.IsAssembly || !metadata.StringComparer.Equals(metadata.GetAssemblyDefinition().Name, file[..^4]))
+            return null;
+
+        return match;
+
+        static bool IsSimpleName(string name) =>
+            name.Length is > 0 and <= 200 && char.IsAsciiLetterOrDigit(name[0])
+            && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_');
+    }
+
 
     private static string? ReadSingleLiteralTargetFramework(string projectPath)
     {

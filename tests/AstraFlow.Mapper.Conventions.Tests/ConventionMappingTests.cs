@@ -90,6 +90,107 @@ public sealed class ConventionMappingTests
     }
 
     [Fact]
+    public void AllowUnmappedSource_WithStrictMode_ReportsOnlyActualOmissionsOnce()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>()
+                .AllowUnmappedSource(source => source.LegacyCode)
+                .AllowUnmappedSource(source => source.LegacyCode)
+                .AllowUnmappedSource(source => source.Name)).BuildServiceProvider();
+
+        var source = new CustomerWithExtraEntity(Guid.NewGuid(), "Ada", "ada@example.com", "private-value");
+        provider.GetRequiredService<IMapper>().Map<ReadCustomerDto>(source).Name.Should().Be("Ada");
+
+        var plan = provider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+        var finding = plan.Findings.Single();
+        finding.Code.Should().Be("AFC020");
+        finding.Severity.Should().Be(MappingPlanFindingSeverity.Info);
+        finding.Member.Should().Be(nameof(CustomerWithExtraEntity.LegacyCode));
+        finding.Message.Should().NotContain(source.LegacyCode);
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_PreservesUnacknowledgedWarningsOnThisAndOtherPairs()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<CustomerWithExtraEntity, PartialCustomerDto>()
+                .AllowUnmappedSource(source => source.LegacyCode);
+            catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>();
+            catalog.CreateMap<CustomerWithExtraEntity, CustomerWithExtraDto>()
+                .AllowUnmappedSource(source => source.LegacyCode);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        var source = new CustomerWithExtraEntity(Guid.NewGuid(), "Ada", "ada@example.com", "legacy");
+        var partial = () => mapper.Map<PartialCustomerDto>(source);
+        var other = () => mapper.Map<ReadCustomerDto>(source);
+        var missingDestination = () => mapper.Map<CustomerWithExtraDto>(source);
+
+        partial.Should().Throw<InvalidOperationException>().WithMessage("*AFC002*'Id'*");
+        other.Should().Throw<InvalidOperationException>().WithMessage("*AFC002*LegacyCode*");
+        missingDestination.Should().Throw<InvalidOperationException>().WithMessage("*AFC001*DisplayName*");
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_DoesNotAuthorizeSensitiveMembersOrUnsafeConversions()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<SecretEntity, SecretDto>()
+                .AllowUnmappedSource(source => source.ApiToken);
+            catalog.CreateMap<UnsafeConversionEntity, UnsafeConversionDto>()
+                .AllowUnmappedSource(source => source.Count)
+                .AllowUnmappedSource(source => source.Score);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        var sensitive = () => mapper.Map<SecretDto>(new SecretEntity("token"));
+        var conversion = () => mapper.Map<UnsafeConversionDto>(new UnsafeConversionEntity(null, 1));
+
+        sensitive.Should().Throw<InvalidOperationException>().WithMessage("*AFC004*AllowSensitiveMember*");
+        conversion.Should().Throw<InvalidOperationException>().WithMessage("*AFC006*AFC007*");
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_ChangesDiagnosticFindingsWithoutChangingFlowManifestV1()
+    {
+        static string Snapshot(bool acknowledge)
+        {
+            var services = CreateServices(catalog =>
+            {
+                var map = catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>();
+                if (acknowledge)
+                    map.AllowUnmappedSource(source => source.LegacyCode);
+            });
+            services.AddAstraFlowDiagnostics(options =>
+            {
+                options.ValidateRequestCoverage = false;
+                options.ValidateMappingCatalog = false;
+            });
+            using var provider = services.BuildServiceProvider();
+            var reporter = provider.GetRequiredService<IAstraFlowDiagnosticsReporter>();
+            var finding = reporter.CreateReport().MappingPlans.Single().Findings.Single();
+            finding.Code.Should().Be(acknowledge ? "AFC020" : "AFC002");
+            return reporter.CreateFlowManifestJson();
+        }
+
+        Snapshot(true).Should().Be(Snapshot(false));
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_RejectsNullNestedComputedAndCapturedSelectors()
+    {
+        var map = new ConventionMappingCatalog().CreateMap<CustomerWithAddress, FlatCustomerDto>();
+        var captured = new CustomerWithAddress(new CustomerAddress("Paris"));
+
+        Assert.Throws<ArgumentNullException>(() => map.AllowUnmappedSource<string>(null!));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => source.Address.City));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => source.ToString()));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => captured.Address));
+    }
+
+    [Fact]
     public void Map_WithAmbiguousCaseInsensitiveSourceMembers_FailsClearly()
     {
         using var provider = CreateServices(catalog =>
@@ -556,6 +657,116 @@ public sealed class ConventionMappingTests
         result.Email.Should().Be("ada@example.com");
         plan.Members.Single(member => member.DestinationMember == nameof(ContactDto.Email))
             .Decision.Should().Be("IncludedMember");
+    }
+
+    [Fact]
+    public void NestedSourcePaths_CountAsUsedInStrictMode()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<CustomerWithAddress, FlatCustomerDto>()
+                .EnableFlattening();
+            catalog.CreateMap<CustomerEnvelope, ContactDto>()
+                .IncludeMembers(source => source.Contact)
+                .AllowUnmappedSource(source => source.Contact);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        mapper.Map<FlatCustomerDto>(new CustomerWithAddress(new CustomerAddress("Cairo"))).AddressCity.Should().Be("Cairo");
+        mapper.Map<ContactDto>(new CustomerEnvelope(new ContactInfo("mail"))).Email.Should().Be("mail");
+        foreach (var plan in provider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans())
+            plan.Findings.Should().NotContain(finding => finding.Code == "AFC002" || finding.Code == "AFC020");
+    }
+
+    private sealed record AmbiguousEnvelope(AmbiguousCustomerEntity Customer);
+
+    [Fact]
+    public void UnflattenedCaseInsensitiveCollision_ReportsBothCandidates()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousFlatAddress, CustomerWithWritableAddress>()
+                .EnableUnflattening()
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var mapper = provider.GetRequiredService<IMapper>();
+        var act = () => mapper.Map<CustomerWithWritableAddress>(new AmbiguousFlatAddress("one", "two"));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*ADDRESSCITY*addresscity*");
+    }
+
+    private sealed record AmbiguousFlatAddress(string ADDRESSCITY, string addresscity);
+
+    [Fact]
+    public void IncludedMember_PrefersExactSpellingBeforeCaseInsensitiveFallback()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousEnvelope, ExactNameDto>()
+                .IncludeMembers(source => source.Customer)
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var source = new AmbiguousEnvelope(new AmbiguousCustomerEntity("exact", "other"));
+        provider.GetRequiredService<IMapper>().Map<ExactNameDto>(source).Name.Should().Be("exact");
+    }
+
+    private sealed class ExactNameDto
+    {
+        public string? Name { get; set; }
+    }
+
+    [Fact]
+    public void IncludedParents_WithSameChild_RequireAnExplicitChoice()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Work, s => s.Home), options => options.StrictMode = false).BuildServiceProvider();
+        var source = new TwoContacts(new ContactInfo("home"), new ContactInfo("work"));
+        var act = () => provider.GetRequiredService<IMapper>().Map<ContactDto>(source);
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Home.Email*Work.Email*");
+
+        using var explicitProvider = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Home, s => s.Work)
+            .AllowUnmappedSource(s => s.Home)
+            .ForMember(d => d.Email, member => member.MapFrom(s => s.Work.Email))).BuildServiceProvider();
+        var plan = explicitProvider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+        plan.Members.Single().SourceMember.Should().Be("Work.Email");
+        plan.Findings.Single().Member.Should().Be("Home");
+        explicitProvider.GetRequiredService<IMapper>().Map<ContactDto>(source).Email.Should().Be("work");
+    }
+
+    private sealed record TwoContacts(ContactInfo Home, ContactInfo Work);
+    private sealed record ShortAddress(string ressCity);
+    private sealed record TwoAddresses(ShortAddress Add, CustomerAddress Address);
+
+    [Fact]
+    public void Flattening_DifferentPathsWithSameName_ReportsBoth()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<TwoAddresses, FlatCustomerDto>()
+            .EnableFlattening(), options => options.StrictMode = false).BuildServiceProvider();
+        var source = new TwoAddresses(new ShortAddress("one"), new CustomerAddress("two"));
+        var act = () => provider.GetRequiredService<IMapper>().Map<FlatCustomerDto>(source);
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Add.ressCity*Address.City*");
+    }
+
+    private sealed record LowerName(string name);
+    private sealed record UpperName(string Name);
+    private sealed record MixedNames(LowerName First, UpperName Second);
+
+    [Fact]
+    public void IncludedParents_ExactSpellingWinsAcrossParents()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<MixedNames, ExactNameDto>()
+            .IncludeMembers(s => s.First, s => s.Second).UseCaseInsensitiveMemberMatching(),
+            options => options.StrictMode = false).BuildServiceProvider();
+        var source = new MixedNames(new LowerName("other"), new UpperName("exact"));
+        provider.GetRequiredService<IMapper>().Map<ExactNameDto>(source).Name.Should().Be("exact");
+    }
+
+    [Fact]
+    public void IncludedCaseInsensitiveCollision_ReportsQualifiedCandidates()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<AmbiguousEnvelope, AmbiguousCustomerDto>()
+                .IncludeMembers(source => source.Customer)
+                .UseCaseInsensitiveMemberMatching()).BuildServiceProvider();
+        var mapper = provider.GetRequiredService<IMapper>();
+        var act = () => mapper.Map<AmbiguousCustomerDto>(new AmbiguousEnvelope(new AmbiguousCustomerEntity("one", "two")));
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Customer.Name*Customer.name*");
     }
 
     [Fact]

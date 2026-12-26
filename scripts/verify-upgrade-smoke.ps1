@@ -3,7 +3,8 @@ param(
     [string]$PreviousVersion = "1.13.1",
     [string]$CurrentVersion,
     [string]$WorkRoot = (Join-Path ([System.IO.Path]::GetTempPath()) "AstraFlowUpgradeSmoke"),
-    [switch]$AllowMissingPreviousPackages
+    [switch]$AllowMissingPreviousPackages,
+    [string]$PreviousPackageRoot
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,11 +37,18 @@ $packages = @(
     "AstraFlow"
 )
 
-$newInCurrentVersionPackages = @(
-    "AstraFlow.Assertions"
-)
+# Assertions first shipped in 2.4.0. Exercise existing consumer calls on both sides
+# of an upgrade when the baseline already provided the package.
+$hasAssertions = [version]($PreviousVersion -split '[-+]')[0] -ge [version]'2.4.0'
+$newInCurrentVersionPackages = @()
+if ($hasAssertions) {
+    $packages += "AstraFlow.Assertions"
+} else {
+    $newInCurrentVersionPackages += "AstraFlow.Assertions"
+}
 
-$runRoot = Join-Path $WorkRoot "$PreviousVersion-to-$CurrentVersion-$([guid]::NewGuid().ToString("N"))"
+# Keep restored assembly paths below the Windows MSBuild path limit even for prereleases.
+$runRoot = Join-Path $WorkRoot ([guid]::NewGuid().ToString("N"))
 $localSource = Join-Path $runRoot "local-packages"
 $restorePackages = Join-Path $runRoot "packages"
 $sample = Join-Path $runRoot "consumer"
@@ -115,6 +123,12 @@ foreach ($packageId in $newInCurrentVersionPackages) {
 $globalPackagesRoot = Join-Path $env:USERPROFILE ".nuget\packages"
 foreach ($packageId in $packages) {
     $normalizedPackageId = $packageId.ToLowerInvariant()
+    if ($PreviousPackageRoot) {
+        $previous = @(Get-ChildItem -LiteralPath $PreviousPackageRoot -Recurse -File -Filter "$packageId.$PreviousVersion.nupkg")
+        if ($previous.Count -ne 1) { throw "Expected exactly one $packageId.$PreviousVersion.nupkg under $PreviousPackageRoot." }
+        Copy-Item -LiteralPath $previous[0].FullName -Destination $localSource
+        continue
+    }
     $cachedPreviousPackage = Join-Path $globalPackagesRoot "$normalizedPackageId\$PreviousVersion\$normalizedPackageId.$PreviousVersion.nupkg"
     if (Test-Path -LiteralPath $cachedPreviousPackage) {
         Copy-Item -LiteralPath $cachedPreviousPackage -Destination $localSource -Force
@@ -142,10 +156,18 @@ if ($null -eq $project) {
 
 $programPath = Join-Path $sample "Program.cs"
 $program = @'
+#if HAS_ASSERTIONS
+using AstraFlow.Assertions;
+#endif
 using AstraFlow.Mediator;
 using AstraFlow.OpenTelemetry;
 using Microsoft.Extensions.DependencyInjection;
 using System.Runtime.CompilerServices;
+
+#if HAS_ASSERTIONS
+int? status = 201;
+status.Should().BeOneOf(200, 201);
+#endif
 
 var services = new ServiceCollection();
 services.AddAstraFlowMediator(typeof(Program));
@@ -244,6 +266,9 @@ public sealed class UpgradeNotificationHandler : INotificationHandler<UpgradeNot
     }
 }
 '@
+if ($hasAssertions) {
+    $program = "#define HAS_ASSERTIONS`n" + $program
+}
 Set-Content -LiteralPath $programPath -Value $program -Encoding UTF8
 
 foreach ($packageId in $packages) {
