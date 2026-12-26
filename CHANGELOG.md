@@ -2,7 +2,7 @@
 
 All notable AstraFlow changes are tracked here.
 
-## [2.6.0-preview.1] (upcoming)
+## [2.6.0] - 2026-12-27 (upcoming)
 
 ### Breaking Changes
 
@@ -21,6 +21,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Fixed
 
+- Restore analyzer and generator loading on SDK 10.0.400 and align dependency injection references with the published 2.5.0 baseline.
 - Count successfully mapped nested source paths as used in strict convention maps. Report ambiguous included and unflattened matches with `AFC003`.
 
 ### Deprecated

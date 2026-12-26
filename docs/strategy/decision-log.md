@@ -37,6 +37,14 @@
 | Package support/TFM lifecycle? | Release owner | Current SDK support policy + consumer matrix | future releases |
 | Separate auth feasibility? | Research lead | OpenIddict/ASP.NET Identity comparison, threat model | new repository decision |
 
+## Development kit review
+
+| ID | Direction | State | Reason | Reopen condition |
+| --- | --- | --- | --- | --- |
+| DEC-20 | [Restore compiler compatibility](../plans/development-kit.md#compiler-consumer-check) before promoting the preview | Candidate matrix passed locally | Local preview tools failed under SDK 10.0.400 where local 2.5 tools succeeded. | Repacked consumers demonstrate both analyzer and generator execution on the declared hosts, or maintainers approve an explicit host support change with migration guidance. |
+| DEC-21 | [Prioritize stream coverage and a measured starter](../plans/development-kit.md) before expanding the package family | Proposed sequencing, no release allocation | Existing integrations omit streams. Existing samples and pilots can test demand for templates and context without new dependencies. | Reorder when independent consumer evidence shows a more costly failure, a compatibility issue takes precedence, or an experiment fails its stop criteria. |
+| DEC-22 | [Plan minor releases around complete application tasks](../roadmap.md#release-priorities) | Adopted planning direction | Assess multiple packages together and validate with real consumers. | Change scope when compatibility, adoption or maintenance measurements warrant it. |
+
 ## Governance process
 
 1. Record a decision's **problem**, alternatives, measurable gate, compatibility/security impact, and package owner.

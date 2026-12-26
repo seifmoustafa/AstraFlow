@@ -633,7 +633,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
 
     const releases = getAllChangelogReleases();
     const { sourceVersion } = getDirectoryBuildInfo();
-    if (sourceVersion.includes('-')) {
+    if (sourceVersion !== LATEST_PUBLISHED_VERSION) {
       expect(releases.find((r) => r.version === sourceVersion)).toMatchObject({
         isPublished: false,
         isUnreleased: true,

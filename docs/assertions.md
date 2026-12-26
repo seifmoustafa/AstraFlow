@@ -1,6 +1,6 @@
 # AstraFlow Assertions
 
-In the local 2.6.0 preview, supply an array and an optional formatted reason when checking a nullable value.
+In the local 2.6.0 candidate, supply an array and an optional formatted reason when checking a nullable value.
 
 ```csharp
 int? status = 201;

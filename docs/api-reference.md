@@ -15,7 +15,7 @@ This reference describes the AstraFlow `2.4.x` API, the `2.5.0` release and `2.6
 | `AstraFlow.Testing` | `AstraFlow.Testing` | Framework-neutral fake dispatchers, harnesses, assertions, and test secure ID helpers. |
 | `AstraFlow.Assertions` | `AstraFlow.Assertions` | Framework-neutral assertions for nullable and non-nullable values, XML structure/equivalency and reader cursor state, HTTP response metadata and text bodies, assembly metadata, type structure, standard event monitoring, strings, streams, sync/async sequences, dictionaries, exceptions, and async operations. |
 
-## Local 2.6.0 preview
+## Local 2.6.0 candidate
 
 - [Nullable assertions](assertions.md) add `BeOneOf(T[] expected, string? because, params object?[] becauseArgs)` and `NotBeOneOf(T[] unexpected, string? because, params object?[] becauseArgs)`. Both return the same assertion object. Enum failures display the value.
 - [Convention maps](convention-mapping.md) add `AllowUnmappedSource<TMember>(Expression<Func<TSource, TMember>> sourceMember)`, returning the same mapping expression. The acknowledgement affects unused-source findings only.
@@ -317,7 +317,7 @@ Marker types are used only to find assemblies. Passing `typeof(Program)` scans t
 | `AFC017` | Convention mapping pair includes a base mapping pair. |
 | `AFC018` | Convention mapping pair includes a derived mapping pair. |
 | `AFC019` | Derived convention mapping can be selected by polymorphic dispatch. |
-| `AFC020` | An unused source property was acknowledged for this pair (informational, 2.6.0 preview). |
+| `AFC020` | An unused source property was acknowledged for this pair (informational, 2.6.0 candidate). |
 
 ## Projection Finding Codes
 

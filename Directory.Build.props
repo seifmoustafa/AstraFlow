@@ -5,10 +5,8 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Version>2.6.0-preview.1</Version>
-    <!-- Extensions 11 dropped support for .NET 8 and 9. -->
-    <AstraFlowDependencyInjectionVersion>11.0.0</AstraFlowDependencyInjectionVersion>
-    <AstraFlowDependencyInjectionVersion Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net9.0'">10.0.2</AstraFlowDependencyInjectionVersion>
+    <Version>2.6.0</Version>
+    <AstraFlowDependencyInjectionVersion>10.0.2</AstraFlowDependencyInjectionVersion>
     <AssemblyVersion>2.6.0.0</AssemblyVersion>
     <FileVersion>2.6.0.0</FileVersion>
     <IsPackable>true</IsPackable>
@@ -21,9 +19,9 @@
     <RepositoryUrl>https://github.com/seifmoustafa/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageReleaseNotes>AstraFlow 2.6.0-preview.1:
-      - Add nullable BeOneOf failure context and distinguish enum values in assertion failures.
-      - Acknowledge intentionally unused source properties per convention map.
+    <PackageReleaseNotes>AstraFlow 2.6.0:
+      - Add nullable BeOneOf and NotBeOneOf failure context and distinguish enum values in assertion failures.
+      - Acknowledge unused source properties, diagnose ambiguous mappings and resolve built project references during assertion analysis.
       - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
       - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

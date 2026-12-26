@@ -15,7 +15,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.6.0-preview.1
+dotnet tool install --global AstraFlow.Cli --version 2.6.0
 ```
 
 ## Commands

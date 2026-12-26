@@ -2,6 +2,12 @@
 
 Durable choices for the active AstraFlow release work. Source and verification status are recorded separately from publication status.
 
+## 2026-12-26 — Development kit planning review
+
+- [DEC-20 and DEC-21](../../docs/strategy/decision-log.md#development-kit-review) record proposed priorities. Keep the existing 2.6 preview scope separate from stream integration and starter experiments.
+- Local preview compiler assets failed the SDK 10.0.400 consumer. See the [comparison and reproduction](../../docs/plans/development-kit.md#compiler-consumer-check) for exact builds and limits. Reassess after repacking and testing the declared compiler hosts.
+- Require independent pilot evidence, isolation and ownership before adding optional packages. No implementation, version allocation or publication follows from this review.
+
 ## 2026-11-16 — AstraFlow 2.5.0 scope
 
 - **Decision:** Develop two independent 2.5.0 tracks: bounded async-enumerable assertions and explainable Flow Intelligence. The maintainer selected both tracks after reviewing them separately. A delayed track may be deferred intact; it must not widen the other track.
@@ -43,3 +49,8 @@ Durable choices for the active AstraFlow release work. Source and verification s
 
 - Do not pick a source path by ordering when included or flattened matches tie. Prefer exact spelling within the group and require an explicit selection on ties. Preserve the selected path for plan review.
 - Resolve project-reference placeholders against one local Debug or Release output for the selected target. Skip ambiguous or invalid metadata. Never invoke the consumer build. Revisit additional configurations only with explicit selection and coverage for stale outputs.
+
+## 2.6.0 release candidate
+
+- Review the full capability portfolio for each minor release. Combine complementary work into a measurable app scenario. See DEC-22. Later release numbers remain proposals.
+- Restored compiler compatibility in the tested SDK matrix. The two real app unit suites establish compatibility, while adoption pilots still need separate evidence.

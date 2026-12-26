@@ -10,8 +10,13 @@ AstraFlow could become a broad .NET ecosystem because the **same developer pain*
 
 ## Portfolio map
 
+The [development kit review](../plans/development-kit.md) ranks experiments by the problems they unblock. The priorities below describe individual opportunities. Value alone does not determine delivery order.
+
 | Candidate | User's recurring problem | Preferred strategy | Hard failure mode | Promotion priority |
 | --- | --- | --- | --- | --- |
+| `AstraFlow.Templates` | First working feature requires manual assembly | Compare one API starter with the existing sample | Stale pins, secrets or broken generated projects | Candidate for distribution after pilot |
+| `AstraFlow.Context` | API and worker disagree on caller or tenant | Test a host-owned scoped value before extracting a package | Trusting unverified identity or leaking scope | Candidate for isolation tests |
+| `AstraFlow.Kit` | Repeated mistakes selecting stable packages | Compare a documented preset and starter first | Hidden behavior, dependency conflicts or lost compiler assets | Research after adoption proof |
 | `AstraFlow.Caching` | Repeated read-query work | Adapter to IMemoryCache/HybridCache | Tenant bleed, stampedes, stale invalidation | Candidate, medium-high |
 | `AstraFlow.Idempotency` | Duplicate payment/order/webhook command | Storage abstraction + atomic state transitions | Concurrent requests and crash-retry uncertainty | Candidate, high-value/high-risk |
 | `AstraFlow.Authorization` | Cross-cutting handler access control | ASP.NET Authorization adapter or explicit policy | Wrong principal/context/scope, bypass | Candidate |
@@ -71,5 +76,7 @@ A candidate moves from Research → Candidate → Planned only when:
 8. **Exit:** cancellation criteria if adoption and quality expectations aren't met.
 
 **Default decision:** defer. Building the best mapper/mediator is more valuable than maintaining ten superficial integrations.
+
+For a pipeline package, document response, void and stream behavior separately, including how unsupported combinations fail. Show order, safe diagnostics, cancellation and failure tests, test doubles where useful, clean install, upgrade and removal. For storage or delivery, identify who owns recovery and run the [failure scenarios](../plans/development-kit.md#optional-integrations) against the intended infrastructure.
 
 References: [North Star](north-star.md), [Evidence and gates](evidence-and-gates.md), [Research ledger](research-ledger.md).
