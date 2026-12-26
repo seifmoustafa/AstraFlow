@@ -29,6 +29,8 @@ The `Publish AstraFlow Packages` workflow uses GitHub Actions OIDC with `NuGet/l
 
 ### NuGet Trusted Publishing policy
 
+The login step uses the NuGet username of the person who created the policy. It defaults to `seifmoustafa`, the account used for the 2.4.7 release. Set the GitHub `nuget` environment variable `NUGET_USER` if another user creates the policy. After a repository transfer, verify the repository owner and workflow in that user's [Trusted Publishing settings](https://www.nuget.org/account/trustedpublishing) before dispatching a release.
+
 Create an active Trusted Publishing policy for the `SCRIPE-org/AstraFlow` GitHub repository with these values:
 
 - Package owner: the NuGet account that owns the AstraFlow packages.
