@@ -385,8 +385,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await volumeBtns.nth(1).click();
     await expect(volumeBtns.nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect(volumeTabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    const nextLensHref = await lensLink.getAttribute("href");
-    expect(nextLensHref).not.toBe(initialLensHref);
+    await expect.poll(() => lensLink.getAttribute("href")).not.toBe(initialLensHref);
 
     await volumeTabs.nth(1).focus();
     await page.keyboard.press("ArrowRight");
@@ -689,7 +688,8 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
       isPublished: true,
       isUnreleased: false,
     });
-    const spineTargets = [latestMeta, featureMeta, minorArchiveMeta].filter(
+    const previousRelease = releases.find((entry) => entry.version === PREVIOUS_PUBLISHED_VERSION);
+    const spineTargets = Array.from(new Set([latestMeta, previousRelease, featureMeta, minorArchiveMeta])).filter(
       (entry): entry is NonNullable<typeof entry> => Boolean(entry),
     );
     expect(spineTargets.some((entry) => entry.version === PREVIOUS_PUBLISHED_VERSION)).toBe(true);

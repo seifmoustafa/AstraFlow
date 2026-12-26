@@ -1,6 +1,6 @@
 # API Reference
 
-This reference describes the AstraFlow `2.4.x` API, the `2.5.0` candidate additions, and relevant `2.3.0` history. It is written from the consumer point of view: what to call, when to call it, what happens, and what fails. Check exact package availability separately in [compatibility](compatibility.md).
+This reference describes the AstraFlow `2.4.x` API, the `2.5.0` additions, and relevant `2.3.0` history. It is written from the consumer point of view: what to call, when to call it, what happens, and what fails. Check exact package availability separately in [compatibility](compatibility.md).
 
 ## Package Map
 
@@ -10,14 +10,14 @@ This reference describes the AstraFlow `2.4.x` API, the `2.5.0` candidate additi
 | `AstraFlow.Mediator` | `AstraFlow.Mediator` | Request dispatch, void requests, stream requests, notifications, pipeline behaviors, processors, exception flow, handler scanning, and mediator options. |
 | `AstraFlow.Mapper` | `AstraFlow.Mapper` | Explicit object mapping, mapping validation, projection registry, projection validation, and secure ID abstractions. |
 | `AstraFlow.Mapper.EntityFrameworkCore` | `AstraFlow.Mapper.EntityFrameworkCore` | Optional EF Core projection translation validation helpers. |
-| `AstraFlow.Diagnostics` | `AstraFlow.Diagnostics` | Framework-neutral diagnostics reporting for AstraFlow registrations and validation findings; the 2.5.0 candidate adds partial flow manifests. |
+| `AstraFlow.Diagnostics` | `AstraFlow.Diagnostics` | Framework-neutral diagnostics reporting for AstraFlow registrations and validation findings; the 2.5.0 adds partial flow manifests. |
 | `AstraFlow.Security` | `AstraFlow.Security` | Shared sensitive-name classification and redaction policy primitives for secure DTO governance. |
 | `AstraFlow.Testing` | `AstraFlow.Testing` | Framework-neutral fake dispatchers, harnesses, assertions, and test secure ID helpers. |
 | `AstraFlow.Assertions` | `AstraFlow.Assertions` | Framework-neutral assertions for nullable and non-nullable values, XML structure/equivalency and reader cursor state, HTTP response metadata and text bodies, assembly metadata, type structure, standard event monitoring, strings, streams, sync/async sequences, dictionaries, exceptions, and async operations. |
 
-## Assertions API (`2.5.0` candidate; published baseline `2.4.7`)
+## Assertions API (`2.5.0`)
 
-`AstraFlow.Assertions` is for tests of any application. It is independent of AstraFlow runtime packages and test runners. The package was introduced in 2.4.0 and is published. Compatibility releases through 2.4.6 add the migration calls marked in [the AwesomeAssertions migration guide](assertion-migration.md); they do not claim full API parity. The 2.5.0 candidate additions below are not published yet.
+`AstraFlow.Assertions` is for tests of any application. It is independent of AstraFlow runtime packages and test runners. The package was introduced in 2.4.0 and is published. Compatibility releases through 2.4.6 add the migration calls marked in [the AwesomeAssertions migration guide](assertion-migration.md); they do not claim full API parity.
 
 | Type | Public methods | Semantics |
 | --- | --- | --- |

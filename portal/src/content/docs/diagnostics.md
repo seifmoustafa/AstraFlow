@@ -2,7 +2,7 @@
 
 `AstraFlow.Diagnostics` inspects your registered AstraFlow services at startup or on demand, producing deterministic in-memory snapshots, JSON reports, and Markdown summaries covering handlers, pipelines, mapping rules, and query projections.
 
-**Upcoming in 2.5.0:** Versioned partial flow-manifest export is in the next-release candidate and is not included in the published 2.4.4 package.
+**New in 2.5.0** Export a versioned partial flow manifest for comparison with a later snapshot.
 
 ## Installation & Setup
 
