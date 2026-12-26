@@ -12,7 +12,7 @@ The 2.4.3 patch extends formatted failure context to Boolean equality, null/pres
 
 The published 2.4.6 release adds formatted failure context to non-nullable `BeGreaterThanOrEqualTo` and chainable `BeNull` / `NotBeNull` checks for dictionary assertions. The latest published package is 2.4.7; it did not add Assertions APIs.
 
-The unreleased 2.5.0 candidate adds timed `IAsyncEnumerable<T>` completion and exception assertions on .NET 8.0 and later. These methods are not available from the published 2.4.7 package.
+AstraFlow 2.5.0 adds timed `IAsyncEnumerable<T>` completion and exception assertions on .NET 8.0 and later. These methods are not available from the published 2.4.7 package.
 
 The shipping project has no `PackageReference` dependencies. Test-runner packages stay in the consumer's test project.
 
