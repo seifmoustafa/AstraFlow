@@ -5,7 +5,7 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.AspNetCore --version 2.5.0
+dotnet add package AstraFlow.AspNetCore --version 2.6.0-preview.1
 ```
 
 Register AstraFlow, diagnostics, and ASP.NET Core integration in the web app:

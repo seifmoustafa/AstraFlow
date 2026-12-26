@@ -3,7 +3,8 @@ param(
     [string]$PreviousVersion = "1.13.1",
     [string]$CurrentVersion,
     [string]$WorkRoot = (Join-Path ([System.IO.Path]::GetTempPath()) "AstraFlowApiCompatibility"),
-    [switch]$AllowMissingPreviousPackages
+    [switch]$AllowMissingPreviousPackages,
+    [string]$PreviousPackageRoot
 )
 
 $ErrorActionPreference = "Stop"
@@ -139,7 +140,11 @@ foreach ($packageId in $packages) {
     $previousPackage = Join-Path $runRoot "$packageId.$PreviousVersion.nupkg"
     $cachedPreviousPackage = Join-Path $env:USERPROFILE ".nuget\packages\$($packageId.ToLowerInvariant())\$PreviousVersion\$($packageId.ToLowerInvariant()).$PreviousVersion.nupkg"
 
-    if (Test-Path -LiteralPath $cachedPreviousPackage) {
+    if ($PreviousPackageRoot) {
+        $previous = @(Get-ChildItem -LiteralPath $PreviousPackageRoot -Recurse -File -Filter "$packageId.$PreviousVersion.nupkg")
+        if ($previous.Count -ne 1) { throw "Expected exactly one $packageId.$PreviousVersion.nupkg under $PreviousPackageRoot." }
+        Copy-Item -LiteralPath $previous[0].FullName -Destination $previousPackage
+    } elseif (Test-Path -LiteralPath $cachedPreviousPackage) {
         Copy-Item -LiteralPath $cachedPreviousPackage -Destination $previousPackage
         Write-Host "Using cached previous package: $packageId $PreviousVersion"
     } else {

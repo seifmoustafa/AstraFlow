@@ -63,6 +63,7 @@ internal static class AssertionFailure
             float number => number.ToString(CultureInfo.InvariantCulture),
             double number => number.ToString(CultureInfo.InvariantCulture),
             decimal number => number.ToString(CultureInfo.InvariantCulture),
+            Enum member => $"{member.GetType().Name}.{Enum.Format(member.GetType(), member, "G")}",
             char => "<char>",
             string text => $"<string length={text.Length}>",
             _ => $"<{value.GetType().FullName ?? value.GetType().Name}>"

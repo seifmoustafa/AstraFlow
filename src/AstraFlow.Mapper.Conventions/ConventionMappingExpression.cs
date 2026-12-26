@@ -54,6 +54,31 @@ public sealed class ConventionMappingExpression<TSource, TDestination>
     }
 
     /// <summary>
+    /// Acknowledges an intentional source omission for this pair. If unused, the property is
+    /// reported as informational AFC020 instead of warning AFC002. Mapping and security rules are unchanged.
+    /// </summary>
+    /// <typeparam name="TMember">The source property type.</typeparam>
+    /// <param name="sourceMember">A direct selection of a readable public source property.</param>
+    /// <returns>The same expression for chaining.</returns>
+    public ConventionMappingExpression<TSource, TDestination> AllowUnmappedSource<TMember>(
+        Expression<Func<TSource, TMember>> sourceMember)
+    {
+        if (sourceMember is null)
+            throw new ArgumentNullException(nameof(sourceMember));
+
+        if (sourceMember.Body is not MemberExpression { Member: PropertyInfo property } member ||
+            member.Expression != sourceMember.Parameters[0] ||
+            property.GetMethod is not { IsPublic: true } ||
+            ConventionMappingPlanBuilder.GetReadableProperties(typeof(TSource)).Count(candidate => candidate.Name == property.Name) != 1)
+        {
+            throw new ArgumentException("Select a single readable public property directly on the source.", nameof(sourceMember));
+        }
+
+        _definition.AllowUnmappedSource(property.Name);
+        return this;
+    }
+
+    /// <summary>
     /// Explicitly allows a sensitive source or destination member to be mapped.
     /// </summary>
     /// <param name="memberName">The source or destination member name.</param>

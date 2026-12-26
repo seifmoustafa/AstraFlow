@@ -5,7 +5,7 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.Mapper.EntityFrameworkCore --version 2.5.0
+dotnet add package AstraFlow.Mapper.EntityFrameworkCore --version 2.6.0-preview.1
 ```
 
 ## Validate One Projection

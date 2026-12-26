@@ -2,6 +2,37 @@
 
 All notable AstraFlow changes are tracked here.
 
+## [2.6.0-preview.1] (upcoming)
+
+### Breaking Changes
+
+- None.
+
+### Added
+
+- Add formatted failure reasons to nullable `BeOneOf` calls with an expected array.
+- Add `AllowUnmappedSource` to acknowledge an unused property on a single convention map. The plan records the omission as an informational finding.
+
+### Changed
+
+- Distinguish enum values in assertion failures, including flags and unnamed values.
+
+### Fixed
+
+- None.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
 ## [2.5.0] (upcoming)
 
 ### Breaking Changes

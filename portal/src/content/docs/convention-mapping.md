@@ -57,9 +57,11 @@ public sealed class CatalogMappingProfile : ConventionMappingProfile
 
 `ConventionMappingOptions` (bound from `Mapping:Conventions`) protects application boundaries out of the box:
 
-- **`StrictMode` (default `true`):** Startup validation (`ConventionMappingStartupValidator`) fails if mapping plans contain unmapped required members or ambiguous matches.
+- **`StrictMode` (default `true`):** Startup validation fails on errors and warnings, including unused source properties. Errors still block startup when strict mode is disabled.
 - **`RequireExplicitSensitiveMemberAllow` (default `true`):** Blocks mapping members matching sensitive patterns from `AstraFlow.Security` (`password`, `secret`, `token`, `apikey`, `credential`, `salt`, etc.) unless `.AllowSensitiveMember("...")` is explicitly declared.
 - **`AllowCaseInsensitiveMemberMatching` (default `false`):** Keeps member matching exact unless opted into globally or per map via `.UseCaseInsensitiveMemberMatching()`.
+
+**Planned for 2.6.0** — If `ProductDto` deliberately leaves out `ProductEntity.InternalCode`, use `CreateMap<ProductEntity, ProductDto>().AllowUnmappedSource(s => s.InternalCode)`. The mapping plan records the unused property as an informational finding for this pair. Other unused properties still produce warnings. This setting does not prevent a matching property from being mapped or grant permission to map sensitive data.
 
 ## Update Mapping with `IConventionMapper`
 

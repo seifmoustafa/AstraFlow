@@ -1,5 +1,7 @@
 # AstraFlow CLI
 
+When investigating `AFCLI2404`, check the project that defines the receiver type. Even with the Assertions package restored, a type defined in another project can remain unresolved. The analyzer reads package compile assets without building project references. Verify the call in the consuming project before changing it. An unknown call alone does not establish a missing assertion API.
+
 `AstraFlow.Cli` is the command-line package for inspection, reporting, migration assistance, diagnostics diffing, and graph output.
 
 ## Install
@@ -13,7 +15,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.5.0
+dotnet tool install --global AstraFlow.Cli --version 2.6.0-preview.1
 ```
 
 ## Commands

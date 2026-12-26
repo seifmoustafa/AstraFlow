@@ -1,5 +1,7 @@
 # Migrating from AwesomeAssertions
 
+For the 2.6.0 preview, a nullable value can use `status.Should().BeOneOf(new[] { 200, 201 }, "step {0}", 3)`. Keep existing variadic calls unchanged. This overload applies only to nullable value membership. Negative membership and string, object and GUID membership do not gain a reason overload. Verify overload binding before migrating, especially when extra strings could be interpreted as expected values.
+
 `AstraFlow.Assertions` is not a drop-in replacement for every AwesomeAssertions API. Use the patterns below for common migration calls covered by the AstraFlow 2.4.2 through 2.4.6 compatibility patches. The examples are compile-tested in `AwesomeAssertionsMigrationCompatibilityTests`.
 
 Install the package in the test project:

@@ -45,6 +45,42 @@ public sealed class NullableValueAssertionTests
     }
 
     [Fact]
+    public void BeOneOf_PreservesParamsCallsAndFormatsOnlyOnFailure()
+    {
+        int? value = 5;
+        var assertions = value.Should();
+        int[] expected = { 2, 5 };
+
+        Assert.Same(assertions, assertions.BeOneOf(2, 5));
+        Assert.Same(assertions, assertions.BeOneOf(expected));
+        Assert.Same(assertions, assertions.BeOneOf(expected, "invalid format {1}", 42));
+
+        var mismatch = Assert.Throws<AstraFlowAssertionException>(() =>
+            assertions.BeOneOf(new[] { 2, 8 }, "check item {0}", 42));
+        Assert.Equal("Expected the nullable value to match one of the supplied values. Because check item 42.", mismatch.Message);
+
+        var missing = Assert.Throws<AstraFlowAssertionException>(() =>
+            ((int?)null).Should().BeOneOf(expected, "check item {0}!", 42));
+        Assert.Equal("Expected a nullable value to match one of the supplied values, but found null. Because check item 42!", missing.Message);
+    }
+
+    [Fact]
+    public void BeOneOf_ValidatesExpectedBeforeMembershipOrFormatting()
+    {
+        int? missing = null;
+        var error = Assert.Throws<ArgumentNullException>(() =>
+            missing.Should().BeOneOf(null!, "invalid format {1}", 42));
+        Assert.Equal("expected", error.ParamName);
+
+        var assertions = ((int?)5).Should();
+        var plain = Assert.Throws<AstraFlowAssertionException>(() => assertions.BeOneOf());
+        var withoutReason = Assert.Throws<AstraFlowAssertionException>(() =>
+            assertions.BeOneOf(Array.Empty<int>(), because: null));
+        Assert.Equal(plain.Message, withoutReason.Message);
+        Assert.Throws<FormatException>(() => assertions.BeOneOf(new[] { 2 }, "invalid format {1}", 42));
+    }
+
+    [Fact]
     public void NullableValues_SupportDateAndGuidValues()
     {
         DateTime? date = new DateTime(2026, 11, 14, 0, 0, 0, DateTimeKind.Utc);
@@ -95,6 +131,20 @@ public sealed class NullableValueAssertionTests
         Assert.Throws<AstraFlowAssertionException>(() => defined.Should().NotBeDefined());
         Assert.Throws<AstraFlowAssertionException>(() => flags.Should().HaveFlag(SampleFlags.Execute));
         Assert.Throws<AstraFlowAssertionException>(() => missing.Should().BeDefined());
+    }
+
+    [Fact]
+    public void EnumFailures_DistinguishValuesAndPreserveReasons()
+    {
+        var mismatch = Assert.Throws<AstraFlowAssertionException>(() =>
+            SampleState.Ready.Should().Be(SampleState.Complete, "item {0} finished", 42));
+        Assert.Equal("Expected value equal to SampleState.Complete, but found SampleState.Ready. Because item 42 finished.", mismatch.Message);
+
+        SampleFlags? flags = SampleFlags.Read | SampleFlags.Write;
+        var combined = Assert.Throws<AstraFlowAssertionException>(() =>
+            flags.Should().Be((SampleFlags)8));
+        Assert.Contains("SampleFlags.Read, Write", combined.Message, StringComparison.Ordinal);
+        Assert.Contains("SampleFlags.8", combined.Message, StringComparison.Ordinal);
     }
 
     [Fact]

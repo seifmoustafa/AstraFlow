@@ -3,7 +3,7 @@ import {
   LATEST_PUBLISHED_VERSION,
   PREVIOUS_PUBLISHED_VERSION,
 } from '../src/core/config/site-config';
-import { getAllPackages } from '../src/modules/catalog/packages';
+import { getAllPackages, getDirectoryBuildInfo } from '../src/modules/catalog/packages';
 import { getAllChangelogReleases } from '../src/modules/releases/changelog';
 
 function getPackageReleaseLabel(packageId: string): string {
@@ -633,17 +633,19 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     const allPill = releasesSection.getByRole("button", { name: /^All\b/i }).first();
 
     const releases = getAllChangelogReleases();
+    const { sourceVersion } = getDirectoryBuildInfo();
+    if (sourceVersion.includes('-')) {
+      expect(releases.find((r) => r.version === sourceVersion)).toMatchObject({
+        isPublished: false,
+        isUnreleased: true,
+      });
+    }
     const latestMeta =
       releases.find((r) => r.version === LATEST_PUBLISHED_VERSION) ??
       releases.find((r) => r.status === 'latest') ??
       releases[0];
     const featureMeta = releases.find((r) => r.releaseTypeFacets.includes('feature'));
     const majorMeta = releases.find((r) => r.releaseType === 'major');
-    const minorArchiveMeta = featureMeta
-      ? releases.find(
-          (r) => r.releaseTypeFacets.includes('feature') && r.version !== featureMeta.version,
-        )
-      : undefined;
 
     await latestPill.click();
     const latestRelease = releasesSection
@@ -689,10 +691,18 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
       isPublished: true,
       isUnreleased: false,
     });
-    const spineTargets = [latestMeta, featureMeta, minorArchiveMeta].filter(
-      (entry): entry is NonNullable<typeof entry> => Boolean(entry),
+    // Multiple upcoming features can precede the two published versions.
+    const spineTargets = releases.filter(
+      (entry) =>
+        entry.isUnreleased ||
+        entry.version === latestMeta.version ||
+        entry.version === PREVIOUS_PUBLISHED_VERSION ||
+        entry.version === featureMeta?.version,
     );
-    expect(spineTargets.some((entry) => entry.version === PREVIOUS_PUBLISHED_VERSION)).toBe(true);
+    expect(spineTargets.find((entry) => entry.version === PREVIOUS_PUBLISHED_VERSION)).toMatchObject({
+      isPublished: true,
+      isUnreleased: false,
+    });
 
     for (const rel of spineTargets) {
       const spineBtn = releasesSection

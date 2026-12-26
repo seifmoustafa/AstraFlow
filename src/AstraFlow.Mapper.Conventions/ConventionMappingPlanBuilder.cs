@@ -227,6 +227,16 @@ internal static class ConventionMappingPlanBuilder
 
         foreach (var sourceProperty in sourceProperties.Where(property => !usedSourceMembers.Contains(property.Name)))
         {
+            if (definition.AllowedUnmappedSources.Contains(sourceProperty.Name))
+            {
+                findings.Add(new MappingPlanFinding(
+                    MappingPlanFindingSeverity.Info,
+                    "AFC020",
+                    sourceProperty.Name,
+                    $"Source member '{sourceProperty.Name}' is intentionally omitted from this mapping."));
+                continue;
+            }
+
             findings.Add(new MappingPlanFinding(
                 MappingPlanFindingSeverity.Warning,
                 "AFC002",

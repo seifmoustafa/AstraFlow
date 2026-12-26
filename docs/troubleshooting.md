@@ -147,7 +147,7 @@ If `IProjectionRegistry.Get<TSource, TDestination>()` throws because multiple un
 
 ### Convention Mapping Fails With AFC001 Or AFC002
 
-Strict convention mapping treats unmapped destination and source members as failures. Add an exact member, configure `Ignore(...)`, use `Include(...)` as an allow list, or temporarily set `StrictMode = false` while migrating.
+Strict convention mapping treats unmapped destination and source members as failures. For a destination, add an exact member, configure `Ignore(...)` or use `Include(...)` as an allow list. For a deliberately unused source property in the 2.6.0 preview, call `.AllowUnmappedSource(s => s.LegacyCode)` on the affected pair. Check for informational `AFC020` and review any remaining warnings.
 
 ### Convention Mapping Fails With AFC003
 

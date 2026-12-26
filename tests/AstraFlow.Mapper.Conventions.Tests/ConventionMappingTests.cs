@@ -90,6 +90,107 @@ public sealed class ConventionMappingTests
     }
 
     [Fact]
+    public void AllowUnmappedSource_WithStrictMode_ReportsOnlyActualOmissionsOnce()
+    {
+        using var provider = CreateServices(catalog =>
+            catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>()
+                .AllowUnmappedSource(source => source.LegacyCode)
+                .AllowUnmappedSource(source => source.LegacyCode)
+                .AllowUnmappedSource(source => source.Name)).BuildServiceProvider();
+
+        var source = new CustomerWithExtraEntity(Guid.NewGuid(), "Ada", "ada@example.com", "private-value");
+        provider.GetRequiredService<IMapper>().Map<ReadCustomerDto>(source).Name.Should().Be("Ada");
+
+        var plan = provider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+        var finding = plan.Findings.Single();
+        finding.Code.Should().Be("AFC020");
+        finding.Severity.Should().Be(MappingPlanFindingSeverity.Info);
+        finding.Member.Should().Be(nameof(CustomerWithExtraEntity.LegacyCode));
+        finding.Message.Should().NotContain(source.LegacyCode);
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_PreservesUnacknowledgedWarningsOnThisAndOtherPairs()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<CustomerWithExtraEntity, PartialCustomerDto>()
+                .AllowUnmappedSource(source => source.LegacyCode);
+            catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>();
+            catalog.CreateMap<CustomerWithExtraEntity, CustomerWithExtraDto>()
+                .AllowUnmappedSource(source => source.LegacyCode);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        var source = new CustomerWithExtraEntity(Guid.NewGuid(), "Ada", "ada@example.com", "legacy");
+        var partial = () => mapper.Map<PartialCustomerDto>(source);
+        var other = () => mapper.Map<ReadCustomerDto>(source);
+        var missingDestination = () => mapper.Map<CustomerWithExtraDto>(source);
+
+        partial.Should().Throw<InvalidOperationException>().WithMessage("*AFC002*'Id'*");
+        other.Should().Throw<InvalidOperationException>().WithMessage("*AFC002*LegacyCode*");
+        missingDestination.Should().Throw<InvalidOperationException>().WithMessage("*AFC001*DisplayName*");
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_DoesNotAuthorizeSensitiveMembersOrUnsafeConversions()
+    {
+        using var provider = CreateServices(catalog =>
+        {
+            catalog.CreateMap<SecretEntity, SecretDto>()
+                .AllowUnmappedSource(source => source.ApiToken);
+            catalog.CreateMap<UnsafeConversionEntity, UnsafeConversionDto>()
+                .AllowUnmappedSource(source => source.Count)
+                .AllowUnmappedSource(source => source.Score);
+        }).BuildServiceProvider();
+
+        var mapper = provider.GetRequiredService<IMapper>();
+        var sensitive = () => mapper.Map<SecretDto>(new SecretEntity("token"));
+        var conversion = () => mapper.Map<UnsafeConversionDto>(new UnsafeConversionEntity(null, 1));
+
+        sensitive.Should().Throw<InvalidOperationException>().WithMessage("*AFC004*AllowSensitiveMember*");
+        conversion.Should().Throw<InvalidOperationException>().WithMessage("*AFC006*AFC007*");
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_ChangesDiagnosticFindingsWithoutChangingFlowManifestV1()
+    {
+        static string Snapshot(bool acknowledge)
+        {
+            var services = CreateServices(catalog =>
+            {
+                var map = catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>();
+                if (acknowledge)
+                    map.AllowUnmappedSource(source => source.LegacyCode);
+            });
+            services.AddAstraFlowDiagnostics(options =>
+            {
+                options.ValidateRequestCoverage = false;
+                options.ValidateMappingCatalog = false;
+            });
+            using var provider = services.BuildServiceProvider();
+            var reporter = provider.GetRequiredService<IAstraFlowDiagnosticsReporter>();
+            var finding = reporter.CreateReport().MappingPlans.Single().Findings.Single();
+            finding.Code.Should().Be(acknowledge ? "AFC020" : "AFC002");
+            return reporter.CreateFlowManifestJson();
+        }
+
+        Snapshot(true).Should().Be(Snapshot(false));
+    }
+
+    [Fact]
+    public void AllowUnmappedSource_RejectsNullNestedComputedAndCapturedSelectors()
+    {
+        var map = new ConventionMappingCatalog().CreateMap<CustomerWithAddress, FlatCustomerDto>();
+        var captured = new CustomerWithAddress(new CustomerAddress("Paris"));
+
+        Assert.Throws<ArgumentNullException>(() => map.AllowUnmappedSource<string>(null!));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => source.Address.City));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => source.ToString()));
+        Assert.Throws<ArgumentException>(() => map.AllowUnmappedSource(source => captured.Address));
+    }
+
+    [Fact]
     public void Map_WithAmbiguousCaseInsensitiveSourceMembers_FailsClearly()
     {
         using var provider = CreateServices(catalog =>

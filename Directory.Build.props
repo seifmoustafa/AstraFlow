@@ -5,9 +5,12 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Version>2.5.0</Version>
-    <AssemblyVersion>2.5.0.0</AssemblyVersion>
-    <FileVersion>2.5.0.0</FileVersion>
+    <Version>2.6.0-preview.1</Version>
+    <!-- Extensions 11 dropped support for .NET 8 and 9. -->
+    <AstraFlowDependencyInjectionVersion>11.0.0</AstraFlowDependencyInjectionVersion>
+    <AstraFlowDependencyInjectionVersion Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net9.0'">10.0.2</AstraFlowDependencyInjectionVersion>
+    <AssemblyVersion>2.6.0.0</AssemblyVersion>
+    <FileVersion>2.6.0.0</FileVersion>
     <IsPackable>true</IsPackable>
     <Authors>AstraFlow Contributors</Authors>
     <Company>AstraFlow Contributors</Company>
@@ -18,9 +21,9 @@
     <RepositoryUrl>https://github.com/SCRIPE-org/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageReleaseNotes>AstraFlow 2.5.0:
-      - Add time-bounded async-enumerable completion and exception assertions on .NET 8+ targets.
-      - Add partial versioned Diagnostics flow-manifest snapshots and saved-manifest semantic diffs in AstraFlow.Cli.
+    <PackageReleaseNotes>AstraFlow 2.6.0-preview.1:
+      - Add nullable BeOneOf failure context and distinguish enum values in assertion failures.
+      - Acknowledge intentionally unused source properties per convention map.
       - Full changelog: https://github.com/SCRIPE-org/AstraFlow/blob/main/CHANGELOG.md
       - GitHub releases: https://github.com/SCRIPE-org/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

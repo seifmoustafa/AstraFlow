@@ -380,6 +380,7 @@ M:AstraFlow.Assertions.NullableValueAssertions`1.BeLessThanOrEqualTo(`0)
 M:AstraFlow.Assertions.NullableValueAssertions`1.BeNull
 M:AstraFlow.Assertions.NullableValueAssertions`1.BeNull(System.String,System.Object[])
 M:AstraFlow.Assertions.NullableValueAssertions`1.BeOneOf(`0[])
+M:AstraFlow.Assertions.NullableValueAssertions`1.BeOneOf(`0[],System.String,System.Object[])
 M:AstraFlow.Assertions.NullableValueAssertions`1.HaveValue
 M:AstraFlow.Assertions.NullableValueAssertions`1.NotBe(`0)
 M:AstraFlow.Assertions.NullableValueAssertions`1.NotBe(`0,System.String,System.Object[])

@@ -1,5 +1,7 @@
 # AstraFlow Version Comparison and Upgrade Guide
 
+The pinned examples on this branch target a local 2.6.0 preview feed. Use 2.4.7 for the published baseline. The 2.5.0 candidate remains separate. Existing nullable membership calls need no changes. If tests snapshot enum failures, expect value names or numbers in place of type-only descriptions. For an intentional source omission, [configure the specific map](convention-mapping.md#acknowledging-an-unused-source-property) and check plan findings before enabling strict mode.
+
 This guide compares the `1.13.0`, `2.2.0`, `2.3.0`, and `2.4.0` milestones and explains their consumer impact through the current `2.4.x` line. It separates package-version updates from opting into new features and notes the package-specific target-framework matrix.
 
 ## Read the version numbers correctly
@@ -147,13 +149,13 @@ The `AstraFlow` convenience package continues to cover mediator and mapper. It d
 For example, a Central Package Management consumer would update the version of a package it already uses:
 
 ```xml
-<PackageVersion Include="AstraFlow" Version="2.5.0" />
+<PackageVersion Include="AstraFlow" Version="2.6.0-preview.1" />
 ```
 
 The assertion dependency is a separate test-project entry, added only after publication:
 
 ```xml
-<PackageReference Include="AstraFlow.Assertions" Version="2.5.0" />
+<PackageReference Include="AstraFlow.Assertions" Version="2.6.0-preview.1" />
 ```
 
 The planned release does not require a database migration, a new test runner, or a framework retarget solely to keep using existing `2.3.0` APIs. See [Assertions](assertions.md), [Package Selection](package-selection.md), [Generators](generators.md), and the [v2.4 release work plan](plans/v2.4-release.md) for the current scope and limits.
