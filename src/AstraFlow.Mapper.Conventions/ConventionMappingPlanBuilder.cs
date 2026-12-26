@@ -416,13 +416,14 @@ internal static class ConventionMappingPlanBuilder
         if (direct.SourceMemberName is not null || direct.IsAmbiguous)
             return direct;
 
-        var includedSource = ResolveIncludedSourceMember(definition, sourceProperties, destinationTarget.Name, allowCaseInsensitive);
+        var includedSource = definition.IncludedSourceMembers.Count == 0 ? null
+            : ResolveNestedSource(sourceProperties, destinationTarget.Name, allowCaseInsensitive, definition.IncludedSourceMembers);
         if (includedSource is not null)
             return includedSource;
 
         if (definition.FlatteningEnabled && !destinationTarget.IsPath)
         {
-            var flattenedSource = ResolveFlattenedSourceMember(sourceProperties, destinationTarget.Name, allowCaseInsensitive);
+            var flattenedSource = ResolveNestedSource(sourceProperties, destinationTarget.Name, allowCaseInsensitive, includedParents: null);
             if (flattenedSource is not null)
                 return flattenedSource;
         }
@@ -481,70 +482,57 @@ internal static class ConventionMappingPlanBuilder
             Array.Empty<string>());
     }
 
-    private static SourceMemberResolution? ResolveIncludedSourceMember(
-        ConventionMappingDefinition definition,
+    private static SourceMemberResolution? ResolveNestedSource(
         IReadOnlyList<PropertyInfo> sourceProperties,
         string destinationMemberName,
-        bool allowCaseInsensitive)
+        bool allowCaseInsensitive,
+        IReadOnlyCollection<string>? includedParents)
     {
-        foreach (var includedSourceMember in definition.IncludedSourceMembers.OrderBy(name => name, StringComparer.Ordinal))
+        var flatten = includedParents is null;
+        var matches = new List<(PropertyInfo Parent, PropertyInfo Child)>();
+        var hasExact = false;
+        foreach (var parent in sourceProperties)
         {
-            var sourceParent = sourceProperties.SingleOrDefault(property =>
-                string.Equals(property.Name, includedSourceMember, StringComparison.Ordinal));
-            if (sourceParent is null)
+            if (includedParents is null ? !IsComplexType(parent.PropertyType) : !includedParents.Contains(parent.Name))
                 continue;
 
-            var matches = FindSourceMatches(GetReadableProperties(sourceParent.PropertyType), destinationMemberName, allowCaseInsensitive);
-            if (matches.Length == 0)
-                continue;
-            if (matches.Length > 1)
+            foreach (var child in GetReadableProperties(parent.PropertyType))
             {
-                return new SourceMemberResolution(null, null, null, null, true,
-                    matches.Select(property => $"{sourceParent.Name}.{property.Name}").ToArray());
-            }
-
-            var child = matches[0];
-            var sourcePath = $"{sourceParent.Name}.{child.Name}";
-            return new SourceMemberResolution(
-                sourcePath,
-                child.PropertyType,
-                child,
-                source => GetPathValue(source, [sourceParent, child]),
-                false,
-                Array.Empty<string>(),
-                "IncludedMember");
-        }
-
-        return null;
-    }
-
-    private static SourceMemberResolution? ResolveFlattenedSourceMember(
-        IReadOnlyList<PropertyInfo> sourceProperties,
-        string destinationMemberName,
-        bool allowCaseInsensitive)
-    {
-        foreach (var sourceParent in sourceProperties.Where(property => IsComplexType(property.PropertyType)))
-        {
-            foreach (var child in GetReadableProperties(sourceParent.PropertyType))
-            {
-                var flattenedName = sourceParent.Name + child.Name;
-                if (!MemberNameEquals(flattenedName, destinationMemberName, allowCaseInsensitive))
+                var name = flatten ? parent.Name + child.Name : child.Name;
+                if (name == destinationMemberName)
+                {
+                    if (!hasExact)
+                        matches.Clear();
+                    hasExact = true;
+                }
+                else if (hasExact || !allowCaseInsensitive || !string.Equals(name, destinationMemberName, StringComparison.OrdinalIgnoreCase))
+                {
                     continue;
+                }
 
-                var sourcePath = $"{sourceParent.Name}.{child.Name}";
-                return new SourceMemberResolution(
-                    sourcePath,
-                    child.PropertyType,
-                    child,
-                    source => GetPathValue(source, [sourceParent, child]),
-                    false,
-                    Array.Empty<string>(),
-                    "Flattened");
+                matches.Add((parent, child));
             }
         }
 
-        return null;
+        if (matches.Count == 0)
+            return null;
+        if (matches.Count > 1)
+        {
+            return new SourceMemberResolution(null, null, null, null, true,
+                matches.Select(match => $"{match.Parent.Name}.{match.Child.Name}").ToArray());
+        }
+
+        var (sourceParent, sourceChild) = matches[0];
+        return new SourceMemberResolution(
+            $"{sourceParent.Name}.{sourceChild.Name}",
+            sourceChild.PropertyType,
+            sourceChild,
+            source => GetPathValue(source, [sourceParent, sourceChild]),
+            false,
+            Array.Empty<string>(),
+            flatten ? "Flattened" : "IncludedMember");
     }
+
 
     private static SourceMemberResolution? ResolveUnflattenedSourceMember(
         IReadOnlyList<PropertyInfo> sourceProperties,
@@ -938,11 +926,6 @@ internal static class ConventionMappingPlanBuilder
         }
 
         return current;
-    }
-
-    private static bool MemberNameEquals(string left, string right, bool allowCaseInsensitive)
-    {
-        return string.Equals(left, right, allowCaseInsensitive ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
     private static bool IsComplexType(Type type)

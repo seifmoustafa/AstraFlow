@@ -711,6 +711,53 @@ public sealed class ConventionMappingTests
     }
 
     [Fact]
+    public void IncludedParents_WithSameChild_RequireAnExplicitChoice()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Work, s => s.Home), options => options.StrictMode = false).BuildServiceProvider();
+        var source = new TwoContacts(new ContactInfo("home"), new ContactInfo("work"));
+        var act = () => provider.GetRequiredService<IMapper>().Map<ContactDto>(source);
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Home.Email*Work.Email*");
+
+        using var explicitProvider = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Home, s => s.Work)
+            .AllowUnmappedSource(s => s.Home)
+            .ForMember(d => d.Email, member => member.MapFrom(s => s.Work.Email))).BuildServiceProvider();
+        var plan = explicitProvider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+        plan.Members.Single().SourceMember.Should().Be("Work.Email");
+        plan.Findings.Single().Member.Should().Be("Home");
+        explicitProvider.GetRequiredService<IMapper>().Map<ContactDto>(source).Email.Should().Be("work");
+    }
+
+    private sealed record TwoContacts(ContactInfo Home, ContactInfo Work);
+    private sealed record ShortAddress(string ressCity);
+    private sealed record TwoAddresses(ShortAddress Add, CustomerAddress Address);
+
+    [Fact]
+    public void Flattening_DifferentPathsWithSameName_ReportsBoth()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<TwoAddresses, FlatCustomerDto>()
+            .EnableFlattening(), options => options.StrictMode = false).BuildServiceProvider();
+        var source = new TwoAddresses(new ShortAddress("one"), new CustomerAddress("two"));
+        var act = () => provider.GetRequiredService<IMapper>().Map<FlatCustomerDto>(source);
+        act.Should().Throw<InvalidOperationException>().WithMessage("*AFC003*Add.ressCity*Address.City*");
+    }
+
+    private sealed record LowerName(string name);
+    private sealed record UpperName(string Name);
+    private sealed record MixedNames(LowerName First, UpperName Second);
+
+    [Fact]
+    public void IncludedParents_ExactSpellingWinsAcrossParents()
+    {
+        using var provider = CreateServices(catalog => catalog.CreateMap<MixedNames, ExactNameDto>()
+            .IncludeMembers(s => s.First, s => s.Second).UseCaseInsensitiveMemberMatching(),
+            options => options.StrictMode = false).BuildServiceProvider();
+        var source = new MixedNames(new LowerName("other"), new UpperName("exact"));
+        provider.GetRequiredService<IMapper>().Map<ExactNameDto>(source).Name.Should().Be("exact");
+    }
+
+    [Fact]
     public void IncludedCaseInsensitiveCollision_ReportsQualifiedCandidates()
     {
         using var provider = CreateServices(catalog =>

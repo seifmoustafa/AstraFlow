@@ -31,7 +31,7 @@ public sealed class ConventionMemberMappingExpression<TSource, TDestination, TDe
             throw new ArgumentNullException(nameof(sourceMember));
 
         var sourceName = TryGetProperty(sourceMember, out var property)
-            ? property.Name
+            ? GetSourcePath(sourceMember, property)
             : sourceMember.Body.ToString();
         _definition.SetSourceExpression(sourceName, typeof(TSourceMember), sourceMember.Compile());
         return this;
@@ -52,7 +52,7 @@ public sealed class ConventionMemberMappingExpression<TSource, TDestination, TDe
             throw new ArgumentNullException(nameof(converter));
 
         var property = GetProperty(sourceMember, nameof(sourceMember));
-        _definition.SetConverter(property.Name, typeof(TSourceMember), sourceMember.Compile(), converter);
+        _definition.SetConverter(GetSourcePath(sourceMember, property), typeof(TSourceMember), sourceMember.Compile(), converter);
         return this;
     }
 
@@ -120,6 +120,25 @@ public sealed class ConventionMemberMappingExpression<TSource, TDestination, TDe
             throw new ArgumentException("Expression must select a public property.", parameterName);
 
         return property;
+    }
+
+    private static string GetSourcePath(LambdaExpression selector, PropertyInfo leaf)
+    {
+        var body = selector.Body is UnaryExpression { NodeType: ExpressionType.Convert } conversion
+            ? conversion.Operand
+            : selector.Body;
+        if (body is not MemberExpression member || member.Expression == selector.Parameters[0])
+            return leaf.Name;
+
+        var names = new Stack<string>();
+        Expression? current = member;
+        while (current is MemberExpression { Member: PropertyInfo property } segment)
+        {
+            names.Push(property.Name);
+            current = segment.Expression;
+        }
+
+        return current == selector.Parameters[0] ? string.Join(".", names) : leaf.Name;
     }
 
     private static bool TryGetProperty<TDeclaring, TMember>(

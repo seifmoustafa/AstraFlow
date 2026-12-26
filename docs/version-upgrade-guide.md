@@ -1,6 +1,6 @@
 # AstraFlow Version Comparison and Upgrade Guide
 
-The pinned examples on this branch target a local 2.6.0 preview feed. Use 2.4.7 for the published baseline. The 2.5.0 candidate remains separate. Existing nullable membership calls need no changes. If tests snapshot enum failures, expect value names or numbers in place of type-only descriptions. For an intentional source omission, [configure the specific map](convention-mapping.md#acknowledging-an-unused-source-property) and check plan findings before enabling strict mode.
+The pinned examples on this branch target a local 2.6.0 preview feed. Use 2.5.0 for the published baseline. Check maps that include multiple parents or flatten nested properties. Equally ranked paths now report `AFC003`. Select the intended path explicitly and review any unused parents. Existing nullable membership calls need no changes. If tests snapshot enum failures, expect value names or numbers in place of type-only descriptions. For an intentional source omission, [configure the specific map](convention-mapping.md#acknowledging-an-unused-source-property) and check plan findings before enabling strict mode.
 
 This guide compares the `1.13.0`, `2.2.0`, `2.3.0`, and `2.4.0` milestones and explains their consumer impact through the current `2.4.x` line. It separates package-version updates from opting into new features and notes the package-specific target-framework matrix.
 

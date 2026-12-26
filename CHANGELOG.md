@@ -10,11 +10,13 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
+- Resolve assertion receiver types from unambiguous built project references without executing inspected code.
 - Add formatted failure reasons to nullable `BeOneOf` and `NotBeOneOf` calls with an array.
 - Add `AllowUnmappedSource` to acknowledge an unused property on a single convention map. The plan records the omission as an informational finding.
 
 ### Changed
 
+- Report tied included or flattened source paths as `AFC003` instead of selecting the first match. Use an explicit member mapping to resolve the tie.
 - Distinguish enum values in assertion failures, including flags and unnamed values.
 
 ### Fixed

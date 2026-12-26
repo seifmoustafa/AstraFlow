@@ -208,7 +208,7 @@ export const packagesEn = {
       capabilities: [
         'Never enabled implicitly; requires explicit pair/profile registration',
         'Produces deterministic IMappingPlanProvider inspection records',
-        'Planned for AstraFlow 2.6.0 — AllowUnmappedSource records an intentional omission on one mapping pair while preserving strict checks for other members',
+        'Planned for AstraFlow 2.6.0 — AllowUnmappedSource records an intentional omission on one map. AFC003 identifies conflicting nested paths',
         'Uses AstraFlow.Security sensitive-name taxonomy to block secret fields',
       ],
     },
@@ -327,6 +327,7 @@ export const packagesEn = {
         'Global/local .NET tool (`astraflow`) for inspecting handlers/mappings, validating, diffing, reviewing assertion migration candidates, scanning migrations, and exporting Mermaid/DOT/Canvas JSON graphs.',
       capabilities: [
         'Relational request -> handler -> response Mermaid, pipeline, and event views',
+        'Planned for AstraFlow 2.6.0 — resolve assertion types from existing project outputs without running builds',
         'AstraFlow 2.5.0: semantic diffs for saved Diagnostics flow manifests, with malformed v1 snapshots rejected',
         'Structured Canvas JSON, SARIF 2.1.0, Markdown, and JSON report exports',
         'Read-only assertion analysis can bind against an explicitly selected single-target project’s existing package compile assets without invoking MSBuild; verified ordinal string Be/NotBe mappings are separated from manual and unknown findings, and reports remain partial without build-condition evaluation',

@@ -47,7 +47,9 @@ CreateMap<Customer, CustomerResponse>()
 
 Select a direct public readable property. If unused, it appears once in `MappingPlan.Findings` as informational `AFC020` instead of warning `AFC002`. Repeating the acknowledgement is harmless. Other unused properties and other maps still report warnings. If a destination later consumes the property, mapping proceeds normally. This option cannot exclude a value or bypass sensitive-member checks.
 
-In the 2.6 preview, mapping `Address.City` through flattening or included members counts `Address` as used. The plan retains the full path. Included and unflattened lookups prefer exact names. Ambiguous case-insensitive matches produce `AFC003` with the candidate names.
+In the 2.6 preview, mapping `Address.City` through flattening or included members counts `Address` as used. The plan retains the full path. Explicit mappings and direct source members take priority, followed by included members and then flattening. Within each group an exact name wins over case-insensitive matches.
+
+**Upgrading to 2.6** — If both `Home.Email` and `Work.Email` match `Email`, earlier releases could pick the first parent. The preview reports `AFC003` with both paths even when strict mode is off. The same rule applies when two paths flatten to one name. Choose the intended value with `.ForMember(d => d.Email, m => m.MapFrom(s => s.Work.Email))`. Check the plan for any remaining unused source properties.
 
 Inspect findings through `IMappingPlanProvider`. Flow Manifest v1 describes destination decisions and omits plan findings, so changing only an acknowledgement produces no manifest diff.
 

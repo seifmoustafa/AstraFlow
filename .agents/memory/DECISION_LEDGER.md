@@ -38,3 +38,8 @@ Durable choices for the active AstraFlow release work. Source and verification s
 
 - Pair nullable inclusion and exclusion reason overloads. Keep the variadic APIs, null behavior and failure-only formatting. Revisit string overloads only with binding evidence.
 - Count a successfully consumed nested path against its source root. Keep the path in the plan. Prefer exact names within an included parent or unflattened lookup and report ambiguous fallback candidates via AFC003. Review cross-parent ordering separately.
+
+## 2.6 preview follow-up
+
+- Do not pick a source path by ordering when included or flattened matches tie. Prefer exact spelling within the group and require an explicit selection on ties. Preserve the selected path for plan review.
+- Resolve project-reference placeholders against one local Debug or Release output for the selected target. Skip ambiguous or invalid metadata. Never invoke the consumer build. Revisit additional configurations only with explicit selection and coverage for stale outputs.

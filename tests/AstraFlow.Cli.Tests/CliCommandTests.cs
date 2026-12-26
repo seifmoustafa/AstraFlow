@@ -730,6 +730,74 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public void AssertionsAnalyze_UsesOnlyUnambiguousBuiltProjectMetadata()
+    {
+        using var temp = new TempDirectory();
+        var project = Path.Combine(temp.Path, "Sample.csproj");
+        File.WriteAllText(project, """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+              <ItemGroup><ProjectReference Include="../Domain/Domain.csproj" /></ItemGroup>
+            </Project>
+            """);
+        File.WriteAllText(Path.Combine(temp.Path, "Sample.cs"), """
+            using AstraFlow.Assertions;
+            class Sample {
+                void Test(Domain.Result result) {
+                    result.IsFailure.Should().BeTrue();
+                    result.Error.Code.Should().Be("private-value");
+                }
+            }
+            """);
+        var obj = Directory.CreateDirectory(Path.Combine(temp.Path, "obj")).FullName;
+        var assets = Path.Combine(obj, "project.assets.json");
+        void Restore(string asset) => File.WriteAllText(assets, JsonSerializer.Serialize(new
+        {
+            targets = new Dictionary<string, object>
+            {
+                ["net10.0"] = new Dictionary<string, object>
+                {
+                    ["Domain/1.0.0"] = new { type = "project", compile = new Dictionary<string, object> { [asset] = new { } } }
+                }
+            },
+            libraries = new Dictionary<string, object> { ["Domain/1.0.0"] = new { type = "project", path = "../Domain/Domain.csproj" } },
+            packageFolders = new { }
+        }));
+        int UnknownCalls()
+        {
+            Execute(["assertions", "analyze", project], out var json, out var error, FixedTimestamp).Should().Be(2);
+            error.Should().BeEmpty();
+            json.Should().NotContain("private-value");
+            json.Should().NotContain(temp.Path);
+            using var report = JsonDocument.Parse(json);
+            return report.RootElement.GetProperty("findings").EnumerateArray()
+                .Count(f => f.GetProperty("code").GetString() == "AFCLI2404");
+        }
+
+        Restore("bin/placeholder/Domain.dll");
+        Assert.Equal(2, UnknownCalls());
+        string Output(string configuration) =>
+            Directory.CreateDirectory(Path.Combine(temp.Path, "bin", configuration, "net10.0")).FullName;
+        var release = Path.Combine(Output("Release"), "Domain.dll");
+        File.WriteAllText(release, "invalid metadata");
+        Assert.Equal(2, UnknownCalls());
+        var compilation = CSharpCompilation.Create("Domain", [CSharpSyntaxTree.ParseText("""
+            namespace Domain;
+            public record Result(bool IsFailure, Error Error);
+            public record Error(string Code);
+            """)], [MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        using (var stream = File.Create(release))
+            Assert.True(compilation.Emit(stream).Success);
+        Assert.Equal(0, UnknownCalls());
+        Restore("bin/placeholder/../Domain.dll");
+        Assert.Equal(2, UnknownCalls());
+        Restore("bin/placeholder/Domain.dll");
+        File.Copy(release, Path.Combine(Output("Debug"), "Domain.dll"));
+        Assert.Equal(2, UnknownCalls());
+    }
+
+    [Fact]
     public void AssertionsAnalyze_UsesExistingSingleTargetCompileMetadataWithoutRunningProjectTargets()
     {
         using var temp = new TempDirectory();
