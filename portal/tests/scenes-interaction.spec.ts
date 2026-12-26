@@ -385,8 +385,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await volumeBtns.nth(1).click();
     await expect(volumeBtns.nth(1)).toHaveAttribute("aria-pressed", "true");
     await expect(volumeTabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    const nextLensHref = await lensLink.getAttribute("href");
-    expect(nextLensHref).not.toBe(initialLensHref);
+    await expect.poll(() => lensLink.getAttribute("href")).not.toBe(initialLensHref);
 
     await volumeTabs.nth(1).focus();
     await page.keyboard.press("ArrowRight");
