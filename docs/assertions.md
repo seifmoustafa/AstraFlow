@@ -10,7 +10,7 @@ Published releases 2.4.2 through 2.4.6 add migration compatibility APIs describe
 
 The 2.4.3 patch extends formatted failure context to Boolean equality, null/presence checks, whitespace checks, negative containment, and positive dictionary-key checks. The published 2.4.4 release adds reason overloads for type identity, numeric comparisons, collection and dictionary count/containment/prefix/single-item checks, dictionary key exclusion, predicate matching, and sync/async exception assertions. It also adds case-insensitive string `NotContainEquivalentOf`. The published 2.4.5 release adds formatted reasons to `StartWith`, finite-timeout `MatchRegex`, nullable `Be(T?)` and `BeGreaterThanOrEqualTo`, `BeSameAs`, and GUID `NotBe`.
 
-The published 2.4.6 release adds formatted failure context to non-nullable `BeGreaterThanOrEqualTo` and chainable `BeNull` / `NotBeNull` checks for dictionary assertions. The latest published package is 2.4.7; it did not add Assertions APIs.
+The published 2.4.6 release adds formatted failure context to non-nullable `BeGreaterThanOrEqualTo` and chainable `BeNull` / `NotBeNull` checks for dictionary assertions. Version 2.4.7 introduced no new Assertions APIs.
 
 AstraFlow 2.5.0 adds timed `IAsyncEnumerable<T>` completion and exception assertions on .NET 8.0 and later. These methods are not available from the published 2.4.7 package.
 

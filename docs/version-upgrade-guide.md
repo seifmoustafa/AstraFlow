@@ -6,13 +6,14 @@ This guide compares the `1.13.0`, `2.2.0`, `2.3.0`, and `2.4.0` milestones and e
 
 | Label | What it means | Can a consumer install it from NuGet? |
 | --- | --- | --- |
-| `2.2.0` | The previously published baseline shown in the maintainer-provided NuGet screenshot dated 2026-11-10. | Yes; it remains installable as a pinned older version. The screenshot is historical and has been superseded by the current `2.4.7` published suite. |
+| `2.2.0` | The previously published baseline shown in the maintainer-provided NuGet screenshot dated 2026-11-10. | Yes; it remains installable as a pinned older version. The screenshot is historical and has been superseded by the current `2.5.0` published suite. |
 | `2.3.0` | Published on 2026-11-10; it contains the feature set represented by PR #57. | Yes; this is a historical published release. Package target frameworks vary by package. |
 | `2.4.0` | First 2.4.x minor release; adds standalone Assertions and generated mapping for inherited properties and immutable DTOs. Generated mediator dispatch remains a separate capability. | Published; use the package-specific target-framework matrix below. |
-| `2.4.6` | Previous published suite release; adds formatted assertion context for comparisons and dictionary null checks. | Published; use the exact package version when pinning. |
-| `2.4.7` | Latest published NuGet suite release; fixes CLI migration scans to detect declared namespace, API, and package references without incidental text matches. | Published for all 16 package IDs; target-framework support varies by package. |
+| `2.4.6` | Published suite release; adds formatted assertion context for comparisons and dictionary null checks. | Published; use the exact package version when pinning. |
+| `2.4.7` | Previous published NuGet suite release; fixes CLI migration scans to detect declared namespace, API, and package references without incidental text matches. | Published for all 16 package IDs; target-framework support varies by package. |
+| `2.5.0` | Timed async-enumerable assertions on .NET 8+, partial flow manifests and CLI comparisons. | Published for all 16 packages. |
 
-**`2.4.7` is the latest published NuGet release; `2.4.6` is the previous release.** Check the package-specific target-framework matrix before changing project references.
+**`2.5.0` is the latest published NuGet release; `2.4.7` is the previous release.** Check the package-specific target-framework matrix before changing project references.
 
 ## Executive comparison
 
@@ -22,8 +23,8 @@ This guide compares the `1.13.0`, `2.2.0`, `2.3.0`, and `2.4.0` milestones and e
 | What is `2.2.0`? | The previous published release shown in the supplied [NuGet package screenshot](https://www.nuget.org/packages/AstraFlow/2.2.0). It remains available for consumers who pin it. |
 | What is `2.3.0`? | A published historical release from 2026-11-10. See [AstraFlow 2.3.0 on NuGet](https://www.nuget.org/packages/AstraFlow/2.3.0) and the feature set described below and in PR #57. |
 | What is `2.4.0`? | The release containing the general-purpose assertions package and enterprise generated mapping. Generated mediator dispatch remains behind feasibility and behavior-parity gates. |
-| What is `2.4.7`? | The latest published NuGet suite release. Its CLI patch improves migration scan precision; it does not require application code changes for consumers that do not use the CLI. |
-| What should a current `2.2.0` application do now? | Update only the AstraFlow package IDs it already uses to `2.4.7`, restore, build, and test. Review the intervening release notes and package target frameworks; optional capabilities still require targeted adoption. |
+| What is `2.4.7`? | The previous published NuGet suite release. Its CLI patch improves migration scan precision; it does not require application code changes for consumers that do not use the CLI. |
+| What should a current `2.2.0` application do now? | Update only the AstraFlow package IDs it already uses to `2.5.0`, restore, build, and test. Review the intervening release notes and package target frameworks; optional capabilities still require targeted adoption. |
 | What should a `2.3.0` application change for `2.4.0`? | No source change is needed for applications that keep using their existing mediator, mapper, and integration paths. Update only package IDs you choose to upgrade, then restore, build, and test. Add the assertions package to a test project only if you want to use it. |
 | What should a `2.4.6` application change for `2.4.7`? | No source change is needed for the CLI migration-scan fix. Update the AstraFlow package IDs it already uses, restore, and run the consuming solution's build and tests. |
 | How much code changes to “use everything”? | There is no single switch and no good reason to install every package. A version-only update is usually package-version edits plus verification. Adopting optional capabilities is incremental: a tool command or CI edit for CLI exports, and per-mapping declarations for generated mapping. Migrating every mapping is a separate project sized by the application's mapping inventory and unsupported shapes. |
@@ -82,13 +83,13 @@ At the `v1.13.0` Git tag, the repository contains the fourteen packages below. `
 | `AstraFlow.Security` | Shared sensitive-name and redaction policy. | No; added in `2.0.0`. | New in v2; optional for applications that do not need shared policy primitives. |
 | `AstraFlow.Assertions` | General-purpose assertions for any .NET test project. | New in `2.4.0`. | Standalone test package; add it directly to test projects. It is not included by the `AstraFlow` convenience package. |
 
-The historical screenshot showed the umbrella package at `2.2.0`. The current published suite is `2.4.7`, with `2.4.6` immediately before it. Package target-framework assets vary, so check the matrix for the package IDs used by a consumer before changing them.
+The historical screenshot showed the umbrella package at `2.2.0`. The current published suite is `2.5.0`, with `2.4.7` immediately before it. Package target-framework assets vary, so check the matrix for the package IDs used by a consumer before changing them.
 
 ### Why repository pages may look inconsistent
 
-The screenshot supplied earlier in this thread is a historical view showing `AstraFlow` at `2.2.0`. Some repository evidence documents earlier verification snapshots. Those records explain what was tested at the time; the current published suite is `2.4.7`. Check package-specific target-framework assets before updating a consumer.
+The screenshot supplied earlier in this thread is a historical view showing `AstraFlow` at `2.2.0`. Some repository evidence documents earlier verification snapshots. Those records explain what was tested at the time; the current published suite is `2.5.0`. Check package-specific target-framework assets before updating a consumer.
 
-The earlier screenshot verifies the historical `2.2.0` display only. The current release metadata records all 16 package IDs at `2.4.7` and `2.4.6` as the previous published suite version. Package-specific target-framework support remains listed in [compatibility](compatibility.md); see [release evidence](decisions/v2.2-draft-evidence.md) for the scope of earlier repository verification.
+The earlier screenshot verifies the historical `2.2.0` display only. The current release metadata records all 16 package IDs at `2.5.0` and `2.4.7` as the previous published suite version. Package-specific target-framework support remains listed in [compatibility](compatibility.md); see [release evidence](decisions/v2.2-draft-evidence.md) for the scope of earlier repository verification.
 
 ## What changes from `2.2.0` to published `2.3.0`
 
@@ -99,7 +100,7 @@ The earlier screenshot verifies the historical `2.2.0` display only. The current
 | CLI graphs | Existing graph/report commands are available. | Adds relational request → handler → response Mermaid graphs, pipeline/event views, module/feature grouping, Canvas JSON, and graph-file output. | No runtime application changes. Adopt by updating the CLI tool and the graph command/configuration that produces the desired artifact. |
 | CLI formatting fixes | Existing JSON and Markdown exports. | Fixes Mermaid cluster-ID collisions, readable generic signatures, and escaped Markdown cells; adds `-f` and `-o` aliases. | Usually no code edits. If a script compares raw text or snapshots, refresh it and prefer structural JSON comparisons. |
 | Generated mapping | The generator supports opt-in typed scalar-property mapping and metadata/registration features in the earlier release line. | Adds supported array/enumerable-to-list mapping, flat scalar element mapping, declared scalar converters, and declared polymorphic collection dispatch. | Nothing changes unless the application opts in. Add a generated partial mapping declaration only for mappings that should use these features. |
-| NuGet/release status | Previously published baseline. | `2.3.0` was published historically; the current suite is `2.4.7`. | Upgrade package IDs already used after checking their target-framework assets; then restore, build, and test. |
+| NuGet/release status | Previously published baseline. | `2.3.0` was published historically; the current suite is `2.5.0`. | Upgrade package IDs already used after checking their target-framework assets; then restore, build, and test. |
 
 The package's 2.3.0 changelog says **Breaking Changes: None**. That is the intended SemVer classification. It is not a promise that every application has zero work: applications may need to update exact package versions, refresh snapshots for output bug fixes, or make code changes when they choose to adopt new opt-in features.
 
