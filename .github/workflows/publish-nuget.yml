@@ -212,7 +212,8 @@ jobs:
         uses: NuGet/login@v1
         id: nuget-login
         with:
-          user: ${{ github.repository_owner }}
+          # NuGet authenticates the policy creator independently of the GitHub repository owner.
+          user: ${{ vars.NUGET_USER || 'seifmoustafa' }}
 
       - name: Publish
         shell: pwsh

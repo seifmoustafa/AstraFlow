@@ -4,7 +4,7 @@
 
 The 2.4.0 release adds read-only assertion migration review through `astraflow assertions analyze`. Results include relative locations, method names, behavior-verified mappings where available, review candidates, and syntax warnings; the command never modifies source files.
 
-**Upcoming in 2.5.0:** Compare saved Diagnostics flow manifests to review changes in application registrations and mapping plans. The published 2.4.7 CLI does not yet support these snapshots.
+**New in 2.5.0** Compare two saved Diagnostics flow manifests to see which registrations, relationships and mappings changed.
 
 ## Installation
 

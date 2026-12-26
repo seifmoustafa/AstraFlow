@@ -18,14 +18,14 @@
     <Copyright>Copyright (c) AstraFlow Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://astraflow.org</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/SCRIPE-org/AstraFlow</RepositoryUrl>
+    <RepositoryUrl>https://github.com/seifmoustafa/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReleaseNotes>AstraFlow 2.6.0-preview.1:
       - Add nullable BeOneOf failure context and distinguish enum values in assertion failures.
       - Acknowledge intentionally unused source properties per convention map.
-      - Full changelog: https://github.com/SCRIPE-org/AstraFlow/blob/main/CHANGELOG.md
-      - GitHub releases: https://github.com/SCRIPE-org/AstraFlow/releases</PackageReleaseNotes>
+      - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
+      - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
     <EmbedUntrackedSources>true</EmbedUntrackedSources>
     <Deterministic>true</Deterministic>
