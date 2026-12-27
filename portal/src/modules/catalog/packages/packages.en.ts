@@ -352,6 +352,7 @@ export const packagesEn = {
       roleSummary:
         'Pipeline validation behaviors running registered IValidator<TRequest> instances with fail-fast, aggregate, localization, and diagnostics support.',
       capabilities: [
+        'Upcoming in 2.7.0 — opt into validation before the first item of a mediator stream',
         'Fresh ValidationContext per validator prevents failure leakage across requests',
         'Supports fail-fast and aggregate validation error modes',
         'Targets net8.0, net9.0, and net10.0',

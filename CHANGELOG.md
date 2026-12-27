@@ -2,6 +2,12 @@
 
 All notable AstraFlow changes are tracked here.
 
+## [2.7.0] (upcoming)
+
+### Added
+
+- Opt into FluentValidation for mediator streams with `AddAstraFlowStreamValidation()`. Invalid requests fail on the first move before the handler runs.
+
 ## [2.6.0] - 2026-12-27
 
 ### Breaking Changes

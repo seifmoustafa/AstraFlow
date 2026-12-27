@@ -1,5 +1,6 @@
 using AstraFlow.Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AstraFlow.FluentValidation;
 
@@ -8,6 +9,19 @@ namespace AstraFlow.FluentValidation;
 /// </summary>
 public static class AstraFlowFluentValidationRegistration
 {
+    /// <summary>
+    /// Validates stream requests once per enumeration before invoking the next stage.
+    /// Register validators separately. Shares options with response and void request validation.
+    /// </summary>
+    public static IServiceCollection AddAstraFlowStreamValidation(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddOptions<AstraFlowValidationOptions>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(
+            typeof(IStreamPipelineBehavior<,>), typeof(AstraFlowStreamValidationBehavior<,>)));
+        return services;
+    }
+
     /// <summary>
     /// Adds open validation behaviors for response and void AstraFlow requests.
     /// Validators should be registered separately as <c>IValidator&lt;TRequest&gt;</c>.

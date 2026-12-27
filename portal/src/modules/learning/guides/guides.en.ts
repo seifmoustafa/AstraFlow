@@ -76,7 +76,7 @@ export const guidesEn = {
         'High-throughput request dispatch, validation behaviors, and HTTP endpoint helpers.',
       summary:
         'Register AstraFlow handlers once at startup and dispatch commands, queries, and domain events through ISender and IPublisher. Layer cross-cutting IPipelineBehavior<TRequest, TResponse> validation with FluentValidation and Minimal API / ProblemDetails integration via AstraFlow.AspNetCore.',
-      keyConcepts: 'ISender.Send / IPublisher.Publish with cancellation-token propagation\nOrdered IPipelineBehavior<TRequest, TResponse> execution\nFluentValidation behavior + ASP.NET Core ProblemDetails endpoint mapping',
+      keyConcepts: 'ISender.Send / IPublisher.Publish with cancellation-token propagation\nOrdered IPipelineBehavior<TRequest, TResponse> execution\nFluentValidation behavior + ASP.NET Core ProblemDetails endpoint mapping\nUpcoming in 2.7.0 — validate stream requests before the handler runs',
       docLabel: 'Read Mediator Guide',
       secondaryLabels: 'Getting Started\nGenerated Dispatch',
     },

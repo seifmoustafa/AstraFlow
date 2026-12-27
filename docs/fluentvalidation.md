@@ -19,6 +19,19 @@ builder.Services.AddAstraFlowFluentValidation();
 builder.Services.AddScoped<IValidator<CreateOrderCommand>, CreateOrderValidator>();
 ```
 
+## Stream requests (upcoming in 2.7.0)
+
+With the 2.7.0 source build, opt into validation for mediator streams. The published 2.6.0 package supports response and void request validation.
+
+```csharp
+builder.Services.AddAstraFlowStreamValidation();
+builder.Services.AddScoped<IValidator<ExportOrders>, ExportOrdersValidator>();
+```
+
+Register the mediator and handler as usual. Each enumeration runs the validators once, on the first move. An invalid request throws `AstraFlowValidationException` before the handler's `Handle` method runs. Dependency injection can still construct the handler. An unused stream runs no validators.
+
+The behavior shares fail-fast and localization settings with `AddAstraFlowFluentValidation()`. That registration alone leaves streams unchanged. Pass the cancellation token to both `CreateStream` and `WithCancellation` so the handler and iterator can observe cancellation.
+
 ## Validation Behavior Example
 
 ```csharp
