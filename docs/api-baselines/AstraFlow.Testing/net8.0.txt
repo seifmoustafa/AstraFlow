@@ -27,6 +27,9 @@ M:AstraFlow.Testing.FakeSender.RespondWith``2(``1)
 M:AstraFlow.Testing.FakeSender.Send(AstraFlow.Mediator.IRequest,System.Threading.CancellationToken)
 M:AstraFlow.Testing.FakeSender.Send(System.Object,System.Threading.CancellationToken)
 M:AstraFlow.Testing.FakeSender.Send``1(AstraFlow.Mediator.IRequest{``0},System.Threading.CancellationToken)
+M:AstraFlow.Testing.FeatureTestHarness.#ctor(System.IServiceProvider)
+M:AstraFlow.Testing.FeatureTestHarness.SendAsync(AstraFlow.Mediator.IRequest,System.Threading.CancellationToken)
+M:AstraFlow.Testing.FeatureTestHarness.SendAsync``1(AstraFlow.Mediator.IRequest{``0},System.Threading.CancellationToken)
 M:AstraFlow.Testing.HandlerTestHarness`2.#ctor(AstraFlow.Mediator.IRequestHandler{`0,`1})
 M:AstraFlow.Testing.HandlerTestHarness`2.Handle(`0,System.Threading.CancellationToken)
 M:AstraFlow.Testing.MapperAssertions.ShouldFailMappingTo``1(AstraFlow.Mapper.IMapper,System.Object)
@@ -65,6 +68,7 @@ M:AstraFlow.Testing.StreamPipelineTestHarness`2.#ctor(System.Collections.Generic
 M:AstraFlow.Testing.StreamPipelineTestHarness`2.Execute(`0,System.Threading.CancellationToken)
 M:AstraFlow.Testing.TestSecureIdCodec.Encrypt(System.Guid)
 M:AstraFlow.Testing.TestSecureIdCodec.TryDecrypt(System.String)
+M:AstraFlow.Testing.ValidationAssertions.ShouldContainOnlyValidationErrorsFor(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String[]},System.String[])
 M:AstraFlow.Testing.ValidationAssertions.ShouldContainValidationErrorFor(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String[]},System.String)
 M:AstraFlow.Testing.ValidationAssertions.ShouldNotContainValidationErrorFor(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String[]},System.String)
 P:AstraFlow.Testing.FakeMediator.Notifications
@@ -84,6 +88,7 @@ T:AstraFlow.Testing.ExceptionAssertions
 T:AstraFlow.Testing.FakeMediator
 T:AstraFlow.Testing.FakePublisher
 T:AstraFlow.Testing.FakeSender
+T:AstraFlow.Testing.FeatureTestHarness
 T:AstraFlow.Testing.HandlerTestHarness`2
 T:AstraFlow.Testing.MapperAssertions
 T:AstraFlow.Testing.MappingRuleAssertions

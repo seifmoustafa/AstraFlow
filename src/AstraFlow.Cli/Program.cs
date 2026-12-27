@@ -33,6 +33,13 @@ public static class Program
         try
         {
             var command = args[0].ToLowerInvariant();
+            if (command == "feature")
+            {
+                var feature = FeatureCommand.Run(args[1..]);
+                (feature.Error is null ? output : error).WriteLine(feature.Error ?? feature.Output);
+                return feature.ExitCode;
+            }
+
             var arguments = CliArguments.Parse(args.Skip(1), command);
 
             if (arguments.Help)
@@ -1689,6 +1696,8 @@ internal static class CliHelp
           astraflow graph [path] [--style relational|pipeline|events] [--group-by module|feature] [-f|--format mermaid|dot|canvas-json] [--direction TB|LR] [-o graph.json]
           astraflow scan [path] [-o json|markdown|text]
           astraflow assertions analyze [path] [--format text|json]
+          astraflow feature inspect [directory]
+          astraflow feature add Name [directory] [--write]
         """;
 
     public static string For(string command)

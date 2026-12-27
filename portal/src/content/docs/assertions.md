@@ -335,7 +335,15 @@ settings.Should()
 
 ### Asynchronous sequence checks
 
-`IAsyncEnumerable<T>.Should()` and its async sequence assertions are available on the `net8.0`, `net9.0`, and `net10.0` package assets. The methods are `BeEmptyAsync`, `NotBeEmptyAsync`, `HaveCountAsync`, `ContainAsync`, `NotContainAsync`, `OnlyContainAsync`, `OnlyHaveUniqueItemsAsync`, `ContainEquivalentItemsAsync`, `HaveSameItemsAsync`, `ContainSingleAsync`, `ContainInOrderAsync`, `ContainConsecutiveAsync`, `NotContainInOrderAsync`, `NotContainInConsecutiveOrderAsync`, `AllSatisfyAsync`, `SatisfyRespectivelyAsync`, `EqualAsync`, and `ThrowAsync<TException>`. `ContainAsync` and `NotContainAsync` each support expected-value and predicate overloads. Await each assertion. `ContainSingleAsync` returns the only item through `.Which`.
+**Upcoming in 2.7.0** — On .NET 8 or later, check the first items of a long or open-ended stream with a finite `IReadOnlyList<T>` prefix.
+
+```csharp
+await events.Should().StartWithAsync(new[] { "queued", "started" }, cancellationToken);
+```
+
+This reads at most two items, compares them in order with `EqualityComparer<T>.Default`, then disposes the enumerator. A short stream or mismatch reports the zero-based index without printing values. An empty prefix requires a non-null source and leaves it untouched. Cancellation is forwarded to the producer. The item limit does not bound the time spent waiting for an item.
+
+`IAsyncEnumerable<T>.Should()` and its async sequence assertions are available on the `net8.0`, `net9.0`, and `net10.0` package assets. The methods are `BeEmptyAsync`, `NotBeEmptyAsync`, `HaveCountAsync`, `ContainAsync`, `NotContainAsync`, `OnlyContainAsync`, `OnlyHaveUniqueItemsAsync`, `ContainEquivalentItemsAsync`, `HaveSameItemsAsync`, `ContainSingleAsync`, `ContainInOrderAsync`, `ContainConsecutiveAsync`, `NotContainInOrderAsync`, `NotContainInConsecutiveOrderAsync`, `AllSatisfyAsync`, `SatisfyRespectivelyAsync`, `StartWithAsync`, `EqualAsync`, and `ThrowAsync<TException>`. `ContainAsync` and `NotContainAsync` each support expected-value and predicate overloads. Await each assertion. `ContainSingleAsync` returns the only item through `.Which`.
 
 Each assertion call acquires at most one asynchronous enumerator, disposes it on success or failure, and forwards its `CancellationToken` when acquiring it. A later assertion call acquires a new enumerator, so a sequence must support another enumeration when multiple checks are made against it. For ordinary sequence checks, cancellation, exceptions raised by the sequence producer, and exceptions from a supplied predicate or equality comparer propagate to the caller.
 

@@ -6,6 +6,10 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
+- Preview and create a .NET 10 API and tests with `astraflow feature add`. Review request and validator limits separately with `astraflow feature inspect`.
+- Generate request mappings for explicitly supplied optional primary constructor parameters. Compare convention plans with `MappingPlanDiff.Compare`.
+- Exercise real request scopes through `FeatureTestHarness`, compare validation property sets and check stream prefixes with `StartWithAsync`.
+- Run a standalone MassTransit sample in memory or opt into a local RabbitMQ broker.
 - Opt into FluentValidation for mediator streams with `AddAstraFlowStreamValidation()`. Invalid requests fail on the first move before the handler runs.
 - Measure stream duration, item counts and outcomes with `AddAstraFlowStreamTelemetry()`.
 - Test streams with `StreamPipelineTestHarness<TRequest, TResponse>` and inspect declarations with `astraflow inspect streams`.

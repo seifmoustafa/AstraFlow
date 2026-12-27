@@ -142,6 +142,27 @@ public static partial class CustomerMaps
 
 The generator emits a deterministic, readable implementation with a direct null guard and typed assignments. It neither invokes `IMapper` nor registers a runtime rule. The API is intentionally separate: this generated method always constructs a new destination, unlike runtime facade identity/collection precedence.
 
+**Request-to-command mapping in 2.7.0 (upcoming)**
+
+A command can declare scalar defaults in its primary constructor while the API passes each request value explicitly.
+
+```csharp
+using AstraFlow.Mapper;
+
+public sealed record CreateRequest(int? Quantity, string Name, string? Notes);
+public sealed record CreateCommand(string Name, string? Notes = "default", int? Quantity = 5);
+
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(this CreateRequest request);
+}
+```
+
+`new CreateRequest(null, "item", null).ToCommand()` preserves both nulls. The generated call supplies every argument in command order, so C# defaults apply only to callers that omit arguments.
+
+This requires a primary constructor visible in the same compilation. Each parameter needs one public readable property with a matching name (case-insensitive), compatible scalar type and safe nullability. Missing or ambiguous matches, sensitive names and competing overloads produce `AFM001`. Keep authorization and server-owned values in host code. Validate the HTTP request and command separately.
+
 ## v2.4 enterprise DTO mapping (published in 2.4.0)
 
 The 2.4.0 scope expands this explicitly declared direct-mapping method to common domain-entity and immutable read-model shapes:

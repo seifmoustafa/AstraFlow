@@ -9,7 +9,7 @@ export const changelogEn = {
     heroTitle: 'Every version.',
     heroAccent: 'An honest story.',
     heroLead:
-      'Every AstraFlow milestone recorded in sequence — new package capabilities, generator performance improvements, and breaking changes across the suite.',
+      '2.7.0 is targeting January 1, 2027 with editable API starters, mapping comparisons and stream validation. Browse published releases below.',
     exploreNotes: 'Explore release notes',
     changelogFile: 'View CHANGELOG.md',
     summaryAriaLabel: 'Release summary',

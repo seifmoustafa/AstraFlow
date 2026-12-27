@@ -1,5 +1,11 @@
 # Publishing
 
+## Selecting 2.7.0 artifacts
+
+The existing GitHub tag `v2.7.0` identifies the earlier stream build. Preserve its artifacts and signatures. The expanded candidate uses the same NuGet version. After approval and merge, verify that all package IDs are still unpublished at 2.7.0. If any are already present, stop and reconcile the versions before publishing.
+
+Run AstraFlow CI manually on the reviewed main commit with `final_270` enabled to produce separate signed evidence under `v2.7.0-final`. Confirm the tag commit, attestations, SBOM and package hashes against that run. Use only its assets for the NuGet release. Never reuse an earlier local cache or mix the two builds. This dispatch creates GitHub release evidence and requires release authorization. NuGet publication is a separate step.
+
 AstraFlow releases are gated and should be published from GitHub Actions, not from a developer workstation.
 
 ## Release Repository Setup

@@ -81,6 +81,7 @@ M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.NotThrowWithinAsync(System.Ti
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.OnlyContainAsync(System.Func{`0,System.Boolean},System.Threading.CancellationToken)
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.OnlyHaveUniqueItemsAsync(System.Collections.Generic.IEqualityComparer{`0},System.Threading.CancellationToken)
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.SatisfyRespectivelyAsync(System.Collections.Generic.IReadOnlyList{System.Func{`0,System.Threading.Tasks.Task}},System.Threading.CancellationToken)
+M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.StartWithAsync(System.Collections.Generic.IReadOnlyList{`0},System.Threading.CancellationToken)
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.ThrowAsync``1(System.Object,System.Object[])
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.ThrowAsync``1(System.Threading.CancellationToken)
 M:AstraFlow.Assertions.AsyncEnumerableAssertions`1.ThrowWithinAsync``1(System.TimeSpan,System.Threading.CancellationToken)

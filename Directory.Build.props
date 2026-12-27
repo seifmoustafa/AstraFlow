@@ -20,7 +20,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReleaseNotes>AstraFlow 2.7.0:
-      - Validate, observe, test and inspect mediator streams with optional integrations.
+      - Validate and trace mediator streams, compare mapping plans and scaffold editable API features with generated mappings and scoped tests.
       - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
       - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

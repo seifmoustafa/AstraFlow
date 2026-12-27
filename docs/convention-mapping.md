@@ -327,4 +327,25 @@ Each convention-created member is reported with its destination member, source m
 
 Member-level decisions include `Converted`, `MappedWhen`, `MappedWithNullSubstitute`, `EnumToEnum`, `EnumToString`, `ConstructorBound`, `Collection`, `Flattened`, `Unflattened`, `IncludedMember`, `Resolved`, and `Transformed` when those rules are used.
 
+### Compare two configurations
+
+In 2.7.0, use `MappingPlanDiff` from `AstraFlow.Mapper.Conventions` to check a map before and after a profile change. This example assumes each provider has one map for the same type pair.
+
+```csharp
+var previous = baselineProvider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+var current = candidateProvider.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single();
+var diff = MappingPlanDiff.Compare(previous, current);
+
+foreach (var change in diff.MemberChanges)
+{
+    Console.WriteLine($"{change.DestinationMember} changed from {change.PreviousSourceMember} ({change.PreviousDecision}) to {change.CurrentSourceMember} ({change.CurrentDecision})");
+}
+```
+
+`HasChanges` includes changes to findings even when no destination changed. For example, acknowledging an unused source replaces a warning (`AFC002` in `RemovedFindings`) with an informational finding (`AFC020` in `AddedFindings`). A severity change also appears as a removal and an addition. Duplicate findings count separately.
+
+The comparison requires matching source and destination display names and unique destination paths in each plan. It uses ordinal ordering by destination path for members and by code, member and severity for findings. A null previous decision means a destination was added. A null current decision means it was removed. Source paths may be null on existing bindings.
+
+Free-form reasons and messages are excluded. The comparison does not run mappings or inspect delegate bodies. Keep behavior tests for converters and resolvers whose implementations can change behind the same binding.
+
 

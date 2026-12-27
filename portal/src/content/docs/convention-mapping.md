@@ -90,6 +90,18 @@ public sealed class UpdateProductHandler(IConventionMapper conventionMapper, IPr
 - **Inheritance & polymorphism:** Chain `.IncludeBase<TBaseSource, TBaseDestination>()` and `.IncludeDerived<TDerivedSource, TDerivedDestination>()` cleanly.
 - **Lifecycle hooks:** Attach `.BeforeMap((src, dest) => ...)` and `.AfterMap((src, dest) => ...)` callbacks per mapping pair.
 
+In 2.7.0, compare two profiles with `MappingPlanDiff` from `AstraFlow.Mapper.Conventions`. Select one plan for the same source and destination from each `IMappingPlanProvider`.
+
+```csharp
+var diff = MappingPlanDiff.Compare(previousPlan, currentPlan);
+foreach (var change in diff.MemberChanges)
+{
+    Console.WriteLine($"{change.DestinationMember} changed from {change.PreviousSourceMember} to {change.CurrentSourceMember}");
+}
+```
+
+`HasChanges` covers source paths, binding changes and diagnostic findings. For example, acknowledging an unused source with `AllowUnmappedSource` moves the warning into `RemovedFindings` and adds an informational entry to `AddedFindings`. The comparison ignores list order and message wording. Keep tests for the behavior of custom resolvers and converters.
+
 ## Related Guides
 
 - Compare against handwritten rules in [Explicit Object Mapping](/docs/mapper).

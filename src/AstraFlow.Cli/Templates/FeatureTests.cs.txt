@@ -1,0 +1,24 @@
+using AstraFlow.Assertions;
+using AstraFlow.FluentValidation;
+using AstraFlow.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+public class __Feature__Tests
+{
+    [Fact]
+    public async Task Preview_validates_then_trims()
+    {
+        var services = new ServiceCollection();
+        services.AddFeature();
+        await using var provider = services.BuildServiceProvider(validateScopes: true);
+        var feature = new FeatureTestHarness(provider);
+        var command = FeatureMap.ToCommand(new __Feature__Request(" Ada ", "note"));
+        Assert.Equal("note", command.Notes);
+        var response = await feature.SendAsync(command);
+        Assert.Equal("Ada", response.Name);
+        var error = await Assert.ThrowsAsync<AstraFlowValidationException>(
+            () => feature.SendAsync(command with { Name = " " }));
+        error.ToProblemDetailsErrors().ShouldContainOnlyValidationErrorsFor("Name");
+    }
+}

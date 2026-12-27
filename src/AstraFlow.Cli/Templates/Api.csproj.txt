@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AstraFlow" Version="__Version__" />
+    <PackageReference Include="AstraFlow.FluentValidation" Version="__Version__" />
+    <PackageReference Include="AstraFlow.Generators" Version="__Version__" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

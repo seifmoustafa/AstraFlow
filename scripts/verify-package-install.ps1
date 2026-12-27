@@ -511,6 +511,15 @@ function Test-CliTool {
         throw "Could not find installed astraflow tool in $toolPath."
     }
 
+    Write-Host "==> Scaffold and test an editable API from the installed CLI"
+    & $command feature add CreateProduct $checkRoot --write
+    if ($LASTEXITCODE -ne 0) {
+        throw "AstraFlow.Cli feature creation failed with exit code $LASTEXITCODE."
+    }
+    $starter = Join-Path $checkRoot "CreateProduct/Tests/Tests.csproj"
+    Invoke-DotNetStep "Restore starter" @("restore", $starter, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+    Invoke-DotNetStep "Test starter" @("test", $starter, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
+
     Write-Host "==> Run AstraFlow.Cli inspect smoke"
     & $command inspect $repoRoot
     if ($LASTEXITCODE -ne 0) {

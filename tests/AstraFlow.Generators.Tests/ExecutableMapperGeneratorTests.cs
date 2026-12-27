@@ -187,6 +187,81 @@ public static partial class Maps
     }
 
     [Fact]
+    public void Request_values_override_command_defaults_including_explicit_nulls()
+    {
+        const string source = """
+using AstraFlow.Mapper;
+public sealed record CreateRequest(int? Quantity, string Name, string? Notes);
+public sealed record CreateCommand(string Name, string? Notes = "default", int? Quantity = 5);
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(this CreateRequest request);
+}
+""";
+        var (compilation, result) = Generate(source);
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        var map = assembly.GetType("Maps")!.GetMethod("ToCommand")!;
+        foreach (var (quantity, notes) in new (int?, string?)[] { (null, null), (3, "memo") })
+        {
+            var request = Activator.CreateInstance(assembly.GetType("CreateRequest")!, quantity, "item", notes);
+            var command = map.Invoke(null, [request])!;
+            command.GetType().GetProperty("Name")!.GetValue(command).Should().Be("item");
+            command.GetType().GetProperty("Notes")!.GetValue(command).Should().Be(notes);
+            command.GetType().GetProperty("Quantity")!.GetValue(command).Should().Be(quantity);
+        }
+    }
+
+    [Theory]
+    [InlineData("string? Notes", "string? Other = null")]
+    [InlineData("string? Notes", "string Notes = \"default\"")]
+    [InlineData("string? Notes", "[System.Diagnostics.CodeAnalysis.DisallowNull] string? Notes = \"default\"")]
+    [InlineData("int? Quantity", "int Quantity = 1")]
+    [InlineData("int Quantity", "long Quantity = 1")]
+    [InlineData("string? ApiKey", "string? ApiKey = null")]
+    [InlineData("string? Notes, string? notes", "string? Notes = null")]
+    public void Optional_command_parameters_still_require_unique_safe_request_matches(string input, string output)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public sealed record CreateRequest(string Name, {{input}});
+public sealed record CreateCommand(string Name, {{output}});
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(CreateRequest request);
+}
+""");
+        result.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Optional_command_mapping_rejects_a_competing_overload()
+    {
+        var (_, result) = Generate("""
+using AstraFlow.Mapper;
+public sealed record CreateRequest(string Name, int Quantity);
+public sealed record CreateCommand(string Name, int? Quantity = null)
+{
+    public CreateCommand(string name, int quantity) : this(name, (int?)quantity) { }
+}
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(CreateRequest request);
+}
+""");
+        result.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "AFM001" &&
+            diagnostic.GetMessage().Contains("competing overloads"));
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Generated_method_maps_parameterless_init_only_record_properties()
     {
         var source = """

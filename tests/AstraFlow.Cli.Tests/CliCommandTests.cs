@@ -1122,6 +1122,51 @@ public sealed class CliCommandTests
         document.RootElement.GetProperty("path").GetString().Should().Be(Path.GetFullPath(samplePath));
     }
 
+    [Fact]
+    public void FeatureAdd_PreviewsThenWritesOnceAndProtectsEdits()
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "CreateOrder", temp.Path).Should().Contain("Api/Feature.cs");
+        Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
+        string[] args = ["feature", "add", "CreateOrder", temp.Path, "--write"];
+        Run(args);
+        var file = Path.Combine(temp.Path, "CreateOrder", "Api", "Feature.cs");
+        File.ReadAllText(file).Should().Contain("CreateOrderCommand");
+        File.WriteAllText(file, "// edited");
+        Execute(args, out _, out _, FixedTimestamp).Should().Be(1);
+        File.ReadAllText(file).Should().Be("// edited");
+    }
+
+    [Theory]
+    [InlineData("../Escape")]
+    [InlineData("CON")]
+    [InlineData("A/B")]
+    [InlineData("class")]
+    [InlineData("Test\n")]
+    public void FeatureAdd_RejectsInvalidNames(string name)
+    {
+        using var temp = new TempDirectory();
+        Execute(["feature", "add", name, temp.Path, "--write"], out _, out _, FixedTimestamp).Should().Be(1);
+        Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FeatureInspect_SeparatesRuleSourcesWithoutLiteralText()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Test.cs"), """
+            record Input([property: MaxLength(50)] string Code);
+            class Rules : AbstractValidator<Command>
+            {
+                public Rules() => RuleFor(x => x.Code).MaximumLength(200).WithMessage("secret");
+            }
+            """);
+        var report = Run("feature", "inspect", temp.Path);
+        report.Should().Contain("Input.Code MaxLength(50)");
+        report.Should().Contain("Rules.Code MaximumLength(200)");
+        report.Should().NotContain("secret");
+    }
+
     private static string Run(params string[] args)
     {
         var exitCode = Execute(args, out var output, out var error, FixedTimestamp);

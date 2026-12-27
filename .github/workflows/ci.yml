@@ -8,6 +8,11 @@ on:
   pull_request:
     branches: [main, development]
   workflow_dispatch:
+    inputs:
+      final_270:
+        description: Create separate signed v2.7.0-final evidence from approved main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -306,7 +311,12 @@ jobs:
           version="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' Directory.Build.props | head -n 1 | xargs)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          tag="v$version"
+          if [[ "${{ inputs.final_270 }}" == "true" ]]; then
+            [[ "$GITHUB_REF" == "refs/heads/main" && "$version" == "2.7.0" ]] || exit 1
+            tag="v2.7.0-final"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check whether release already exists
         id: release_exists
@@ -395,7 +405,8 @@ jobs:
           mapfile -t assets < <(find release-artifacts -type f \( -name '*.nupkg' -o -name '*.snupkg' -o -name '*.spdx.json' \) -print)
           test "${#assets[@]}" -gt 0
           if gh release view '${{ steps.version.outputs.tag }}' --repo '${{ github.repository }}' >/dev/null 2>&1; then
-            gh release upload '${{ steps.version.outputs.tag }}' "${assets[@]}" --repo '${{ github.repository }}' --clobber
+            echo "Release appeared during this run. Refusing to replace existing evidence."
+            exit 1
           else
             gh release create '${{ steps.version.outputs.tag }}' "${assets[@]}" \
               --repo '${{ github.repository }}' \

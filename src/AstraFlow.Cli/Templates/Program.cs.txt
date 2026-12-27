@@ -1,0 +1,23 @@
+using AstraFlow.FluentValidation;
+using AstraFlow.Mediator;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddFeature();
+var app = builder.Build();
+
+// Stateless preview only. Add host authorization before connecting a real write.
+app.MapPost("/preview", async (__Feature__Request input, ISender sender, CancellationToken token) =>
+{
+    if (input.Name is { Length: > 100 })
+        return Results.BadRequest();
+
+    try
+    {
+        return Results.Ok(await sender.Send(FeatureMap.ToCommand(input), token));
+    }
+    catch (AstraFlowValidationException)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["Name"] = ["Invalid name."] });
+    }
+});
+app.Run();

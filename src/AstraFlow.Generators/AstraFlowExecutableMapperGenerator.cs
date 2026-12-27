@@ -143,11 +143,16 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 text.Append("|CTOR|").Append(constructor.DeclaredAccessibility).Append('|').Append(constructor.Parameters.Length);
+                var hasOptionalParameters = constructor.Parameters.Any(parameter => parameter.IsOptional);
+                if (hasOptionalParameters)
+                    text.Append("|PRIMARY|").Append(IsPrimaryConstructor(current, constructor));
                 foreach (var parameter in constructor.Parameters)
                 {
                     text.Append("|PARAM|").Append(parameter.Name).Append('|').Append(GetTypeIdentity(parameter.Type)).Append('|')
                         .Append(parameter.NullableAnnotation).Append('|').Append(parameter.RefKind).Append('|')
                         .Append(parameter.IsOptional).Append('|').Append(parameter.IsParams);
+                    if (hasOptionalParameters)
+                        AppendAttributeFingerprint(text, parameter.GetAttributes());
                 }
             }
 
@@ -306,7 +311,17 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         var primary = accessible.FirstOrDefault(constructor => IsPrimaryConstructor(destination, constructor));
         if (primary is not null)
         {
-            if (!TryBuildConstructorArguments(source, primary, sourceVariable, out arguments, out reason))
+            // Always supply every argument. A competing overload could consume the
+            // same arguments more specifically (for example int instead of int?).
+            var hasOptionalParameters = primary.Parameters.Any(parameter => parameter.IsOptional);
+            if (hasOptionalParameters &&
+                accessible.Any(candidate => !SymbolEqualityComparer.Default.Equals(candidate, primary) &&
+                    (candidate.Parameters.Length >= primary.Parameters.Length || candidate.Parameters.Any(parameter => parameter.IsParams))))
+            {
+                reason = "optional primary constructor parameters require an unambiguous constructor without competing overloads";
+                return false;
+            }
+            if (!TryBuildConstructorArguments(source, primary, sourceVariable, out arguments, out reason, allowOptional: hasOptionalParameters))
                 reason = "primary constructor parameters must each match a public readable source scalar property with compatible type and nullability: " + reason;
             if (arguments.Count == primary.Parameters.Length)
                 constructorParameterNames.UnionWith(primary.Parameters.Select(parameter => parameter.Name));
@@ -363,16 +378,17 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         IMethodSymbol constructor,
         string sourceVariable,
         out List<string> arguments,
-        out string reason)
+        out string reason,
+        bool allowOptional = false)
     {
         arguments = new List<string>(constructor.Parameters.Length);
         reason = "constructor parameters need exact-name source properties with matching supported scalar types";
         var policy = new AstraFlowSensitiveDataPolicy();
         foreach (var parameter in constructor.Parameters)
         {
-            if (parameter.IsOptional || parameter.IsParams || parameter.RefKind != RefKind.None || policy.IsSensitiveName(parameter.Name))
+            if ((parameter.IsOptional && !allowOptional) || parameter.IsParams || parameter.RefKind != RefKind.None || policy.IsSensitiveName(parameter.Name))
             {
-                reason = "optional, params, by-reference, and sensitive constructor parameters are unsupported";
+                reason = "params, by-reference, and sensitive constructor parameters are unsupported";
                 return false;
             }
             if (!TryFindSourceProperty(source, parameter.Name, out var property, out reason, ignoreCase: true))
@@ -380,7 +396,9 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             if (!CanMapScalarTypes(property.Type, parameter.Type) ||
                 (property.Type.IsReferenceType &&
                  (property.NullableAnnotation != NullableAnnotation.NotAnnotated || HasMaybeNull(property)) &&
-                 parameter.NullableAnnotation != NullableAnnotation.Annotated))
+                 (parameter.NullableAnnotation != NullableAnnotation.Annotated ||
+                  (allowOptional && parameter.GetAttributes().Any(attribute =>
+                      attribute.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.DisallowNullAttribute")))))
             {
                 reason = "constructor parameter '" + parameter.Name + "' must have a matching supported scalar type and safe nullability";
                 return false;
