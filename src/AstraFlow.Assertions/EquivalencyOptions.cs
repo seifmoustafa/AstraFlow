@@ -15,6 +15,7 @@ public sealed class EquivalencyOptions
     private readonly HashSet<string> _excludedPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _includedPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<ComparerRegistration> _comparers = new();
+    private readonly Dictionary<string, bool> _ignoreOrderByPath = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets the maximum object-graph depth, which defaults to 32.</summary>
     public int MaximumDepth { get; private set; } = 32;
@@ -119,6 +120,7 @@ public sealed class EquivalencyOptions
     /// <summary>Compares collection items without requiring them to appear in the same order.</summary>
     public EquivalencyOptions IgnoringCollectionOrder()
     {
+        _ignoreOrderByPath.Clear();
         IsCollectionOrderIgnored = true;
         return this;
     }
@@ -127,7 +129,27 @@ public sealed class EquivalencyOptions
     /// <remarks>Strict ordering is the default. This method is useful when options are composed conditionally.</remarks>
     public EquivalencyOptions WithStrictOrdering()
     {
+        _ignoreOrderByPath.Clear();
         IsCollectionOrderIgnored = false;
+        return this;
+    }
+
+    /// <summary>Ignores collection order at one dot-separated member path, omitting array indexes.</summary>
+    /// <remarks>A subsequent global ordering call resets all path overrides.</remarks>
+    public EquivalencyOptions IgnoringCollectionOrderAt(string memberPath) => SetPathOrdering(memberPath, true);
+
+    /// <summary>Requires collection order at one dot-separated member path, omitting array indexes.</summary>
+    /// <remarks>A subsequent global ordering call resets all path overrides.</remarks>
+    public EquivalencyOptions WithStrictOrderingAt(string memberPath) => SetPathOrdering(memberPath, false);
+
+    internal bool IgnoresOrderAt(string path) =>
+        _ignoreOrderByPath.Count > 0 && _ignoreOrderByPath.TryGetValue(NormalizeRuntimePath(path), out var ignore)
+            ? ignore : IsCollectionOrderIgnored;
+
+    private EquivalencyOptions SetPathOrdering(string memberPath, bool ignore)
+    {
+        if (memberPath is null) throw new ArgumentNullException(nameof(memberPath));
+        _ignoreOrderByPath[NormalizeConfiguredPath(memberPath, nameof(memberPath))] = ignore;
         return this;
     }
 

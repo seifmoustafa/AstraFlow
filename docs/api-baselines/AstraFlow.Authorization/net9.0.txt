@@ -1,0 +1,8 @@
+# Public XML documentation member IDs for AstraFlow.Authorization (net9.0).
+M:AstraFlow.Authorization.AuthorizationRegistration.AddAstraFlowAuthorization``1(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,``0,System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{System.Boolean}})
+M:AstraFlow.Authorization.AuthorizationRegistration.AddAstraFlowAuthorization``2(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,``0,System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{System.Boolean}})
+M:AstraFlow.Authorization.AuthorizationRegistration.AddAstraFlowRequestContext``1(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,``0})
+M:AstraFlow.Authorization.AuthorizationRegistration.AddAstraFlowStreamAuthorization``2(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,``0,System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{System.Boolean}},System.Func{System.IServiceProvider,``0,``1,System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{System.Boolean}})
+P:AstraFlow.Authorization.RequestContext`1.Value
+T:AstraFlow.Authorization.AuthorizationRegistration
+T:AstraFlow.Authorization.RequestContext`1

@@ -110,6 +110,103 @@ public sealed class ConventionMappingTests
     }
 
     [Fact]
+    public void Compare_IntentionalOmission_ChangesFindingsWithoutChangingDestination()
+    {
+        using var previous = CreateServices(
+            catalog => catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>(),
+            options => options.StrictMode = false).BuildServiceProvider();
+        using var current = CreateServices(catalog =>
+            catalog.CreateMap<CustomerWithExtraEntity, ReadCustomerDto>()
+                .AllowUnmappedSource(source => source.LegacyCode)).BuildServiceProvider();
+
+        var diff = MappingPlanDiff.Compare(
+            previous.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single(),
+            current.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single());
+
+        Assert.True(diff.HasChanges);
+        Assert.Empty(diff.MemberChanges);
+        Assert.Equal(new MappingPlanFindingKey("AFC002", "LegacyCode", MappingPlanFindingSeverity.Warning),
+            Assert.Single(diff.RemovedFindings));
+        Assert.Equal(new MappingPlanFindingKey("AFC020", "LegacyCode", MappingPlanFindingSeverity.Info),
+            Assert.Single(diff.AddedFindings));
+    }
+
+    [Fact]
+    public void Compare_IncludedParentChange_ReportsFullPathsAndNewOmission()
+    {
+        using var previous = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Home)
+            .AllowUnmappedSource(s => s.Work)).BuildServiceProvider();
+        using var current = CreateServices(catalog => catalog.CreateMap<TwoContacts, ContactDto>()
+            .IncludeMembers(s => s.Work)
+            .AllowUnmappedSource(s => s.Home)).BuildServiceProvider();
+
+        var diff = MappingPlanDiff.Compare(
+            previous.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single(),
+            current.GetRequiredService<IMappingPlanProvider>().GetMappingPlans().Single());
+
+        Assert.Equal(new MappingPlanMemberChange("Email", "Home.Email", "IncludedMember", "Work.Email", "IncludedMember"),
+            Assert.Single(diff.MemberChanges));
+        Assert.Equal("Work", Assert.Single(diff.RemovedFindings).Member);
+        Assert.Equal("Home", Assert.Single(diff.AddedFindings).Member);
+    }
+
+    [Fact]
+    public void Compare_PathAndDecisionChanges_AreOrdinalAndExcludeFreeText()
+    {
+        var previous = new MappingPlan("Input", "Output",
+            [new("Name", "Billing.Name", "Flattened", "private-value"), new("Zip", "Zip", "Mapped", "")],
+            [new(MappingPlanFindingSeverity.Warning, "AFC002", "Extra", "private-value")]);
+        var current = previous with
+        {
+            Members = [new("Name", "Shipping.Name", "Flattened", ""), new("Id", null, "Ignored", "")],
+            Findings = [new(MappingPlanFindingSeverity.Error, "AFC002", "Extra", "private-value")]
+        };
+
+        var diff = MappingPlanDiff.Compare(previous, current);
+        Assert.True(diff.HasChanges);
+        Assert.Collection(diff.MemberChanges,
+            added => Assert.Equal(new MappingPlanMemberChange("Id", null, null, null, "Ignored"), added),
+            changed => Assert.Equal(new MappingPlanMemberChange("Name", "Billing.Name", "Flattened", "Shipping.Name", "Flattened"), changed),
+            removed => Assert.Equal(new MappingPlanMemberChange("Zip", "Zip", "Mapped", null, null), removed));
+        Assert.Equal(MappingPlanFindingSeverity.Error, Assert.Single(diff.AddedFindings).Severity);
+        Assert.Equal(MappingPlanFindingSeverity.Warning, Assert.Single(diff.RemovedFindings).Severity);
+        Assert.DoesNotContain("private-value", System.Text.Json.JsonSerializer.Serialize(diff));
+        Assert.Equal(diff.MemberChanges, MappingPlanDiff.Compare(previous, current).MemberChanges);
+        Assert.True(MappingPlanDiff.Compare(previous, previous with
+        {
+            Members = [previous.Members[0] with { Decision = "Blocked" }, previous.Members[1]]
+        }).HasChanges);
+    }
+
+    [Fact]
+    public void Compare_IgnoresOrderAndWording_ButPreservesFindingCounts()
+    {
+        var previous = new MappingPlan("Input", "Output",
+            [new("A", "A", "Mapped", ""), new("B", "B", "Mapped", "")],
+            [new(MappingPlanFindingSeverity.Info, "AFC020", "Extra", "intentional")]);
+        var current = previous with
+        {
+            Members = [previous.Members[1], previous.Members[0] with { Reason = "reworded" }],
+            Findings = [previous.Findings[0] with { Message = "reworded" }]
+        };
+
+        Assert.False(MappingPlanDiff.Compare(previous, current).HasChanges);
+        Assert.Single(MappingPlanDiff.Compare(previous, current with
+        {
+            Findings = [current.Findings[0], current.Findings[0]]
+        }).AddedFindings);
+        Assert.Throws<ArgumentException>(() => MappingPlanDiff.Compare(previous, current with { SourceType = "input" }));
+        Assert.Throws<ArgumentException>(() => MappingPlanDiff.Compare(previous, current with { DestinationType = "Other" }));
+        Assert.Throws<ArgumentException>(() => MappingPlanDiff.Compare(previous, current with
+        {
+            Members = [current.Members[0], current.Members[0]]
+        }));
+        Assert.Throws<ArgumentNullException>(() => MappingPlanDiff.Compare(null!, current));
+        Assert.Throws<ArgumentNullException>(() => MappingPlanDiff.Compare(previous, null!));
+    }
+
+    [Fact]
     public void AllowUnmappedSource_PreservesUnacknowledgedWarningsOnThisAndOtherPairs()
     {
         using var provider = CreateServices(catalog =>

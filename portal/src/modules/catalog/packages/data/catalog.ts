@@ -127,6 +127,68 @@ export const CURATED_METADATA = {
     category: 'integrations',
     docHref: '/docs/opentelemetry',
   },
+  'AstraFlow.Features': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'mediator',
+    docHref: '/docs/feature-kit',
+  },
+  'AstraFlow.Templates': {
+    kind: 'dotnet-template',
+    audience: 'build',
+    category: 'tooling',
+    docHref: '/docs/feature-kit',
+  },
+  'AstraFlow.Authorization': {
+    kind: 'integration',
+    audience: 'application',
+    category: 'diagnostics-security',
+    docHref: '/docs/request-policies',
+  },
+  'AstraFlow.Caching': {
+    kind: 'integration',
+    audience: 'application',
+    category: 'mediator',
+    docHref: '/docs/request-policies',
+  },
+  'AstraFlow.Resilience': {
+    kind: 'integration',
+    audience: 'application',
+    category: 'mediator',
+    docHref: '/docs/request-policies',
+  },
+  'AstraFlow.Assertions.Http': {
+    kind: 'test-support',
+    audience: 'test',
+    category: 'testing',
+    docHref: '/docs/http-testing',
+  },
+  'AstraFlow.Testing.AspNetCore': {
+    kind: 'test-support',
+    audience: 'test',
+    hostFrameworkRequirement: 'net10.0',
+    category: 'testing',
+    docHref: '/docs/http-testing',
+  },
+  'AstraFlow.Messaging': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Messaging.MassTransit': {
+    kind: 'integration',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Outbox.EntityFrameworkCore': {
+    kind: 'integration',
+    audience: 'application',
+    hostFrameworkRequirement: 'net10.0',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
 } satisfies Record<string, PackageCuratedMeta>;
 
 export type PackageId = keyof typeof CURATED_METADATA;

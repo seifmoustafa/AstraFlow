@@ -86,3 +86,21 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 Mermaid graph output defaults to the relational request → handler → response layout when it can read a closed `IRequestHandler<TRequest, TResponse>` declaration from an inspected source line. `Result<T>` response wrappers are unwrapped for the response node label. `--group-by feature` nests flows by module and source feature directory; `--group-by module` groups flows directly under modules. Other handler forms are omitted from the relational view. `--style pipeline` emits the five conceptual execution stages and includes behaviors, handlers, notifications, and projections found by source scanning. `--style events` shows notification handler relationships. Cluster identifiers use a separate `cluster_` namespace to avoid Mermaid subgraph/node identifier collisions.
 
 JSON report and Canvas JSON output use relaxed JSON escaping for readable C# generic signatures. This is intended for CLI data output, not embedding JSON directly into an HTML document; HTML consumers must apply their normal output encoding.
+
+## Editable feature starter · upcoming in 2.7.0
+
+Use the candidate CLI and matching package feed with .NET 10. Start in a trusted empty directory outside any parent build customizations.
+
+```sh
+astraflow feature add CreateProduct
+astraflow feature add CreateProduct --write
+astraflow feature inspect CreateProduct
+dotnet test CreateProduct/Tests
+dotnet run --project CreateProduct/Api -- --urls http://127.0.0.1:5108
+```
+
+POST `{"name":" Ada ","notes":"example"}` to `/preview` for a trimmed name. The host rejects names over 100 characters. The command validator rejects empty names and names over 80. Test 80, 81, 100 and 101 separately. Edit `Api/Feature.cs` for the request, generated mapping declaration, command, rules and handler. Keep authorization, binding, error responses and persistence explicit before replacing the stateless preview with a write. Tests own expected outcomes.
+
+Preview creates nothing. Use an uppercase initial and up to 64 ASCII letters or digits. An optional existing parent directory follows the name. Writing refuses existing destinations. For an existing project, preview `astraflow feature add Book ./MyApp --preset slice` or use `--preset crud` for four operations. Add `--write` to create the files. Register the operations you intend to expose. The slice reserves Input, Output, Task, CancellationToken and IFeature. Run `astraflow doctor ./MyApp` or `astraflow explain Book ./MyApp` to review feature registrations by simple name.
+
+Inspection reads C# syntax under a directory, skipping linked entries, hidden directories, bin, obj and node_modules. It lists selected contracts, simple length annotations and direct RuleFor length chains. A question mark means an unresolved limit. Aliases, conditional rules and generated code may be missed. Review the two owners independently. This report cannot prove runtime registration or policy equivalence.

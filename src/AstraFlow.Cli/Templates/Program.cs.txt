@@ -1,0 +1,35 @@
+using AstraFlow.FluentValidation;
+using AstraFlow.Mediator;
+
+var builder = WebApplication.CreateBuilder(args);
+FeatureStartup.Configure(builder);
+var app = builder.Build();
+FeatureStartup.Map(app);
+app.Run();
+
+public static class FeatureStartup
+{
+    public static void Configure(WebApplicationBuilder builder) => builder.Services.AddFeature();
+
+    // Stateless preview only. Add host authorization before connecting a real write.
+    public static void Map(WebApplication app) => app.MapPost("/preview", Preview.Handle);
+}
+
+public static class Preview
+{
+    public static async Task<IResult> Handle(__Feature__Request input, ISender sender, CancellationToken token)
+    {
+        if (input.Name is { Length: > 100 })
+            return Results.BadRequest();
+
+        try
+        {
+            return Results.Ok(await sender.Send(FeatureMap.ToCommand(input), token));
+        }
+        catch (AstraFlowValidationException error)
+        {
+            return Results.ValidationProblem(error.ToProblemDetailsErrors().Keys
+                .ToDictionary(field => field, _ => new[] { "Invalid value." }));
+        }
+    }
+}

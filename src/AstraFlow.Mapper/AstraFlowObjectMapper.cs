@@ -9,7 +9,7 @@ namespace AstraFlow.Mapper;
 /// </summary>
 public sealed class AstraFlowObjectMapper : IMapper
 {
-    private readonly IReadOnlyList<IObjectMappingRule> _rules;
+    private readonly IObjectMappingRule[] _rules;
 
     /// <summary>
     /// Creates a mapper with the registered explicit mapping rules.
@@ -43,24 +43,25 @@ public sealed class AstraFlowObjectMapper : IMapper
         if (TryMapCollection(source, destinationType, out var collection))
             return collection;
 
-        var matches = _rules
-            .Where(r => r.CanMap(sourceType, destinationType))
-            .Take(2)
-            .ToArray();
+        // CanMap can depend on scoped state. Check it for each item without allocating a query.
+        IObjectMappingRule? match = null;
+        foreach (var rule in _rules)
+        {
+            if (!rule.CanMap(sourceType, destinationType))
+                continue;
+            if (match is not null)
+                throw new InvalidOperationException(
+                    $"Multiple mapping rules registered from '{sourceType.FullName}' to '{destinationType.FullName}'.");
+            match = rule;
+        }
 
-        if (matches.Length == 0)
+        if (match is null)
         {
             throw new InvalidOperationException(
                 $"No mapping rule registered from '{sourceType.FullName}' to '{destinationType.FullName}'.");
         }
 
-        if (matches.Length > 1)
-        {
-            throw new InvalidOperationException(
-                $"Multiple mapping rules registered from '{sourceType.FullName}' to '{destinationType.FullName}'.");
-        }
-
-        return matches[0].Map(source, destinationType, this);
+        return match.Map(source, destinationType, this);
     }
 
     /// <summary>
@@ -81,7 +82,10 @@ public sealed class AstraFlowObjectMapper : IMapper
         if (itemType is null)
             return false;
 
-        var list = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(itemType))!;
+        var listType = typeof(List<>).MakeGenericType(itemType);
+        var list = source is Array { Length: > 0 } input
+            ? (IList)Activator.CreateInstance(listType, input.Length)!
+            : (IList)Activator.CreateInstance(listType)!;
 
         foreach (var item in enumerable)
         {
@@ -110,10 +114,13 @@ public sealed class AstraFlowObjectMapper : IMapper
         if (destinationType.IsArray)
             return destinationType.GetElementType();
 
-        if (destinationType.IsGenericType &&
-            destinationType.GetGenericTypeDefinition() == typeof(List<>))
+        if (destinationType.IsGenericType)
         {
-            return destinationType.GetGenericArguments()[0];
+            var definition = destinationType.GetGenericTypeDefinition();
+            if (definition == typeof(List<>) || definition == typeof(IReadOnlyList<>) ||
+                definition == typeof(IEnumerable<>) || definition == typeof(IList<>) ||
+                definition == typeof(ICollection<>) || definition == typeof(IReadOnlyCollection<>))
+                return destinationType.GetGenericArguments()[0];
         }
 
         return destinationType

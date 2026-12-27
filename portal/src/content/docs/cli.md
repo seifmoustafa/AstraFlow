@@ -96,3 +96,21 @@ The Roslyn analysis dependency is confined to `AstraFlow.Cli`; `AstraFlow.Assert
 
 - Inspect live DI state at runtime in [Startup Diagnostics & Health Reports](/docs/diagnostics).
 - Enforce build-time checks inside your IDE via [Build-Time Roslyn Analyzers](/docs/analyzers).
+
+## Editable feature starter · upcoming in 2.7.0
+
+Use the candidate CLI and matching package feed with .NET 10. Start in a trusted empty directory outside any parent build customizations.
+
+```sh
+astraflow feature add CreateProduct
+astraflow feature add CreateProduct --write
+astraflow feature inspect CreateProduct
+dotnet test CreateProduct/Tests
+dotnet run --project CreateProduct/Api -- --urls http://127.0.0.1:5108
+```
+
+POST `{"name":" Ada ","notes":"example"}` to `/preview` for a trimmed name. The host rejects names over 100 characters. The command validator rejects empty names and names over 80. Test 80, 81, 100 and 101 separately. Edit `Api/Feature.cs` for the request, generated mapping declaration, command, rules and handler. Keep authorization, binding, error responses and persistence explicit before replacing the stateless preview with a write. Tests own expected outcomes.
+
+Preview creates nothing. Use an uppercase initial and up to 64 ASCII letters or digits. An optional existing parent directory follows the name. Writing refuses existing destinations. For an existing project, preview `astraflow feature add Book ./MyApp --preset slice` or use `--preset crud` for four operations. Add `--write` to create the files. Register the operations you intend to expose. The slice reserves Input, Output, Task, CancellationToken and IFeature. Run `astraflow doctor ./MyApp` or `astraflow explain Book ./MyApp` to review feature registrations by simple name.
+
+Inspection reads C# syntax under a directory, skipping linked entries, hidden directories, bin, obj and node_modules. It lists selected contracts, simple length annotations and direct RuleFor length chains. A question mark means an unresolved limit. Aliases, conditional rules and generated code may be missed. Review the two owners independently. This report cannot prove runtime registration or policy equivalence.

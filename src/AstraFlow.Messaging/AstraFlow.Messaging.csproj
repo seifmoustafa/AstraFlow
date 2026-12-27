@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Messaging</PackageId>
+    <Title>AstraFlow Messaging</Title>
+    <Description>Typed message publishing, consumer contracts, tracing and an in-memory delivery harness.</Description>
+    <PackageTags>astraflow;messaging;events;testing;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

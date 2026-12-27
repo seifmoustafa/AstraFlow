@@ -21,6 +21,26 @@ public sealed class EfCoreProjectionValidationTests
     }
 
     [Fact]
+    public async Task ProjectWith_ExecutesParameterizedSelectionAgainstSqliteWithoutReusingPreviousValues()
+    {
+        using var connection = CreateConnection();
+        using var context = CreateDbContext(connection);
+        context.Orders.AddRange(new Order { Number = "first" }, new Order { Number = "second" });
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var projection = new TenantOrderProjection();
+        var selection = context.Orders.AsNoTracking().Where(order => order.Number == "second");
+        foreach (var tenant in new[] { "a", "b" })
+        {
+            var dto = await selection.ProjectWith(projection, new TenantProjectionParameters(tenant)).SingleAsync();
+            Assert.Equal("second", dto.Number);
+            Assert.Equal(tenant, dto.TenantId);
+        }
+        Assert.Empty(context.ChangeTracker.Entries());
+    }
+
+    [Fact]
     public void ValidateProjectionTranslation_WithSqliteProjection_ReturnsSql()
     {
         using var connection = CreateConnection();

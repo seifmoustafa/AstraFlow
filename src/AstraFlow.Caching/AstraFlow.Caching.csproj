@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Caching</PackageId>
+    <Title>AstraFlow Caching</Title>
+    <Description>Partitioned, bounded in-process response caching and explicit invalidation for mediator requests.</Description>
+    <PackageTags>astraflow;caching;mediator;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AstraFlow.Contracts\AstraFlow.Contracts.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowDependencyInjectionVersion)" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

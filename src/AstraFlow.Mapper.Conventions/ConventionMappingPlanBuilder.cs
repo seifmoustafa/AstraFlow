@@ -644,6 +644,9 @@ internal static class ConventionMappingPlanBuilder
         SourceMemberResolution sourceResolution,
         ConventionValueTransformerDefinition? valueTransformer)
     {
+        if (memberConfiguration?.ReadPatch is not null)
+            return "MappedWhenPresent";
+
         if (sourceResolution.DecisionOverride is not null)
             return sourceResolution.DecisionOverride;
 

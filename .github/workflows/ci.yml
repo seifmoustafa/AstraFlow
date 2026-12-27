@@ -8,6 +8,11 @@ on:
   pull_request:
     branches: [main, development]
   workflow_dispatch:
+    inputs:
+      final_270:
+        description: Create separate signed v2.7.0-final evidence from approved main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -123,6 +128,20 @@ jobs:
       - name: Pack meta package
         run: dotnet pack src/AstraFlow/AstraFlow.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
 
+      - name: Pack optional packages and templates
+        shell: pwsh
+        run: ./scripts/pack-developer-kit.ps1
+
+      - name: Verify package identities, source commits and embedded changelogs
+        shell: pwsh
+        env:
+          FINAL_270: ${{ inputs.final_270 }}
+        run: |
+          ./scripts/get-release-evidence.ps1 -Commit $env:GITHUB_SHA -CheckBuild -RequireDatedEntry:($env:FINAL_270 -eq 'true')
+
+      - name: Verify worker delivery in memory
+        run: dotnet run --project examples/Messaging -c Release
+
       - name: Verify package target assets
         shell: pwsh
         run: |
@@ -219,8 +238,8 @@ jobs:
         run: |
           [xml]$props = Get-Content Directory.Build.props -Raw
           $version = (($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version).Trim()
-          ./scripts/verify-api-compatibility.ps1 -PreviousVersion 2.0.0 -CurrentVersion $version -AllowMissingPreviousPackages
-          ./scripts/verify-upgrade-smoke.ps1 -PreviousVersion 2.0.0 -CurrentVersion $version -AllowMissingPreviousPackages
+          ./scripts/verify-api-compatibility.ps1 -PreviousVersion 2.6.0 -CurrentVersion $version
+          ./scripts/verify-upgrade-smoke.ps1 -PreviousVersion 2.6.0 -CurrentVersion $version
 
       - name: Verify repeat package output
         shell: pwsh
@@ -306,15 +325,30 @@ jobs:
           version="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' Directory.Build.props | head -n 1 | xargs)"
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          tag="v$version"
+          if [[ "${{ inputs.final_270 }}" == "true" ]]; then
+            [[ "$GITHUB_REF" == "refs/heads/main" && "$version" == "2.7.0" ]] || exit 1
+            tag="v2.7.0-final"
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Check whether release already exists
         id: release_exists
         env:
           GH_TOKEN: ${{ github.token }}
+          FINAL_270: ${{ inputs.final_270 }}
         run: |
           tag='${{ steps.version.outputs.tag }}'
+          if [[ "$tag" == "v2.7.0" ]]; then
+            echo "Keep the original stream release intact. Final evidence requires manual dispatch."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if gh api "repos/${GITHUB_REPOSITORY}/releases/tags/$tag" >/dev/null 2>release-lookup-error.txt; then
+            if [[ "$FINAL_270" == "true" && "$(git rev-parse --verify "refs/tags/$tag^{commit}")" != "$GITHUB_SHA" ]]; then
+              echo "Existing final release points to a different commit."
+              exit 1
+            fi
             echo "exists=true" >> "$GITHUB_OUTPUT"
           else
             if grep -q 'HTTP 404' release-lookup-error.txt; then
@@ -371,9 +405,8 @@ jobs:
           if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
             git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
             tag_commit="$(git rev-parse "$tag^{commit}")"
-            if [ "$tag_commit" != "$(git rev-parse HEAD)" ] &&
-              ! git diff --quiet "$tag_commit" HEAD -- . ':(exclude).github/workflows/ci.yml'; then
-              echo "Release tag $tag already exists and source files differ; refusing to replace it."
+            if [ "$tag_commit" != "$(git rev-parse HEAD)" ]; then
+              echo "Release tag $tag already exists at a different commit."
               exit 1
             fi
           else
@@ -395,9 +428,11 @@ jobs:
           mapfile -t assets < <(find release-artifacts -type f \( -name '*.nupkg' -o -name '*.snupkg' -o -name '*.spdx.json' \) -print)
           test "${#assets[@]}" -gt 0
           if gh release view '${{ steps.version.outputs.tag }}' --repo '${{ github.repository }}' >/dev/null 2>&1; then
-            gh release upload '${{ steps.version.outputs.tag }}' "${assets[@]}" --repo '${{ github.repository }}' --clobber
+            echo "Release appeared during this run. Refusing to replace existing evidence."
+            exit 1
           else
             gh release create '${{ steps.version.outputs.tag }}' "${assets[@]}" \
+              --verify-tag \
               --repo '${{ github.repository }}' \
               --title 'AstraFlow ${{ steps.version.outputs.version }}' \
               --generate-notes

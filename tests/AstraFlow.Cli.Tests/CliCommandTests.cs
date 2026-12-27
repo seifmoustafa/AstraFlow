@@ -1122,6 +1122,151 @@ public sealed class CliCommandTests
         document.RootElement.GetProperty("path").GetString().Should().Be(Path.GetFullPath(samplePath));
     }
 
+    [Fact]
+    public void FeatureAdd_PreviewsThenWritesOnceAndProtectsEdits()
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "CreateOrder", temp.Path).Should().Contain("Api/Feature.cs");
+        Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
+        string[] args = ["feature", "add", "CreateOrder", temp.Path, "--write"];
+        Run(args);
+        var file = Path.Combine(temp.Path, "CreateOrder", "Api", "Feature.cs");
+        File.ReadAllText(file).Should().Contain("CreateOrderCommand");
+        File.WriteAllText(file, "// edited");
+        Execute(args, out _, out _, FixedTimestamp).Should().Be(1);
+        File.ReadAllText(file).Should().Be("// edited");
+    }
+
+    [Theory]
+    [InlineData("../Escape")]
+    [InlineData("CON")]
+    [InlineData("A/B")]
+    [InlineData("class")]
+    [InlineData("Test\n")]
+    public void FeatureAdd_RejectsInvalidNames(string name)
+    {
+        using var temp = new TempDirectory();
+        Execute(["feature", "add", name, temp.Path, "--write"], out _, out _, FixedTimestamp).Should().Be(1);
+        Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FeatureInspect_SeparatesRuleSourcesWithoutLiteralText()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Test.cs"), """
+            record Input([property: MaxLength(50)] string Code);
+            class Rules : AbstractValidator<Command>
+            {
+                public Rules() => RuleFor(x => x.Code).MaximumLength(200).WithMessage("secret");
+            }
+            """);
+        var report = Run("feature", "inspect", temp.Path);
+        report.Should().Contain("Input.Code MaxLength(50)");
+        report.Should().Contain("Rules.Code MaximumLength(200)");
+        report.Should().NotContain("secret");
+    }
+
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("mvc")]
+    [InlineData("library")]
+    [InlineData("worker")]
+    [InlineData("slice")]
+    [InlineData("crud")]
+    public void StarterChecksNeverOverwriteChanges(string preset)
+    {
+        using var temp = new TempDirectory();
+        string[] args = ["feature", "add", "Product", temp.Path, "--preset", preset];
+        Run([.. args, "--write"]);
+        Run([.. args, "--check"]).Should().Contain("match");
+        var file = Directory.EnumerateFiles(temp.Path, "*.cs", SearchOption.AllDirectories).First();
+        File.WriteAllText(file, "// custom");
+        Execute([.. args, "--check"], out _, out _, FixedTimestamp).Should().Be(1);
+        File.ReadAllText(file).Should().Be("// custom");
+    }
+
+    [Fact]
+    public void DoctorExplainsGeneratedFeaturesAndDistinguishesRegistrationFromComments()
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "Book", temp.Path, "--preset", "slice", "--write");
+        Run("doctor", temp.Path).Should().Contain("Book | feature registration candidates: 0");
+        File.WriteAllText(Path.Combine(temp.Path, "Program.cs"),
+            "services.AddAstraFlowFeature<Features.Book.Book, Input, Output>();");
+        Run("explain", "Book", temp.Path).Should().Contain("Book | feature registration candidates: 1");
+        Run("feature", "add", "Product", temp.Path, "--preset", "crud", "--write");
+        Run("doctor", temp.Path).Should().Contain("ReadItem | feature registration candidates: 0");
+    }
+
+    [Theory]
+    [InlineData("Input")]
+    [InlineData("Output")]
+    [InlineData("Task")]
+    [InlineData("CancellationToken")]
+    [InlineData("IFeature")]
+    public void SliceRejectsConflictingTypeNamesBeforeWriting(string name)
+    {
+        using var temp = new TempDirectory();
+        foreach (var mode in new[] { "--write", "--restore-missing", "--check" })
+            Execute(["feature", "add", name, temp.Path, "--preset", "slice", mode],
+                out _, out _, FixedTimestamp).Should().Be(1);
+        Directory.Exists(Path.Combine(temp.Path, name)).Should().Be(false);
+    }
+
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("mvc")]
+    public void GeneratedHttpTestsUseTheSameStartupAsTheHost(string preset)
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "Product", temp.Path, "--preset", preset, "--write");
+        var app = File.ReadAllText(Path.Combine(temp.Path, "Product", "Api", "Program.cs"));
+        var tests = File.ReadAllText(Path.Combine(temp.Path, "Product", "Tests", "HttpTests.cs"));
+        foreach (var method in new[] { "FeatureStartup.Configure", "FeatureStartup.Map" })
+        {
+            app.Should().Contain(method);
+            tests.Should().Contain(method);
+        }
+    }
+
+    [Fact]
+    public void DoctorFindsDerivedInterfacesAndExplainsWithoutLeakingValues()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Types.cs"), """
+            interface IFetch<T> : IStreamRequest<T> { }
+            interface IPage<T> : IFetch<T> { }
+            record Orders(string Password = "hidden") : IPage<int>;
+            record Missing() : IRequest;
+            class Handle : IStreamRequestHandler<Orders,int> { }
+            class Rules : AbstractValidator<Orders> { }
+            """);
+        Run("doctor", temp.Path).Should().Contain("Missing | handler candidates: 0");
+        Run("inspect", "streams", temp.Path, "--detail", "-o", "json").Should().Contain("Orders : IPage<int>");
+        var report = Run("explain", "Orders", temp.Path);
+        report.Should().Contain("validator: Rules");
+        report.Should().Contain("handler: Handle");
+        report.Should().NotContain("hidden");
+    }
+
+    [Fact]
+    public void RestoreMissing_PreservesEditedFiles()
+    {
+        using var temp = new TempDirectory();
+        string[] args = ["feature", "add", "Orders", temp.Path];
+        Run([.. args, "--write"]);
+        var folder = Path.Combine(temp.Path, "Orders", "Api");
+        var file = Path.Combine(folder, "Program.cs");
+        var original = File.ReadAllText(file);
+        File.Delete(file);
+        File.WriteAllText(Path.Combine(folder, "Feature.cs"), "// edit");
+        Run([.. args, "--restore-missing"]).Should().Contain("Api/Program.cs");
+        File.ReadAllText(file).Should().Be(original);
+        File.ReadAllText(Path.Combine(folder, "Feature.cs")).Should().Be("// edit");
+        Run([.. args, "--restore-missing"]).Should().Contain("No missing files.");
+    }
+
     private static string Run(params string[] args)
     {
         var exitCode = Execute(args, out var output, out var error, FixedTimestamp);

@@ -35,6 +35,16 @@
     <Project Path="src/AstraFlow.OpenTelemetry/AstraFlow.OpenTelemetry.csproj" />
     <Project Path="src/AstraFlow.Security/AstraFlow.Security.csproj" />
     <Project Path="src/AstraFlow.Testing/AstraFlow.Testing.csproj" />
+    <Project Path="src/AstraFlow.Features/AstraFlow.Features.csproj" />
+    <Project Path="src/AstraFlow.Templates/AstraFlow.Templates.csproj" />
+    <Project Path="src/AstraFlow.Assertions.Http/AstraFlow.Assertions.Http.csproj" />
+    <Project Path="src/AstraFlow.Testing.AspNetCore/AstraFlow.Testing.AspNetCore.csproj" />
+    <Project Path="src/AstraFlow.Authorization/AstraFlow.Authorization.csproj" />
+    <Project Path="src/AstraFlow.Caching/AstraFlow.Caching.csproj" />
+    <Project Path="src/AstraFlow.Resilience/AstraFlow.Resilience.csproj" />
+    <Project Path="src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <Project Path="src/AstraFlow.Messaging.MassTransit/AstraFlow.Messaging.MassTransit.csproj" />
+    <Project Path="src/AstraFlow.Outbox.EntityFrameworkCore/AstraFlow.Outbox.EntityFrameworkCore.csproj" />
     <Project Path="src/AstraFlow/AstraFlow.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -53,5 +63,14 @@
     <Project Path="tests/AstraFlow.OpenTelemetry.Tests/AstraFlow.OpenTelemetry.Tests.csproj" />
     <Project Path="tests/AstraFlow.Security.Tests/AstraFlow.Security.Tests.csproj" />
     <Project Path="tests/AstraFlow.Testing.Tests/AstraFlow.Testing.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Features.Tests/AstraFlow.Features.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Assertions.Http.Tests/AstraFlow.Assertions.Http.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Testing.AspNetCore.Tests/AstraFlow.Testing.AspNetCore.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Authorization.Tests/AstraFlow.Authorization.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Caching.Tests/AstraFlow.Caching.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Resilience.Tests/AstraFlow.Resilience.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Messaging.Tests/AstraFlow.Messaging.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Messaging.MassTransit.Tests/AstraFlow.Messaging.MassTransit.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Outbox.EntityFrameworkCore.Tests/AstraFlow.Outbox.EntityFrameworkCore.Tests.csproj" />
   </Folder>
 </Solution>

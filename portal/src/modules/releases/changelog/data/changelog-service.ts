@@ -1,6 +1,7 @@
 import { readRepoText } from '@core/server/repo-paths';
 import {
   getGitHubBlobUrl,
+  getReleaseTag,
   GITHUB_LINKS,
   LATEST_PUBLISHED_VERSION,
 } from '@core/config/site-config';
@@ -436,7 +437,7 @@ function parseAllChangelogReleases(): ChangelogRelease[] {
     const anchorId = `v${version.replace(/[^a-zA-Z0-9.-]/g, '-')}`;
     const githubUrl = provenance.isUnreleased
       ? getGitHubBlobUrl('CHANGELOG.md')
-      : `${GITHUB_LINKS.releases}/tag/v${version}`;
+      : `${GITHUB_LINKS.releases}/tag/${getReleaseTag(version)}`;
 
     const sanitizedQualifier =
       rawQualifier && /unverified|unreleased|upcoming|not on nuget/i.test(rawQualifier)

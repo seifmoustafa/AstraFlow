@@ -9,27 +9,52 @@ namespace AstraFlow.Cli;
 // Syntax candidates only. Neither service resolution nor executing project code is needed.
 internal static class StreamInspection
 {
-    public static IEnumerable<CliItem> Find(string file, string target, bool includeDetail)
+    public static IEnumerable<CliItem> FindAll(string[] files, string target, bool includeDetail)
     {
-        var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetCompilationUnitRoot();
+        var trees = files.Order(StringComparer.Ordinal)
+            .Select(path => (path, root: CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetCompilationUnitRoot()))
+            .ToArray();
+        var aliases = new HashSet<string>(StringComparer.Ordinal) { "IStreamRequest" };
+        var interfaces = trees.SelectMany(tree => tree.root.DescendantNodes().OfType<InterfaceDeclarationSyntax>())
+            .Where(type => type.Arity == 1).ToArray();
+        bool changed;
+        do
+        {
+            changed = false;
+            foreach (var type in interfaces)
+                if (type.BaseList?.Types.Any(item => StreamContract(item.Type) is { Arity: 1 } parent &&
+                    aliases.Contains(parent.Identifier.ValueText)) == true)
+                    changed |= aliases.Add(type.Identifier.ValueText);
+        } while (changed);
+
+        foreach (var (path, root) in trees)
+            foreach (var item in Find(path, root, aliases, target, includeDetail))
+                yield return item;
+    }
+
+    private static GenericNameSyntax? StreamContract(TypeSyntax type) => type switch
+    {
+        GenericNameSyntax simple => simple,
+        QualifiedNameSyntax { Right: GenericNameSyntax name } qualified
+            when qualified.Left.WithoutTrivia().ToString() is "AstraFlow.Mediator" or "global::AstraFlow.Mediator" => name,
+        _ => null
+    };
+
+    private static IEnumerable<CliItem> Find(string file, CompilationUnitSyntax root, HashSet<string> aliases, string target, bool includeDetail)
+    {
         var relative = file == target ? Path.GetFileName(file) : Path.GetRelativePath(target, file).Replace('\\', '/');
         foreach (var node in root.DescendantNodes())
         {
             if (node is BaseTypeSyntax { Parent.Parent: TypeDeclarationSyntax declaration } baseType)
             {
-                var contract = baseType.Type switch
-                {
-                    GenericNameSyntax simple => simple,
-                    QualifiedNameSyntax { Right: GenericNameSyntax name } qualified
-                        when qualified.Left.WithoutTrivia().ToString() is "AstraFlow.Mediator" or "global::AstraFlow.Mediator" => name,
-                    _ => null
-                };
+                var contract = StreamContract(baseType.Type);
                 if (contract is null || contract.ContainsDiagnostics)
                     continue;
 
                 var kind = (contract.Identifier.ValueText, contract.Arity) switch
                 {
                     ("IStreamRequest", 1) => "stream-request",
+                    (var alias, 1) when aliases.Contains(alias) => "stream-request",
                     ("IStreamRequestHandler", 2) => "stream-handler",
                     ("IStreamPipelineBehavior", 2) => "stream-behavior",
                     _ => null

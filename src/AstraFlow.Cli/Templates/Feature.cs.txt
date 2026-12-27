@@ -1,0 +1,42 @@
+using System.ComponentModel.DataAnnotations;
+using AstraFlow;
+using AstraFlow.FluentValidation;
+using AstraFlow.Mapper;
+using AstraFlow.Mediator;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+
+public sealed record __Feature__Request([MaxLength(100)] string? Name, string? Notes);
+public sealed record __Feature__Command(string? Name, string? Notes = null) : IRequest<__Feature__Response>;
+public sealed record __Feature__Response(string Name);
+
+public sealed class __Feature__Rules : AbstractValidator<__Feature__Command>
+{
+    public __Feature__Rules()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Notes).MaximumLength(500);
+    }
+}
+
+public sealed class __Feature__Handler : IRequestHandler<__Feature__Command, __Feature__Response>
+{
+    public Task<__Feature__Response> Handle(__Feature__Command request, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(new __Feature__Response(request.Name!.Trim()));
+    }
+}
+
+public static partial class FeatureMap
+{
+    [AstraGenerateMapping]
+    public static partial __Feature__Command ToCommand(__Feature__Request input);
+
+    public static void AddFeature(this IServiceCollection services)
+    {
+        services.AddAstraFlow(validateRequestCoverage: true, assemblyMarkerTypes: typeof(__Feature__Handler));
+        services.AddAstraFlowFluentValidation();
+        services.AddScoped<IValidator<__Feature__Command>, __Feature__Rules>();
+    }
+}

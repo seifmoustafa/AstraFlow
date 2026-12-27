@@ -12,23 +12,33 @@ env:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
+    concurrency:
+      group: astraflow-nuget-publish
+      cancel-in-progress: false
     runs-on: windows-latest
     environment: nuget
     permissions:
       contents: read
+      attestations: read
       id-token: write
 
     steps:
       - name: Validate publish confirmation
+        env:
+          CONFIRM: ${{ inputs.confirm }}
         shell: pwsh
         run: |
-          $confirmation = "${{ github.event.inputs.confirm }}".Trim()
-          if ($confirmation -ne "PUBLISH") {
+          $confirmation = $env:CONFIRM.Trim()
+          if ($confirmation -cne "PUBLISH" -or $env:GITHUB_REF -ne "refs/heads/main") {
             throw "Publish confirmation must be exactly PUBLISH after trimming whitespace."
           }
 
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: Verify release changelog
         shell: pwsh
@@ -55,53 +65,26 @@ jobs:
         shell: pwsh
         run: ./scripts/verify-sample-builds.ps1 -Configuration Release
 
-      - name: Pack contracts
-        run: dotnet pack src/AstraFlow.Contracts/AstraFlow.Contracts.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack mediator
-        run: dotnet pack src/AstraFlow.Mediator/AstraFlow.Mediator.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack mapper
-        run: dotnet pack src/AstraFlow.Mapper/AstraFlow.Mapper.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack security
-        run: dotnet pack src/AstraFlow.Security/AstraFlow.Security.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack mapper conventions
-        run: dotnet pack src/AstraFlow.Mapper.Conventions/AstraFlow.Mapper.Conventions.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack mapper EF Core
-        run: dotnet pack src/AstraFlow.Mapper.EntityFrameworkCore/AstraFlow.Mapper.EntityFrameworkCore.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack diagnostics
-        run: dotnet pack src/AstraFlow.Diagnostics/AstraFlow.Diagnostics.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack ASP.NET Core integration
-        run: dotnet pack src/AstraFlow.AspNetCore/AstraFlow.AspNetCore.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack FluentValidation integration
-        run: dotnet pack src/AstraFlow.FluentValidation/AstraFlow.FluentValidation.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack OpenTelemetry integration
-        run: dotnet pack src/AstraFlow.OpenTelemetry/AstraFlow.OpenTelemetry.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack testing
-        run: dotnet pack src/AstraFlow.Testing/AstraFlow.Testing.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack assertions
-        run: dotnet pack src/AstraFlow.Assertions/AstraFlow.Assertions.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack analyzers
-        run: dotnet pack src/AstraFlow.Analyzers/AstraFlow.Analyzers.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack generators
-        run: dotnet pack src/AstraFlow.Generators/AstraFlow.Generators.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack CLI
-        run: dotnet pack src/AstraFlow.Cli/AstraFlow.Cli.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
-
-      - name: Pack meta package
-        run: dotnet pack src/AstraFlow/AstraFlow.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
+      - name: Download and verify signed release assets
+        id: evidence
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ./scripts/get-release-evidence.ps1 -Repository $env:GITHUB_REPOSITORY -Commit $env:GITHUB_SHA -Destination verified
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          $version = $props.Project.PropertyGroup.Version
+          foreach ($package in Get-ChildItem verified -Filter '*.nupkg') {
+            $id = $package.Name.Substring(0, $package.Name.Length - ".$version.nupkg".Length)
+            $folder = "src/$id/bin/Release"
+            New-Item -ItemType Directory -Force $folder | Out-Null
+            Copy-Item $package.FullName $folder
+          }
+          $hashes = @{}
+          foreach ($asset in Get-ChildItem verified -File -Filter '*.*nupkg') {
+            $hashes[$asset.Name] = (Get-FileHash -LiteralPath $asset.FullName -Algorithm SHA256).Hash
+          }
+          "hashes=$($hashes | ConvertTo-Json -Compress)" >> $env:GITHUB_OUTPUT
 
       - name: Verify package target assets
         shell: pwsh
@@ -192,14 +175,14 @@ jobs:
         run: |
           [xml]$props = Get-Content Directory.Build.props -Raw
           $version = (($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version).Trim()
-          ./scripts/verify-api-compatibility.ps1 -PreviousVersion 2.0.0 -CurrentVersion $version -AllowMissingPreviousPackages
+          ./scripts/verify-api-compatibility.ps1 -PreviousVersion 2.6.0 -CurrentVersion $version
 
       - name: Verify previous-version upgrade smoke
         shell: pwsh
         run: |
           [xml]$props = Get-Content Directory.Build.props -Raw
           $version = (($props.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version).Trim()
-          ./scripts/verify-upgrade-smoke.ps1 -PreviousVersion 2.0.0 -CurrentVersion $version -AllowMissingPreviousPackages
+          ./scripts/verify-upgrade-smoke.ps1 -PreviousVersion 2.6.0 -CurrentVersion $version
 
       - name: Verify clean package install
         shell: pwsh
@@ -219,25 +202,27 @@ jobs:
         shell: pwsh
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          VERIFIED_HASHES: ${{ steps.evidence.outputs.hashes }}
         run: |
           if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
             throw "NuGet Trusted Publishing did not return a temporary API key."
           }
 
-          $packages = Get-ChildItem -Path "src" -Recurse -Filter "*.nupkg" |
-            Where-Object { $_.FullName -like "*\bin\Release\*" } |
-            Sort-Object FullName
-
-          if ($packages.Count -eq 0) {
-            throw "No .nupkg files were found under src/**/bin/Release."
+          $expected = $env:VERIFIED_HASHES | ConvertFrom-Json -AsHashtable
+          $assets = @(Get-ChildItem -Path verified -File -Filter "*.*nupkg" -Force)
+          if (!$expected.Count -or $assets.Count -ne $expected.Count) { throw "Release package set changed." }
+          foreach ($asset in $assets) {
+            if ((Get-FileHash -LiteralPath $asset.FullName -Algorithm SHA256).Hash -cne $expected[$asset.Name]) {
+              throw "Release package changed after verification: $($asset.Name)"
+            }
           }
+          $packages = $assets | Where-Object Extension -eq '.nupkg' | Sort-Object Name
 
           foreach ($package in $packages) {
             Write-Host "Publishing $($package.Name)"
             dotnet nuget push $package.FullName `
               --api-key $env:NUGET_API_KEY `
-              --source https://api.nuget.org/v3/index.json `
-              --skip-duplicate
+              --source https://api.nuget.org/v3/index.json
 
             if ($LASTEXITCODE -ne 0) {
               throw "Publishing $($package.Name) failed with exit code $LASTEXITCODE."

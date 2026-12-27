@@ -10,6 +10,63 @@ namespace AstraFlow.Assertions.Tests;
 public sealed class AsyncEnumerableAssertionTests
 {
     [Fact]
+    public async Task StartWithAsync_StopsAtPrefixAndDisposes()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var source = new OneShotAsyncEnumerable<int>(new[] { 1, 2, 3 });
+        var assertions = source.Should();
+        Assert.Same(assertions, await assertions.StartWithAsync(new[] { 1, 2 }, cancellation.Token));
+        Assert.Equal(cancellation.Token, source.ReceivedCancellationToken);
+        Assert.Equal(2, source.MoveNextCalls);
+        Assert.Equal(1, source.DisposeAsyncCalls);
+    }
+
+    [Fact]
+    public async Task StartWithAsync_EmptyPrefixDoesNotOpenSource()
+    {
+        var source = new OneShotAsyncEnumerable<int>(Array.Empty<int>());
+        await source.Should().StartWithAsync(Array.Empty<int>());
+        await Assert.ThrowsAsync<ArgumentNullException>(() => source.Should().StartWithAsync(null!));
+        IAsyncEnumerable<int>? missing = null;
+        await Assert.ThrowsAsync<AstraFlowAssertionException>(() => missing.Should().StartWithAsync(Array.Empty<int>()));
+        Assert.Equal(0, source.GetAsyncEnumeratorCalls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task StartWithAsync_ShortOrMismatchedSourceReportsOnlyIndex(bool shortSource)
+    {
+        var source = new OneShotAsyncEnumerable<string>(shortSource
+            ? new[] { "first" }
+            : new[] { "first", "secret-value", "third" });
+        var failure = await Assert.ThrowsAsync<AstraFlowAssertionException>(
+            () => source.Should().StartWithAsync(new[] { "first", "secret-expected", "third" }));
+        Assert.Contains("index 1", failure.Message);
+        Assert.DoesNotContain("secret", failure.Message);
+        Assert.Equal(2, source.MoveNextCalls);
+        Assert.Equal(1, source.DisposeAsyncCalls);
+    }
+
+    [Fact]
+    public async Task StartWithAsync_PropagatesCancellationAndProducerFailures()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var canceled = new OneShotAsyncEnumerable<int>(new[] { 1 });
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => canceled.Should().StartWithAsync(new[] { 1 }, cancellation.Token));
+        Assert.Equal(cancellation.Token, error.CancellationToken);
+        Assert.Equal(0, canceled.GetAsyncEnumeratorCalls);
+
+        var fault = new InvalidOperationException();
+        var broken = new OneShotAsyncEnumerable<int>(Array.Empty<int>(), fault);
+        Assert.Same(fault, await Assert.ThrowsAsync<InvalidOperationException>(
+            () => broken.Should().StartWithAsync(new[] { 1 })));
+        Assert.Equal(1, broken.DisposeAsyncCalls);
+    }
+
+    [Fact]
     public async Task BeEmptyAsyncAndNotBeEmptyAsync_EnumerateOnceAndDispose()
     {
         var empty = new OneShotAsyncEnumerable<int>(Array.Empty<int>());

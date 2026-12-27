@@ -23,6 +23,19 @@ public sealed class AstraFlowMediator : IMediator
     private readonly NotificationPublishOptions _notificationOptions;
     private readonly ILogger<AstraFlowMediator> _logger;
 
+    // Microsoft DI supplies arrays. Never reverse them in place or retain them across scopes.
+    private T[] ResolveHandlers<T>()
+    {
+        var handlers = _serviceProvider.GetServices<T>();
+        return handlers as T[] ?? handlers.Take(2).ToArray();
+    }
+
+    private T[] ResolveAll<T>()
+    {
+        var services = _serviceProvider.GetServices<T>();
+        return services as T[] ?? services.ToArray();
+    }
+
     /// <summary>
     /// Creates a mediator backed by the current dependency-injection scope.
     /// </summary>
@@ -113,9 +126,7 @@ public sealed class AstraFlowMediator : IMediator
         if (notification is null)
             throw new ArgumentNullException(nameof(notification));
 
-        var handlers = _serviceProvider
-            .GetServices<INotificationHandler<TNotification>>()
-            .ToArray();
+        var handlers = ResolveAll<INotificationHandler<TNotification>>();
 
         return _notificationOptions.PublishStrategy switch
         {
@@ -149,10 +160,7 @@ public sealed class AstraFlowMediator : IMediator
         where TRequest : IRequest<TResponse>
     {
         var request = (TRequest)requestObject;
-        var handlers = _serviceProvider
-            .GetServices<IRequestHandler<TRequest, TResponse>>()
-            .Take(2)
-            .ToArray();
+        var handlers = ResolveHandlers<IRequestHandler<TRequest, TResponse>>();
 
         if (handlers.Length == 0)
         {
@@ -175,13 +183,11 @@ public sealed class AstraFlowMediator : IMediator
             RequestHandlerDelegate<TResponse> handlerDelegate =
                 () => handler.Handle(request, cancellationToken);
 
-            var behaviors = _serviceProvider
-                .GetServices<IPipelineBehavior<TRequest, TResponse>>()
-                .Reverse()
-                .ToArray();
+            var behaviors = ResolveAll<IPipelineBehavior<TRequest, TResponse>>();
 
-            foreach (var behavior in behaviors)
+            for (var index = behaviors.Length - 1; index >= 0; index--)
             {
+                var behavior = behaviors[index];
                 var next = handlerDelegate;
                 handlerDelegate = () => behavior.Handle(request, next, cancellationToken);
             }
@@ -211,10 +217,7 @@ public sealed class AstraFlowMediator : IMediator
         where TRequest : IRequest
     {
         var request = (TRequest)requestObject;
-        var handlers = _serviceProvider
-            .GetServices<IRequestHandler<TRequest>>()
-            .Take(2)
-            .ToArray();
+        var handlers = ResolveHandlers<IRequestHandler<TRequest>>();
 
         if (handlers.Length == 0)
         {
@@ -237,13 +240,11 @@ public sealed class AstraFlowMediator : IMediator
             RequestHandlerDelegate handlerDelegate =
                 () => handler.Handle(request, cancellationToken);
 
-            var behaviors = _serviceProvider
-                .GetServices<IRequestPipelineBehavior<TRequest>>()
-                .Reverse()
-                .ToArray();
+            var behaviors = ResolveAll<IRequestPipelineBehavior<TRequest>>();
 
-            foreach (var behavior in behaviors)
+            for (var index = behaviors.Length - 1; index >= 0; index--)
             {
+                var behavior = behaviors[index];
                 var next = handlerDelegate;
                 handlerDelegate = () => behavior.Handle(request, next, cancellationToken);
             }
@@ -273,10 +274,7 @@ public sealed class AstraFlowMediator : IMediator
         where TRequest : IStreamRequest<TResponse>
     {
         var request = (TRequest)requestObject;
-        var handlers = _serviceProvider
-            .GetServices<IStreamRequestHandler<TRequest, TResponse>>()
-            .Take(2)
-            .ToArray();
+        var handlers = ResolveHandlers<IStreamRequestHandler<TRequest, TResponse>>();
 
         if (handlers.Length == 0)
         {
@@ -294,13 +292,11 @@ public sealed class AstraFlowMediator : IMediator
         StreamHandlerDelegate<TResponse> handlerDelegate =
             () => handler.Handle(request, cancellationToken);
 
-        var behaviors = _serviceProvider
-            .GetServices<IStreamPipelineBehavior<TRequest, TResponse>>()
-            .Reverse()
-            .ToArray();
+        var behaviors = ResolveAll<IStreamPipelineBehavior<TRequest, TResponse>>();
 
-        foreach (var behavior in behaviors)
+        for (var index = behaviors.Length - 1; index >= 0; index--)
         {
+            var behavior = behaviors[index];
             var next = handlerDelegate;
             handlerDelegate = () => behavior.Handle(request, next, cancellationToken);
         }

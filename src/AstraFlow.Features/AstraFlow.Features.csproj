@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Features</PackageId>
+    <Description>Host-independent feature dispatch through the AstraFlow mediator pipeline.</Description>
+    <PackageTags>astraflow;features;mediator;cqrs</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Mediator/AstraFlow.Mediator.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

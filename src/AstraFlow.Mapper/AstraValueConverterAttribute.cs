@@ -1,10 +1,10 @@
 namespace AstraFlow.Mapper;
 
-/// <summary>Declares a static conversion method for one generated mapping destination property.</summary>
-[AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
+/// <summary>Declares a static conversion method for a generated mapping destination property or constructor parameter.</summary>
+[AttributeUsage(AttributeTargets.Property | AttributeTargets.Parameter, AllowMultiple = false, Inherited = false)]
 public sealed class AstraValueConverterAttribute : Attribute
 {
-    /// <summary>Creates a property converter declaration.</summary>
+    /// <summary>Creates a converter declaration.</summary>
     /// <param name="converterType">The type that declares the converter method.</param>
     /// <param name="methodName">The public or internal static method name.</param>
     public AstraValueConverterAttribute(Type converterType, string methodName)

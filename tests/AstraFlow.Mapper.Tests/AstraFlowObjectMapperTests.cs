@@ -7,6 +7,35 @@ namespace AstraFlow.Mapper.Tests;
 public sealed class AstraFlowObjectMapperTests
 {
     [Fact]
+    public void ProjectionLookup_DoesNotCastAParameterizedEntryToAnOrdinaryProjection()
+    {
+        using var provider = CreateServices(typeof(TenantSampleProjection)).BuildServiceProvider();
+        var registry = provider.GetRequiredService<IProjectionRegistry>();
+        Assert.False(registry.TryGet<SampleEntity, TenantSampleResponse>(out _));
+    }
+
+    [Fact]
+    public void Collection_ReevaluatesRulesPerItemAndStopsAtTheSecondMatch()
+    {
+        var calls = 0;
+        var first = new Probe(() => ++calls > 0);
+        var second = new Probe(() => calls == 2);
+        var third = new Probe(() => calls == 2 ? throw new Exception("Scanned after duplicate") : false);
+        var mapper = CreateMapper(first, second, third);
+        var input = new SampleEntity(Guid.NewGuid(), "One");
+        var error = Assert.Throws<InvalidOperationException>(() => mapper.Map<SampleResponse[]>(new[] { input, input }));
+        Assert.Contains("Multiple mapping rules", error.Message);
+        Assert.Equal(2, calls);
+    }
+
+    private sealed class Probe(Func<bool> matches) : IObjectMappingRule
+    {
+        public bool CanMap(Type sourceType, Type destinationType) => matches();
+        public object? Map(object? source, Type destinationType, IMapper mapper) =>
+            new SampleResponse(((SampleEntity)source!).Id, "One");
+    }
+
+    [Fact]
     public void Map_WithRegisteredRule_MapsObject()
     {
         var mapper = CreateMapper(new SampleMappingRule());

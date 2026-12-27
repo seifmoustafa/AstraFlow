@@ -7,6 +7,19 @@ namespace AstraFlow.Testing;
 /// </summary>
 public static class MediatorAssertions
 {
+    /// <summary>Asserts the complete publication sequence by runtime type, including duplicates.</summary>
+    public static void ShouldHavePublishedInOrder(
+        this IReadOnlyList<RecordedNotification> notifications, params Type[] expected)
+    {
+        if (notifications is null) throw new ArgumentNullException(nameof(notifications));
+        if (expected is null) throw new ArgumentNullException(nameof(expected));
+        if (notifications.Count != expected.Length)
+            throw new AstraFlowAssertionException($"Expected {expected.Length} publications but observed {notifications.Count}.");
+        for (var index = 0; index < expected.Length; index++)
+            if (notifications[index].NotificationType != expected[index])
+                throw new AstraFlowAssertionException($"Unexpected publication type at index {index}.");
+    }
+
     /// <summary>
     /// Asserts that exactly one request of the requested type was sent.
     /// </summary>

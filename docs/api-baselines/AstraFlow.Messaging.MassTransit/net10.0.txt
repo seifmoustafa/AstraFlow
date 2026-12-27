@@ -1,0 +1,7 @@
+# Public XML documentation member IDs for AstraFlow.Messaging.MassTransit (net10.0).
+M:AstraFlow.Messaging.MassTransit.MassTransitMessageConsumer`1.#ctor(AstraFlow.Messaging.IMessageConsumer{`0})
+M:AstraFlow.Messaging.MassTransit.MassTransitMessageConsumer`1.Consume(MassTransit.ConsumeContext{`0})
+M:AstraFlow.Messaging.MassTransit.MassTransitMessagePublisher`1.#ctor(MassTransit.IPublishEndpoint)
+M:AstraFlow.Messaging.MassTransit.MassTransitMessagePublisher`1.PublishAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+T:AstraFlow.Messaging.MassTransit.MassTransitMessageConsumer`1
+T:AstraFlow.Messaging.MassTransit.MassTransitMessagePublisher`1

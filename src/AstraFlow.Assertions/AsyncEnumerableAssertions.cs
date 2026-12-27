@@ -557,6 +557,41 @@ public sealed class AsyncEnumerableAssertions<T>
         return new SingleItemAssertions<T>(item);
     }
 
+    /// <summary>Asserts that the first items match a finite prefix in order without reading past it.</summary>
+    /// <remarks>An empty prefix requires a non-null subject but never opens an enumerator.</remarks>
+    public async Task<AsyncEnumerableAssertions<T>> StartWithAsync(
+        IReadOnlyList<T> expected,
+        CancellationToken cancellationToken = default)
+    {
+        if (expected is null)
+        {
+            throw new ArgumentNullException(nameof(expected));
+        }
+
+        var actual = RequireSubject();
+        cancellationToken.ThrowIfCancellationRequested();
+        var count = expected.Count;
+        if (count == 0)
+        {
+            return this;
+        }
+
+        await using var enumerator = actual.GetAsyncEnumerator(cancellationToken);
+        var comparer = EqualityComparer<T>.Default;
+        for (var index = 0; index < count; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var hasItem = await enumerator.MoveNextAsync().ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!hasItem || !comparer.Equals(enumerator.Current, expected[index]))
+            {
+                AssertionFailure.Fail($"Expected async sequence to match the prefix at index {index.ToString(CultureInfo.InvariantCulture)}.");
+            }
+        }
+
+        return this;
+    }
+
     /// <summary>Asserts that the asynchronous sequence equals the expected sequence in order.</summary>
     /// <remarks>Both sequences are consumed once. The asynchronous enumerator receives the cancellation token and is disposed on completion or failure.</remarks>
     public async Task<AsyncEnumerableAssertions<T>> EqualAsync(

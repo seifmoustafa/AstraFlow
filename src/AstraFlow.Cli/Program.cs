@@ -33,6 +33,19 @@ public static class Program
         try
         {
             var command = args[0].ToLowerInvariant();
+            if (command is "doctor" or "explain")
+            {
+                var diagnosis = SourceContracts.Report(command, args[1..]);
+                (diagnosis.Error is null ? output : error).WriteLine(diagnosis.Error ?? diagnosis.Output);
+                return diagnosis.ExitCode;
+            }
+            if (command == "feature")
+            {
+                var feature = FeatureCommand.Run(args[1..]);
+                (feature.Error is null ? output : error).WriteLine(feature.Error ?? feature.Output);
+                return feature.ExitCode;
+            }
+
             var arguments = CliArguments.Parse(args.Skip(1), command);
 
             if (arguments.Help)
@@ -632,9 +645,7 @@ internal static class AstraFlowScanner
         var files = EnumerateSourceFiles(target).ToArray();
         if (category == "streams")
         {
-            var items = files.OrderBy(file => file, StringComparer.Ordinal)
-                .SelectMany(file => StreamInspection.Find(file, target, includeDetail))
-                .ToArray();
+            var items = StreamInspection.FindAll(files, target, includeDetail).ToArray();
             return items.Length == 0 ? [] : [new CliSection("streams", items)];
         }
 
@@ -1689,6 +1700,10 @@ internal static class CliHelp
           astraflow graph [path] [--style relational|pipeline|events] [--group-by module|feature] [-f|--format mermaid|dot|canvas-json] [--direction TB|LR] [-o graph.json]
           astraflow scan [path] [-o json|markdown|text]
           astraflow assertions analyze [path] [--format text|json]
+          astraflow feature inspect [directory]
+          astraflow feature add Name [directory] [--preset minimal|mvc|worker|library|slice|crud] [--check|--write|--restore-missing]
+          astraflow doctor [directory]
+          astraflow explain RequestName [directory]
         """;
 
     public static string For(string command)

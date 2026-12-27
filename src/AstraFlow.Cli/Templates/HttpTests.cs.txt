@@ -1,0 +1,25 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AstraFlow.Testing.AspNetCore;
+using Xunit;
+
+public sealed class HttpTests
+{
+    [Fact]
+    public async Task Preview_binds_validates_and_returns_safe_field_errors()
+    {
+        await using var host = await ApiTestHost.StartAsync(FeatureStartup.Map, FeatureStartup.Configure);
+        using var client = host.CreateClient();
+        using var valid = await client.PostAsJsonAsync("/preview", new { name = " Ada " });
+        Assert.Equal(HttpStatusCode.OK, valid.StatusCode);
+        Assert.Equal("Ada", (await valid.Content.ReadFromJsonAsync<__Feature__Response>()).Name);
+        var notes = new string('x', 501);
+        using var invalid = await client.PostAsJsonAsync("/preview", new { name = "Ada", notes });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var body = await invalid.Content.ReadAsStringAsync();
+        Assert.DoesNotContain(notes, body);
+        using var json = JsonDocument.Parse(body);
+        Assert.Equal("Notes", Assert.Single(json.RootElement.GetProperty("errors").EnumerateObject()).Name);
+    }
+}

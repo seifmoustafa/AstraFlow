@@ -6,20 +6,49 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
+- Dispatch plain records through scoped operations with AstraFlow.Features. Use SendBatchAsync for ordered requests with cancellation.
+- Start an API with AstraFlow.Templates. Generate Minimal API, controller, worker and library projects, or add single-file and CRUD operations to existing projects.
+- Inspect request and handler candidates with `astraflow doctor` and `astraflow explain`. Check generated files and recover missing files without overwriting edits.
+- Configure request context, request and stream access checks, and item filtering with AstraFlow.Authorization.
+- Cache partitioned responses and invalidate entries with AstraFlow.Caching.
+- Apply deadlines, retries, exception handling and host-owned transaction and idempotency policies with AstraFlow.Resilience.
+- Publish typed messages and test consumers with AstraFlow.Messaging. Connect existing transport endpoints through AstraFlow.Messaging.MassTransit.
+- Persist messages, deduplicate deliveries and relay pending work with AstraFlow.Outbox.EntityFrameworkCore.
+- Assert JSON responses and problem details with AstraFlow.Assertions.Http. Exercise real routing with AstraFlow.Testing.AspNetCore.
+- Verify eventual outcomes, result adapters, notification order, pipeline execution and rollback-only database tests.
+- Map constructors explicitly, convert typed identifiers, apply partial updates, synchronize keyed collections and check mapping and projection coverage.
+- Preview and create a .NET 10 API and tests with `astraflow feature add`. Review request and validator limits separately with `astraflow feature inspect`.
+- Generate request mappings for explicitly supplied optional primary constructor parameters. Compare convention plans with `MappingPlanDiff.Compare`.
+- Exercise real request scopes through `FeatureTestHarness`, compare validation property sets and check stream prefixes with `StartWithAsync`.
+- Run a standalone MassTransit sample in memory or opt into a local RabbitMQ broker.
 - Opt into FluentValidation for mediator streams with `AddAstraFlowStreamValidation()`. Invalid requests fail on the first move before the handler runs.
 - Measure stream duration, item counts and outcomes with `AddAstraFlowStreamTelemetry()`.
 - Test streams with `StreamPipelineTestHarness<TRequest, TResponse>` and inspect declarations with `astraflow inspect streams`.
 - Try a validated, mapped NDJSON order export in the ASP.NET Core sample.
 
-### Breaking Changes
-
-- None.
-
 ### Changed
 
-- None.
+- Explicit object mapping checks rules without allocating a query per item. Array inputs preallocate the destination list, and successful projection lookups avoid temporary match arrays.
+- Generated mappings can preserve nulls when explicit converters handle nested objects and typed IDs. An exact nullable converter still takes precedence.
+- Warn at registration when a built-in cache or idempotency replay can return a response before its authorization gate.
+- Exercise cancellation, redelivery and durable duplicate detection with the RabbitMQ recovery example.
+- Mediator dispatch reuses handler and behavior arrays supplied by dependency injection. Request, stream and notification dispatch avoid redundant copies while keeping registration order.
+- The CLI includes plain-record features in `doctor` and `explain`. Review missing or ambiguous registration candidates alongside request handlers.
+- Generated Minimal API and MVC tests share startup code with the application. Route and service changes now reach the HTTP tests.
+- Mapper generator diagnostics identify converter types that generated code cannot access.
 
 ### Fixed
+
+- Keep ordinary and parameterized projection lookups separate so a missing ordinary projection returns false from `TryGet` instead of throwing an invalid cast.
+- Keep converted constructor values when a writable property has the same name.
+- Reject slice names that would collide with generated C# types before writing files.
+- Preserve a feature factory that the host registered before adding the feature.
+- Discard cache fills cancelled during the storage decision.
+- Reject malformed response bytes in JSON assertions instead of comparing replacement characters.
+- Prevent new outbox arrivals from continually delaying due retries and expired leases.
+- Preserve the retry budget when a transport cancels publication independently of the worker.
+
+### Breaking Changes
 
 - None.
 

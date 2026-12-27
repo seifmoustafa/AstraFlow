@@ -1,5 +1,11 @@
 # Publishing
 
+## Selecting 2.7.0 artifacts
+
+The existing GitHub tag `v2.7.0` identifies the earlier stream build. Preserve its artifacts and signatures. The expanded candidate uses the same NuGet version. After approval and merge, verify that all package IDs are still unpublished at 2.7.0. If any are already present, stop and reconcile the versions before publishing.
+
+Run AstraFlow CI manually on the reviewed main commit with `final_270` enabled to produce separate signed evidence under `v2.7.0-final`. Confirm the tag commit, attestations, SBOM and package hashes against that run. Use only its assets for the NuGet release. Never reuse an earlier local cache or mix the two builds. This dispatch creates GitHub release evidence and requires release authorization. NuGet publication is a separate step.
+
 AstraFlow releases are gated and should be published from GitHub Actions, not from a developer workstation.
 
 ## Release Repository Setup
@@ -141,34 +147,14 @@ Use local packing only to verify artifacts before release:
 .\scripts\pack.ps1
 .\scripts\verify-public-api-baselines.ps1 -Configuration Release
 .\scripts\verify-obsolete-guidance.ps1
-.\scripts\verify-api-compatibility.ps1 -PreviousVersion 2.3.0 -CurrentVersion 2.4.0 -AllowMissingPreviousPackages -AllowMissingPreviousPackages
-.\scripts\verify-upgrade-smoke.ps1 -PreviousVersion 2.3.0 -CurrentVersion 2.4.0 -AllowMissingPreviousPackages -AllowMissingPreviousPackages
+.\scripts\verify-api-compatibility.ps1 -PreviousVersion 2.6.0 -CurrentVersion 2.7.0
+.\scripts\verify-upgrade-smoke.ps1 -PreviousVersion 2.6.0 -CurrentVersion 2.7.0
 .\scripts\verify-sample-builds.ps1 -Configuration Release
 .\scripts\verify-package-reproducibility.ps1 -Configuration Release
 .\scripts\verify-package-sourcelink.ps1 -Configuration Release
 ```
 
-For the first public NuGet publish, previous AstraFlow package versions may not exist on NuGet yet. The `-AllowMissingPreviousPackages` flag makes that explicit: current package install and sample verification still run, while previous-version API and upgrade comparison become warnings until a published baseline exists.
-
-Expected package artifacts:
-
-- `src/AstraFlow.Contracts/bin/Release/AstraFlow.Contracts.2.0.0.nupkg`
-- `src/AstraFlow.Mediator/bin/Release/AstraFlow.Mediator.2.0.0.nupkg`
-- `src/AstraFlow.Mapper/bin/Release/AstraFlow.Mapper.2.0.0.nupkg`
-- `src/AstraFlow.Security/bin/Release/AstraFlow.Security.2.0.0.nupkg`
-- `src/AstraFlow.Mapper.Conventions/bin/Release/AstraFlow.Mapper.Conventions.2.0.0.nupkg`
-- `src/AstraFlow.Mapper.EntityFrameworkCore/bin/Release/AstraFlow.Mapper.EntityFrameworkCore.2.0.0.nupkg`
-- `src/AstraFlow.Diagnostics/bin/Release/AstraFlow.Diagnostics.2.0.0.nupkg`
-- `src/AstraFlow.AspNetCore/bin/Release/AstraFlow.AspNetCore.2.0.0.nupkg`
-- `src/AstraFlow.FluentValidation/bin/Release/AstraFlow.FluentValidation.2.0.0.nupkg`
-- `src/AstraFlow.OpenTelemetry/bin/Release/AstraFlow.OpenTelemetry.2.0.0.nupkg`
-- `src/AstraFlow.Testing/bin/Release/AstraFlow.Testing.2.0.0.nupkg`
-- `src/AstraFlow.Analyzers/bin/Release/AstraFlow.Analyzers.2.0.0.nupkg`
-- `src/AstraFlow.Generators/bin/Release/AstraFlow.Generators.2.0.0.nupkg`
-- `src/AstraFlow.Cli/bin/Release/AstraFlow.Cli.2.0.0.nupkg`
-- `src/AstraFlow/bin/Release/AstraFlow.2.0.0.nupkg`
-
-For the previous `2.0.0` baseline, inspect the packages before publishing. The current version is read from `Directory.Build.props` by release scripts:
+Use the 2.6.0 published baseline. Verify all 26 packages and 25 symbol archives. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
 
 - each package should include `README.md`, `CHANGELOG.md`, `LICENSE`, the package icon, XML docs, DLLs, and `.nuspec`,
 - `AstraFlow.Contracts`, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing` must include `lib/netstandard2.0/`, `lib/net8.0/`, `lib/net9.0/`, and `lib/net10.0/`,

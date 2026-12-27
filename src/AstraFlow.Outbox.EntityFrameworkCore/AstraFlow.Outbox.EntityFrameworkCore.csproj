@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>AstraFlow.Outbox.EntityFrameworkCore</PackageId>
+    <Title>AstraFlow Outbox EntityFrameworkCore</Title>
+    <Description>Transactional inbox and outbox, leased relay and bounded retries for EF Core relational applications.</Description>
+    <PackageTags>astraflow;outbox;inbox;messaging;efcore;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

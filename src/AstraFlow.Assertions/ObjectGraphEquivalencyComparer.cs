@@ -157,7 +157,7 @@ internal sealed class ObjectGraphEquivalencyComparer
             return false;
         }
 
-        if (_options.IsCollectionOrderIgnored)
+        if (_options.IgnoresOrderAt(path))
         {
             return CompareSequencesIgnoringOrder(subjectItems, expectedItems, path, depth, out mismatchPath);
         }

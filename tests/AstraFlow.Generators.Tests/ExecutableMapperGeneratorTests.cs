@@ -187,6 +187,81 @@ public static partial class Maps
     }
 
     [Fact]
+    public void Request_values_override_command_defaults_including_explicit_nulls()
+    {
+        const string source = """
+using AstraFlow.Mapper;
+public sealed record CreateRequest(int? Quantity, string Name, string? Notes);
+public sealed record CreateCommand(string Name, string? Notes = "default", int? Quantity = 5);
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(this CreateRequest request);
+}
+""";
+        var (compilation, result) = Generate(source);
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        var map = assembly.GetType("Maps")!.GetMethod("ToCommand")!;
+        foreach (var (quantity, notes) in new (int?, string?)[] { (null, null), (3, "memo") })
+        {
+            var request = Activator.CreateInstance(assembly.GetType("CreateRequest")!, quantity, "item", notes);
+            var command = map.Invoke(null, [request])!;
+            command.GetType().GetProperty("Name")!.GetValue(command).Should().Be("item");
+            command.GetType().GetProperty("Notes")!.GetValue(command).Should().Be(notes);
+            command.GetType().GetProperty("Quantity")!.GetValue(command).Should().Be(quantity);
+        }
+    }
+
+    [Theory]
+    [InlineData("string? Notes", "string? Other = null")]
+    [InlineData("string? Notes", "string Notes = \"default\"")]
+    [InlineData("string? Notes", "[System.Diagnostics.CodeAnalysis.DisallowNull] string? Notes = \"default\"")]
+    [InlineData("int? Quantity", "int Quantity = 1")]
+    [InlineData("int Quantity", "long Quantity = 1")]
+    [InlineData("string? ApiKey", "string? ApiKey = null")]
+    [InlineData("string? Notes, string? notes", "string? Notes = null")]
+    public void Optional_command_parameters_still_require_unique_safe_request_matches(string input, string output)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public sealed record CreateRequest(string Name, {{input}});
+public sealed record CreateCommand(string Name, {{output}});
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(CreateRequest request);
+}
+""");
+        result.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Optional_command_mapping_rejects_a_competing_overload()
+    {
+        var (_, result) = Generate("""
+using AstraFlow.Mapper;
+public sealed record CreateRequest(string Name, int Quantity);
+public sealed record CreateCommand(string Name, int? Quantity = null)
+{
+    public CreateCommand(string name, int quantity) : this(name, (int?)quantity) { }
+}
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial CreateCommand ToCommand(CreateRequest request);
+}
+""");
+        result.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "AFM001" &&
+            diagnostic.GetMessage().Contains("competing overloads"));
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
     public void Generated_method_maps_parameterless_init_only_record_properties()
     {
         var source = """
@@ -985,6 +1060,279 @@ public static partial class Maps { [AstraGenerateMapping] public static partial 
         after.SourceText.ToString().Should().Be(before.SourceText.ToString());
         var trackedOutputs = result.Results.Single().TrackedOutputSteps.Values.SelectMany(steps => steps).SelectMany(step => step.Outputs).ToArray();
         trackedOutputs.Should().ContainSingle(output => output.Reason == IncrementalStepRunReason.Modified);
+    }
+
+    [Fact]
+    public void ConstructorConverter_PreservesConvertedValueOnMutableProperty()
+    {
+        var (compilation, result) = Generate("""
+using AstraFlow.Mapper;
+public record Input(string Name, int Count);
+public class Output([AstraValueConverter(typeof(Maps), nameof(Maps.Normalize))] string name)
+{
+    public string Name { get; set; } = name;
+    public int Count { get; set; }
+}
+public static partial class Maps
+{
+    public static string Normalize(string value) => value.Trim();
+    [AstraGenerateMapping]
+    public static partial Output Convert(Input input);
+    public static string Test()
+    {
+        var output = Convert(new Input(" blue ", 42));
+        return output.Name + "/" + output.Count;
+    }
+}
+""");
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        assembly.GetType("Maps")!.GetMethod("Test")!.Invoke(null, null)!.ToString().Should().Be("blue/42");
+    }
+
+    [Theory]
+    [InlineData("file static class Hidden { public static int Convert(int value) => value; } public record Output([AstraValueConverter(typeof(Hidden), nameof(Hidden.Convert))] int Id);")]
+    [InlineData("public class Output { private static class Hidden { public static int Convert(int value) => value; } public Output([AstraValueConverter(typeof(Hidden), nameof(Hidden.Convert))] int id) => Id = id; public int Id { get; } }")]
+    [InlineData("public class Output { private static class Hidden { public static class Inner { public static int Convert(int value) => value; } } [AstraValueConverter(typeof(Hidden.Inner), nameof(Hidden.Inner.Convert))] public int Id { get; set; } }")]
+    public void InaccessibleConverterType_ReportsUnsupportedMapping(string output)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public record Input(int Id);
+{{output}}
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial Output Convert(Input request);
+}
+""");
+        result.Diagnostics.Single().Id.Should().Be("AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void MakingConverterFileLocal_InvalidatesPreviouslyGeneratedMapping()
+    {
+        const string source = """
+using AstraFlow.Mapper;
+internal static class Converter { public static int Convert(int value) => value; }
+public record Input(int Id);
+public record Output([AstraValueConverter(typeof(Converter), nameof(Converter.Convert))] int Id);
+public static partial class Maps
+{
+    [AstraGenerateMapping]
+    public static partial Output Convert(Input request);
+}
+""";
+        var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+        var tree = CSharpSyntaxTree.ParseText(source, options);
+        var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator)
+            .Select(path => MetadataReference.CreateFromFile(path)).ToList();
+        references.Add(MetadataReference.CreateFromFile(typeof(AstraGenerateMappingAttribute).Assembly.Location));
+        var compilation = CSharpCompilation.Create("ConverterEdit", [tree], references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new AstraFlowExecutableMapperGenerator().AsSourceGenerator()], parseOptions: options);
+        driver = driver.RunGenerators(compilation);
+        driver.GetRunResult().Results.Single().GeneratedSources.Should().ContainSingle();
+        var changed = CSharpSyntaxTree.ParseText(source.Replace("internal static", "file static"), options);
+        driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(tree, changed));
+        driver.GetRunResult().Diagnostics.Single().Id.Should().Be("AFM001");
+        driver.GetRunResult().Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void OptionalNestedMapping_ComposesGeneratedChildAndTypedIdsWithSingleReads()
+    {
+        const string source = """
+#nullable enable
+using AstraFlow.Mapper;
+public sealed record AddressInput(string City, int? ZoneId);
+public sealed record Address(string City,
+    [AstraValueConverter(typeof(Maps), nameof(Maps.Id))] ZoneId? ZoneId);
+public readonly record struct ZoneId(int Value);
+public sealed class OrderInput(AddressInput? address)
+{
+    public int Reads { get; private set; }
+    public AddressInput? Delivery { get { Reads++; return address; } }
+    public AddressInput? Billing => null;
+}
+public sealed class Order
+{
+    [AstraValueConverter(typeof(Maps), nameof(Maps.MapAddress))]
+    public Address? Delivery { get; init; }
+    [AstraValueConverter(typeof(Maps), nameof(Maps.MapAddress))]
+    public Address? Billing { get; init; }
+}
+public static partial class Maps
+{
+    private static int calls;
+    public static ZoneId Id(int value) { calls++; return new(value); }
+    [AstraGenerateMapping] public static partial Address MapAddress(AddressInput source);
+    [AstraGenerateMapping] public static partial Order MapOrder(OrderInput __astraValue);
+    public static string Test()
+    {
+        var input = new OrderInput(new AddressInput("Cairo", 42));
+        var order = MapOrder(input);
+        var other = MapOrder(new OrderInput(new AddressInput("Oslo", null)));
+        return $"{order.Delivery!.City}/{order.Delivery.ZoneId!.Value.Value}/{input.Reads}/{calls}/{order.Billing is null}/{other.Delivery!.ZoneId is null}";
+    }
+}
+""";
+        var (compilation, result) = Generate(source);
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        Assert.DoesNotContain(compilation.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Warning);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        Assert.Equal("Cairo/42/1/1/True/True", assembly.GetType("Maps")!.GetMethod("Test")!.Invoke(null, null));
+    }
+
+    [Fact]
+    public void OptionalNestedMapping_RefreshesOnConverterSignatureEdit()
+    {
+        const string source = """
+using AstraFlow.Mapper;
+public sealed record ChildInput(int Id);
+public sealed record Child(int Id);
+public sealed record Input(ChildInput? Delivery);
+public sealed record Output([AstraValueConverter(typeof(Maps), nameof(Maps.Convert))] Child? Delivery);
+public static partial class Maps
+{
+    public static Child Convert(ChildInput value) => new(value.Id);
+    [AstraGenerateMapping] public static partial Output Map(Input source);
+}
+""";
+        var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);
+        var tree = CSharpSyntaxTree.ParseText(source, options);
+        var compilation = Generate(source).Compilation.RemoveAllSyntaxTrees().AddSyntaxTrees(tree);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create([new AstraFlowExecutableMapperGenerator().AsSourceGenerator()], parseOptions: options);
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out _);
+        AssertNoCompilationErrors(output);
+        var result = driver.GetRunResult();
+        AssertNoGeneratorDiagnostics(result);
+        var generated = result.Results.Single().GeneratedSources.Single().SourceText.ToString();
+        Assert.Contains("switch", generated);
+        var changed = CSharpSyntaxTree.ParseText(source.Replace("ChildInput value", "object value")
+            .Replace("new(value.Id)", "new(0)"), options);
+        driver = driver.RunGenerators(compilation.ReplaceSyntaxTree(tree, changed));
+        driver.GetRunResult().Diagnostics.Single().Id.Should().Be("AFM001");
+        driver.GetRunResult().Results.Single().GeneratedSources.Should().BeEmpty();
+        driver = driver.RunGenerators(compilation);
+        Assert.Equal(generated, driver.GetRunResult().Results.Single().GeneratedSources.Single().SourceText.ToString());
+    }
+
+    [Fact]
+    public void ExactNullableConverterRetainsItsOwnNullHandling()
+    {
+        var (compilation, result) = Generate("""
+using AstraFlow.Mapper;
+public readonly record struct ZoneId(int Value);
+public sealed record Input(int? ZoneId);
+public sealed record Output([AstraValueConverter(typeof(Maps), nameof(Maps.Id))] ZoneId? ZoneId);
+public static partial class Maps
+{
+    public static ZoneId Id(int value) => new(value);
+    public static ZoneId? Id(int? value) => new ZoneId(value ?? -1);
+    [AstraGenerateMapping] public static partial Output Map(Input source);
+    public static int Test() => Map(new Input(null)).ZoneId!.Value.Value;
+}
+""");
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        Assert.Equal(-1, Assembly.Load(stream.ToArray()).GetType("Maps")!.GetMethod("Test")!.Invoke(null, null));
+    }
+
+    [Theory]
+    [InlineData("public Child Delivery { get; init; } = null!;")]
+    [InlineData("[System.Diagnostics.CodeAnalysis.DisallowNull] public Child? Delivery { get; init; }")]
+    [InlineData("public Child? Password { get; init; }")]
+    public void OptionalNestedMapping_RejectsSensitiveAndNonNullableDestinations(string member)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public sealed record ChildInput(string City);
+public sealed record Child(string City);
+public sealed record Input(ChildInput? Delivery, ChildInput? Password);
+public sealed class Output
+{
+    [AstraValueConverter(typeof(Maps), nameof(Maps.MapChild))]
+    {{member}}
+}
+public static partial class Maps
+{
+    public static Child MapChild(ChildInput source) => new(source.City);
+    [AstraGenerateMapping] public static partial Output Map(Input source);
+}
+""");
+        result.Diagnostics.Single().Id.Should().Be("AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ConstructorOnly_PreservesHostValuesAndConvertsTypedId()
+    {
+        const string source = """
+#nullable enable
+using AstraFlow.Mapper;
+public sealed record Input(int ProductId, string Name, string Role);
+public readonly record struct ProductId(int Value);
+public sealed record Command(
+    [AstraValueConverter(typeof(Maps), nameof(Maps.ToId))] ProductId ProductId,
+    string Name)
+{
+    public string Role { get; init; } = "host";
+    public bool Enabled => true;
+}
+public static partial class Maps
+{
+    public static ProductId ToId(int value) => new(value);
+    [AstraGenerateMapping(ConstructorOnly = true)]
+    public static partial Command Convert(Input request);
+    public static string Test() {
+        var output = Convert(new Input(42, "blue", "admin"));
+        return output.ProductId.Value + "/" + output.Name + "/" + output.Role;
+    }
+}
+""";
+        var (compilation, result) = Generate(source);
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        var output = assembly.GetType("Maps")!.GetMethod("Test")!.Invoke(null, null);
+        output!.ToString().Should().Be("42/blue/host");
+
+        Generate(source.Replace("(ConstructorOnly = true)", "")).Result.Diagnostics
+            .Single().Id.Should().Be("AFM001");
+    }
+
+    [Theory]
+    [InlineData("public record Output(int Password);")]
+    [InlineData("public record Output(int Id) { public required string Extra { get; init; } }")]
+    [InlineData("public record Output(int Id) { public Output() : this(1) {} }")]
+    [InlineData("public record Output([AstraValueConverter(typeof(Maps), \"Missing\")] int Id);")]
+    [InlineData("public record Output { public int Id { get; init; } }")]
+    public void ConstructorOnly_RejectsUnsupportedOrSensitiveInputs(string output)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public record Input(int Id, int Password);
+{{output}}
+public static partial class Maps
+{
+    [AstraGenerateMapping(ConstructorOnly = true)]
+    public static partial Output Convert(Input request);
+}
+""");
+        result.Diagnostics.Single().Id.Should().Be("AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
     }
 
     private static (Compilation Compilation, GeneratorDriverRunResult Result) Generate(string source)

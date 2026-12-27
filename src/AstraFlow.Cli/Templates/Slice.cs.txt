@@ -1,0 +1,19 @@
+using System.Threading;
+using System.Threading.Tasks;
+using AstraFlow.Features;
+
+namespace Features.__Feature__;
+
+// Register with services.AddAstraFlowFeature<__Feature__, Input, Output>() after AddAstraFlowMediator().
+public sealed record Input(string Name);
+public sealed record Output(bool Accepted, string Name);
+
+public sealed class __Feature__ : IFeature<Input, Output>
+{
+    public Task<Output> ExecuteAsync(Input input, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var name = input.Name?.Trim() ?? string.Empty;
+        return Task.FromResult(new Output(name.Length is > 0 and <= 80, name));
+    }
+}

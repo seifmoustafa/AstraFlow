@@ -10,6 +10,17 @@ await pipeline.Execute(query, cancellationToken).Should().EqualAsync(expectedRow
 
 Each assertion enumerates the stream. Use a fresh execution when testing a single-use producer. For early exit, dispose the enumerator with `await using`.
 
+To test your registered request pipeline in 2.7.0, pass the application's root service provider to `FeatureTestHarness`. Each send resolves `ISender` in a fresh scope and awaits disposal even when validation rejects the command. The caller owns the root provider. Singleton services and external data remain shared, so isolate those separately.
+
+```csharp
+using AstraFlow.Testing;
+
+var feature = new FeatureTestHarness(provider);
+var id = await feature.SendAsync(new CreateOrder("Notebook"), cancellationToken);
+```
+
+For a negative case, capture the validation exception with your test runner. With the optional AstraFlow.FluentValidation integration, use `exception.ToProblemDetailsErrors().ShouldContainOnlyValidationErrorsFor("Name")`. This compares the exact set of properties with nonempty message arrays using ordinal names. Pass no names to require zero errors. Failure messages include counts only. Test HTTP binding and request validation separately.
+
 ## General-purpose assertions
 
 See the [AstraFlow Assertions guide](assertions.md) for the current method list, semantics, and package boundary.

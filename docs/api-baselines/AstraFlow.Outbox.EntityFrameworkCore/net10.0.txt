@@ -1,0 +1,26 @@
+# Public XML documentation member IDs for AstraFlow.Outbox.EntityFrameworkCore (net10.0).
+F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Deferred
+F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Idle
+F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.LeaseLost
+F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Published
+F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Quarantined
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel.AddAstraFlowOutbox(Microsoft.EntityFrameworkCore.ModelBuilder)
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel.EnqueueMessage(Microsoft.EntityFrameworkCore.DbContext,System.Guid,System.String,System.Byte[])
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1.#ctor(Microsoft.EntityFrameworkCore.IDbContextFactory{`0},AstraFlow.Messaging.IMessagePublisher{AstraFlow.Outbox.EntityFrameworkCore.StoredMessage},AstraFlow.Outbox.EntityFrameworkCore.RelayOptions,System.TimeProvider)
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1.DispatchAsync(System.Threading.CancellationToken)
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1.RequeueAsync(System.Guid,System.Threading.CancellationToken)
+M:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1.RunAsync(System.TimeSpan,System.Action{AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome},System.Threading.CancellationToken)
+M:AstraFlow.Outbox.EntityFrameworkCore.TransactionalInbox`1.#ctor(Microsoft.EntityFrameworkCore.IDbContextFactory{`0})
+M:AstraFlow.Outbox.EntityFrameworkCore.TransactionalInbox`1.ExecuteAsync(System.String,System.Guid,System.String,System.Func{`0,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)
+P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.IsTransient
+P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.LeaseDuration
+P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.MaxFailures
+P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.RetryDelay
+P:AstraFlow.Outbox.EntityFrameworkCore.StoredMessage.Kind
+P:AstraFlow.Outbox.EntityFrameworkCore.StoredMessage.Payload
+T:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel
+T:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1
+T:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions
+T:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome
+T:AstraFlow.Outbox.EntityFrameworkCore.StoredMessage
+T:AstraFlow.Outbox.EntityFrameworkCore.TransactionalInbox`1
