@@ -12,5 +12,7 @@
     <ProjectReference Include="..\..\src\AstraFlow\AstraFlow.csproj" />
     <ProjectReference Include="..\..\src\AstraFlow.AspNetCore\AstraFlow.AspNetCore.csproj" />
     <ProjectReference Include="..\..\src\AstraFlow.Diagnostics\AstraFlow.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\AstraFlow.FluentValidation\AstraFlow.FluentValidation.csproj" />
+    <ProjectReference Include="..\..\src\AstraFlow.OpenTelemetry\AstraFlow.OpenTelemetry.csproj" />
   </ItemGroup>
 </Project>

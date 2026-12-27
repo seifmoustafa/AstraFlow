@@ -4,6 +4,8 @@ In 2.6.0, select a restored single-target `.csproj` to resolve assertion receive
 
 `AstraFlow.Cli` is the command-line package for inspection, reporting, migration assistance, diagnostics diffing, and graph output.
 
+**Upcoming in 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
+
 ## Install
 
 During local development, run the CLI from source:
@@ -15,7 +17,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.6.0
+dotnet tool install --global AstraFlow.Cli --version 2.7.0
 ```
 
 ## Commands

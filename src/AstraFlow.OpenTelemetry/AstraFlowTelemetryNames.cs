@@ -14,6 +14,15 @@ public static class AstraFlowTelemetryNames
     /// <summary>Request activity name.</summary>
     public const string RequestActivity = "astraflow.request";
 
+    /// <summary>One activity per started stream enumeration.</summary>
+    public const string StreamActivity = "astraflow.stream";
+
+    /// <summary>Stream enumeration duration in milliseconds.</summary>
+    public const string StreamDurationMetric = "astraflow.stream.duration";
+
+    /// <summary>Items yielded per stream enumeration.</summary>
+    public const string StreamItemsMetric = "astraflow.stream.items";
+
     /// <summary>Void request activity name.</summary>
     public const string VoidRequestActivity = "astraflow.request.void";
 

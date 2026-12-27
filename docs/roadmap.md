@@ -14,7 +14,7 @@ Plan each minor release around a task that crosses package boundaries. For each 
 | Later · Commit a protected write | Handle authorization, transaction boundaries and retries safely | Evaluate optional authorization and EF transaction adapters, then idempotency and tenant-aware caching. Include rollback tests and redacted diagnostics. | Denied calls never write. Concurrent retries and nested transactions have documented outcomes across supported providers. |
 | Later · Deliver work after commit | Recover from failures across process boundaries | Domain events, outbox, resilience, background jobs, webhooks and broker adapters. Compare a Kit preset only after modules stabilize. | Crash recovery, duplicate handling and replay tests pass. Each adapter remains removable. |
 
-The first 2.7 change adds [opt-in stream validation](fluentvalidation.md#stream-requests-upcoming-in-270). The remaining work in that row is proposed. Next, verify telemetry on completion, cancellation, faults and early disposal using the same stream scenarios.
+The 2.7 branch combines [stream validation](fluentvalidation.md#stream-requests-upcoming-in-270), [telemetry](observability.md), [pipeline tests](testing.md) and [CLI inspection](cli.md) in a [mapped order export](../samples/AspNetCoreSample/OrderExport.cs). The next decision is whether a second consumer needs additional async assertion APIs.
 
 Keep generated mediator dispatch, AOT and performance work subject to [measured evidence](strategy/evidence-and-gates.md). Track other proposals in the [ideas bank](future-ideas.md). Reorder the proposed releases when a compatibility regression or measured consumer problem warrants it.
 

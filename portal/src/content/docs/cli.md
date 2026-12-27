@@ -6,6 +6,8 @@ The 2.4.0 release adds read-only assertion migration review through `astraflow a
 
 **New in 2.5.0** Compare two saved Diagnostics flow manifests to see which registrations, relationships and mappings changed.
 
+**Upcoming in 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
+
 ## Installation
 
 Install `AstraFlow.Cli` locally in your repository tool manifest or globally:
@@ -29,7 +31,7 @@ astraflow inspect ./src
 
 | Command | Usage | Purpose |
 | --- | --- | --- |
-| `inspect` | `astraflow inspect [handlers\|notifications\|mappings\|projections] [path] [--detail] [-o json\|markdown\|sarif\|text]` | Lists discovered AstraFlow registrations and candidates across modules |
+| `inspect` | `astraflow inspect [handlers\|streams\|notifications\|mappings\|projections] [path] [--detail] [-o json\|markdown\|sarif\|text]` | Lists discovered AstraFlow registrations and candidates across modules |
 | `validate` | `astraflow validate [path] [-o json\|markdown\|sarif\|text]` | Audits wiring and emits structured validation findings for CI gates |
 | `report` | `astraflow report [path] [-o json\|markdown\|sarif\|text]` | Generates a full architectural inspection report |
 | `diff` | `astraflow diff <before.json> <after.json> [-o json\|markdown\|text]` | Compares saved CLI reports or Diagnostics flow manifests to surface added, removed, and changed records |

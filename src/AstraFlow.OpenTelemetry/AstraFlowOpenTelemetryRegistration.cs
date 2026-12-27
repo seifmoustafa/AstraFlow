@@ -1,5 +1,6 @@
 using AstraFlow.Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AstraFlow.OpenTelemetry;
 
@@ -8,6 +9,21 @@ namespace AstraFlow.OpenTelemetry;
 /// </summary>
 public static class AstraFlowOpenTelemetryRegistration
 {
+    /// <summary>
+    /// Observes each enumeration of a mediator stream. Register before stream validation
+    /// to include validation failures in the observed lifetime.
+    /// </summary>
+    public static IServiceCollection AddAstraFlowStreamTelemetry(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        services.AddOptions<AstraFlowTelemetryOptions>();
+        services.TryAddSingleton<IAstraFlowTelemetryRedactor, AstraFlowDefaultTelemetryRedactor>();
+        services.TryAddSingleton<AstraFlowTelemetry>();
+        services.TryAddEnumerable(ServiceDescriptor.Scoped(
+            typeof(IStreamPipelineBehavior<,>), typeof(AstraFlowStreamTelemetryBehavior<,>)));
+        return services;
+    }
+
     /// <summary>
     /// Adds ActivitySource and Meter instrumentation for AstraFlow.
     /// Call this after <c>AddAstraFlowMediator</c> when notification publish tracing should replace the default IPublisher service.

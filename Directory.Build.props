@@ -5,10 +5,10 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <Version>2.6.0</Version>
+    <Version>2.7.0</Version>
     <AstraFlowDependencyInjectionVersion>10.0.2</AstraFlowDependencyInjectionVersion>
-    <AssemblyVersion>2.6.0.0</AssemblyVersion>
-    <FileVersion>2.6.0.0</FileVersion>
+    <AssemblyVersion>2.7.0.0</AssemblyVersion>
+    <FileVersion>2.7.0.0</FileVersion>
     <IsPackable>true</IsPackable>
     <Authors>AstraFlow Contributors</Authors>
     <Company>AstraFlow Contributors</Company>
@@ -19,9 +19,8 @@
     <RepositoryUrl>https://github.com/seifmoustafa/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageReleaseNotes>AstraFlow 2.6.0:
-      - Add nullable BeOneOf and NotBeOneOf failure context and distinguish enum values in assertion failures.
-      - Acknowledge unused source properties, diagnose ambiguous mappings and resolve built project references during assertion analysis.
+    <PackageReleaseNotes>AstraFlow 2.7.0:
+      - Validate, observe, test and inspect mediator streams with optional integrations.
       - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
       - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

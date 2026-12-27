@@ -5,7 +5,7 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.FluentValidation --version 2.6.0
+dotnet add package AstraFlow.FluentValidation --version 2.7.0
 ```
 
 Register AstraFlow and the validation behaviors:

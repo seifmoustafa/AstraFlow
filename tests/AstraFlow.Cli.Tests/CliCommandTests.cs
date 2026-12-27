@@ -27,6 +27,74 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public void InspectStreams_ReportsOnlyDeclarationsAndOptInCallsWithoutValues()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Export.cs"), """
+            services.AddAstraFlowStreamValidation().AddAstraFlowStreamTelemetry(); // secret
+            var message = "IStreamRequestHandler<Secret, string> AddAstraFlowStreamValidation()";
+            // class Fake : IStreamRequest<Secret> { }
+            record Export(string Token = "secret") : IStreamRequest<Row>;
+            class ExportHandler : Base,
+                global::AstraFlow.Mediator.IStreamRequestHandler<
+                    Export, /* secret */ Row> { }
+            class Trace<T, TRow> : IStreamPipelineBehavior<T, TRow> where T : IStreamRequest<TRow> { }
+            class Legacy : MediatR.IStreamRequest<Row> { }
+            class Wrong : IStreamRequestHandler<Row> { }
+            """);
+
+        var output = Run("inspect", "streams", temp.Path, "--detail", "-o", "json");
+        using var document = JsonDocument.Parse(output);
+        var section = Assert.Single(document.RootElement.GetProperty("sections").EnumerateArray());
+        Assert.Equal("streams", section.GetProperty("name").GetString());
+        var items = section.GetProperty("items").EnumerateArray().ToArray();
+        Assert.Equal(5, items.Length);
+        var details = items.ToDictionary(item => item.GetProperty("type").GetString()!, item => item.GetProperty("detail").GetString());
+        Assert.Equal("Export : IStreamRequest<Row>", details["stream-request"]);
+        Assert.Equal("ExportHandler : IStreamRequestHandler<Export, Row>", details["stream-handler"]);
+        Assert.Equal("Trace : IStreamPipelineBehavior<T, TRow>", details["stream-behavior"]);
+        Assert.Equal("AddAstraFlowStreamTelemetry", details["stream-telemetry"]);
+        Assert.Equal("AddAstraFlowStreamValidation", details["stream-validation"]);
+        Assert.DoesNotContain("secret", output, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void InspectStreams_KeepsDistinctFilesAndDetectsChangedContractsInReportDiff()
+    {
+        using var temp = new TempDirectory();
+        var first = Path.Combine(Directory.CreateDirectory(Path.Combine(temp.Path, "A")).FullName, "Query.cs");
+        var second = Path.Combine(Directory.CreateDirectory(Path.Combine(temp.Path, "B")).FullName, "Query.cs");
+        File.WriteAllText(first, "record Query : IStreamRequest<Row>;");
+        File.Copy(first, second);
+        var before = Run("inspect", "streams", temp.Path);
+        Assert.Equal(before, Run("inspect", "streams", temp.Path));
+        using var document = JsonDocument.Parse(before);
+        var items = document.RootElement.GetProperty("sections")[0].GetProperty("items");
+        Assert.Equal(2, items.GetArrayLength());
+        Assert.All(items.EnumerateArray(), item => Assert.Equal(JsonValueKind.Null, item.GetProperty("detail").ValueKind));
+        Assert.NotEqual(items[0].GetProperty("id").GetString(), items[1].GetProperty("id").GetString());
+
+        File.WriteAllText(first, "record Query : IStreamRequest<Other>;");
+        var beforePath = Path.Combine(temp.Path, "before.json");
+        var afterPath = Path.Combine(temp.Path, "after.json");
+        File.WriteAllText(beforePath, before);
+        File.WriteAllText(afterPath, Run("inspect", "streams", temp.Path));
+        using var diff = JsonDocument.Parse(Run("diff", beforePath, afterPath));
+        Assert.Equal("changed", diff.RootElement.GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public void InspectStreams_EmptyForOrdinaryHandlersAndNonCode()
+    {
+        using var temp = new TempDirectory();
+        var file = Path.Combine(temp.Path, "Query.cs");
+        File.WriteAllText(file, "class Handler : IRequestHandler<Query, Row> { } // IStreamRequest<Row>");
+        using var result = JsonDocument.Parse(Run("inspect", "streams", file));
+        Assert.Equal("empty", result.RootElement.GetProperty("status").GetString());
+        Assert.Contains("streams", Run("inspect", "--help"));
+    }
+
+    [Fact]
     public void InspectHandlers_ReturnsHandlerSection()
     {
         var output = Run("inspect", "handlers", FindRepoDirectory("src"), "--detail");
