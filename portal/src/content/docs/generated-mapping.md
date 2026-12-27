@@ -8,8 +8,8 @@ Add `AstraFlow.Generators` alongside `AstraFlow.Mapper`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="AstraFlow.Mapper" Version="2.5.0" />
-  <PackageReference Include="AstraFlow.Generators" Version="2.5.0" PrivateAssets="all" />
+  <PackageReference Include="AstraFlow.Mapper" Version="2.6.0" />
+  <PackageReference Include="AstraFlow.Generators" Version="2.6.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

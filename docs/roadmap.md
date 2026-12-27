@@ -2,13 +2,13 @@
 
 ## Release priorities
 
-**2.6.0 is the candidate.** [2.5.0](https://www.nuget.org/packages/AstraFlow/2.5.0) remains the published baseline. This section supersedes older planning snapshots below. The [development kit review](plans/development-kit.md) maps the proposal to existing capabilities, gaps and acceptance tests.
+**[2.6.0](https://www.nuget.org/packages/AstraFlow/2.6.0) is the published baseline.** This section supersedes older planning snapshots below. The [development kit review](plans/development-kit.md) maps the proposal to existing capabilities, gaps and acceptance tests.
 
 Plan each minor release around a task that crosses package boundaries. For each candidate, review dispatch and streams, mapping and projections, assertions and testing, diagnostics and tooling, integrations, and the [optional package portfolio](strategy/ecosystem-portfolio.md). Choose changes that work together in one runnable consumer. Keep unrelated fixes independently shippable. A new package needs a named owner, a second consumer, a removal path and a demonstrated advantage over a sample.
 
 | Release direction | Developer outcome | Work that belongs together | Evidence to promote |
 | --- | --- | --- | --- |
-| 2.6.0 · Candidate | Upgrade a running app and explain failures | Convention maps and nested collisions, nullable and enum assertions, CLI project metadata, analyzer and generator compatibility, Mediator dependency cleanup, portal security | [Consumer results](plans/v2.6-preview.md#candidate-validation), compiler matrix and green PR checks |
+| 2.6.0 · Published | Upgrade a running app and explain failures | Convention maps and nested collisions, nullable and enum assertions, CLI project metadata, analyzer and generator compatibility, Mediator dependency cleanup, portal security | [Consumer results](plans/v2.6-preview.md#candidate-validation), compiler matrix and green PR checks |
 | 2.7 · Proposed | Deliver a validated stream and trace its lifetime | Mediator stream pipeline, FluentValidation, OpenTelemetry, Testing harness, async assertions, CLI flow inspection and a mapped streaming endpoint | Invalid requests never reach handlers. Early exit, cancellation and faults close telemetry exactly once. Existing request and notification behavior stays stable. |
 | 2.8 · Proposed | Build and review one API feature from scratch | Compare an optional AstraFlow.Templates starter with the existing API sample. Include generated DTO mapping, EF projection checks, CLI manifest diffs, handler tests and assertion migration. Trial request context across API and worker. | Two teams measure first working test and review time. Verify tenant isolation, deterministic diffs and uninstallability. Keep context host-owned until an adapter earns its place. |
 | Later · Commit a protected write | Handle authorization, transaction boundaries and retries safely | Evaluate optional authorization and EF transaction adapters, then idempotency and tenant-aware caching. Include rollback tests and redacted diagnostics. | Denied calls never write. Concurrent retries and nested transactions have documented outcomes across supported providers. |
@@ -60,7 +60,7 @@ Keep generated mediator dispatch, AOT and performance work subject to [measured 
 | General-purpose assertion package and enterprise mapping | v2.4.0 | Merged; 2.4.7 was the final patch in that line. See the [v2.4 release plan](plans/v2.4-release.md) and [merged PR #107](https://github.com/seifmoustafa/AstraFlow/pull/107). | Runner-independent assertion package, verified generator support for inherited/nullable/record shapes, clean consumers, migration limits, and release evidence |
 | Assertions capability expansion | v2.5.0 | Selected for bounded development on 2026-11-16; timed async-enumerable completion/failure assertions are published in 2.5.0. | See [v2.5 Assertions plan](plans/v2.5-assertions.md) |
 | Explainable flow manifest | v2.5.0 | Selected as a separate development track on 2026-11-16; partial runtime manifest and saved-file CLI diff are published in 2.5.0. | See [v2.5 Flow Intelligence plan](plans/v2.5-flow-intelligence.md) |
-| Application upgrades | v2.6.0 candidate | [Candidate scope](plans/v2.6-preview.md) includes mapping, assertions, compiler tools, CLI and DI compatibility. | Consumer and compiler checks plus release review |
+| Application upgrades | v2.6.0 | [Release scope](plans/v2.6-preview.md) includes mapping, assertions, compiler tools, CLI and DI compatibility. | Consumer and compiler checks plus release review |
 | Reliability and independent adoption | v2.6+ | Research | Consumer pilots, measured saved time, compatibility and regression improvements |
 | Optional ecosystem | v3+ | Candidate per independent package | Specific demand, no dependency leakage, owner and security review |
 | Visual products | v4+ | Research | Validated manifest usefulness and actual adopter request |
@@ -2221,7 +2221,7 @@ Status: Candidate validation in progress. Independent adoption remains research.
 
 **Promotion gate:** documented adopter evidence and explicit maintainer-approved release scope. [Research ledger](strategy/research-ledger.md).
 
-**2.6.0 candidate.** [#103](https://github.com/seifmoustafa/AstraFlow/issues/103) requests mapping-scoped, plan-visible acknowledgements for intentionally omitted source members; acknowledgements appear in plan findings only. [#104](https://github.com/seifmoustafa/AstraFlow/issues/104) requests a formatted-reason overload for nullable `BeOneOf`. Both remain outside 2.5.0. See the [preview plan and pilot criteria](plans/v2.6-preview.md).
+**Shipped in 2.6.0.** [#103](https://github.com/seifmoustafa/AstraFlow/issues/103) requests mapping-scoped, plan-visible acknowledgements for intentionally omitted source members; acknowledgements appear in plan findings only. [#104](https://github.com/seifmoustafa/AstraFlow/issues/104) requests a formatted-reason overload for nullable `BeOneOf`. Both shipped in 2.6.0. See the [preview plan and pilot criteria](plans/v2.6-preview.md).
 
 ## v3 Ecosystem Packages
 

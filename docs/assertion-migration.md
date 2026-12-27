@@ -1,6 +1,6 @@
 # Migrating from AwesomeAssertions
 
-For the 2.6.0 candidate, a nullable value can use `status.Should().BeOneOf(new[] { 200, 201 }, "step {0}", 3)`. Keep existing variadic calls unchanged. Use `status.Should().NotBeOneOf(new[] { 400, 500 }, "step {0}", 3)` for exclusion. A null value passes exclusion. The string, object and non-nullable GUID membership APIs are unchanged. Verify overload binding before migrating, especially when extra strings could be interpreted as expected values.
+In 2.6.0, a nullable value can use `status.Should().BeOneOf(new[] { 200, 201 }, "step {0}", 3)`. Keep existing variadic calls unchanged. Use `status.Should().NotBeOneOf(new[] { 400, 500 }, "step {0}", 3)` for exclusion. A null value passes exclusion. The string, object and non-nullable GUID membership APIs are unchanged. Verify overload binding before migrating, especially when extra strings could be interpreted as expected values.
 
 `AstraFlow.Assertions` is not a drop-in replacement for every AwesomeAssertions API. Use the patterns below for common migration calls covered by the AstraFlow 2.4.2 through 2.4.6 compatibility patches. The examples are compile-tested in `AwesomeAssertionsMigrationCompatibilityTests`.
 
