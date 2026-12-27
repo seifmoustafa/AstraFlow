@@ -1,7 +1,10 @@
 using AstraFlow;
 using AstraFlow.AspNetCore;
 using AstraFlow.Diagnostics;
+using AstraFlow.FluentValidation;
 using AstraFlow.Mediator;
+using AstraFlow.OpenTelemetry;
+using FluentValidation;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +13,9 @@ builder.Services.AddAstraFlow(
     assemblyMarkerTypes: typeof(Program));
 builder.Services.AddAstraFlowDiagnostics(options => options.AssemblyMarkerTypes.Add(typeof(Program)));
 builder.Services.AddAstraFlowAspNetCore();
+builder.Services.AddAstraFlowStreamTelemetry();
+builder.Services.AddAstraFlowStreamValidation();
+builder.Services.AddScoped<IValidator<ExportOrders>, ExportOrdersValidator>();
 
 var app = builder.Build();
 
@@ -18,6 +24,10 @@ app.MapPost("/orders", async (CreateOrderRequest request, ISender sender) =>
     var response = await sender.Send(new CreateOrderCommand(request.Number));
     return Results.Created($"/orders/{response.Id:N}", response);
 });
+
+app.MapGet("/orders/export", OrderExport.WriteAsync)
+    .Produces(StatusCodes.Status200OK, contentType: "application/x-ndjson")
+    .ProducesValidationProblem();
 
 app.MapAstraFlowDiagnostics();
 app.MapAstraFlowHealthSummary();

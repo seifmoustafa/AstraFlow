@@ -1,5 +1,6 @@
 # Public XML documentation member IDs for AstraFlow.FluentValidation (net8.0).
 M:AstraFlow.FluentValidation.AstraFlowFluentValidationRegistration.AddAstraFlowFluentValidation(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{AstraFlow.FluentValidation.AstraFlowValidationOptions})
+M:AstraFlow.FluentValidation.AstraFlowFluentValidationRegistration.AddAstraFlowStreamValidation(Microsoft.Extensions.DependencyInjection.IServiceCollection)
 M:AstraFlow.FluentValidation.AstraFlowValidationBehavior`2.#ctor(System.Collections.Generic.IEnumerable{FluentValidation.IValidator{`0}},Microsoft.Extensions.Options.IOptions{AstraFlow.FluentValidation.AstraFlowValidationOptions})
 M:AstraFlow.FluentValidation.AstraFlowValidationBehavior`2.Handle(`0,AstraFlow.Mediator.RequestHandlerDelegate{`1},System.Threading.CancellationToken)
 M:AstraFlow.FluentValidation.AstraFlowValidationDiagnostics.CreateReport(System.Collections.Generic.IEnumerable{AstraFlow.FluentValidation.AstraFlowValidationError})

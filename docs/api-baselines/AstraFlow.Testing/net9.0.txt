@@ -61,6 +61,8 @@ M:AstraFlow.Testing.ProjectionPlanAssertions.ShouldHaveSensitiveProjectionParame
 M:AstraFlow.Testing.RecordedNotification.#ctor(AstraFlow.Mediator.INotification,System.Type,System.Threading.CancellationToken)
 M:AstraFlow.Testing.RecordedRequest.#ctor(System.Object,System.Type,System.Type,System.Threading.CancellationToken)
 M:AstraFlow.Testing.SecureIdAssertions.ShouldRoundTripSecureId(AstraFlow.Mapper.ISecureIdCodec,System.Guid)
+M:AstraFlow.Testing.StreamPipelineTestHarness`2.#ctor(System.Collections.Generic.IEnumerable{AstraFlow.Mediator.IStreamPipelineBehavior{`0,`1}},System.Func{`0,System.Threading.CancellationToken,System.Collections.Generic.IAsyncEnumerable{`1}})
+M:AstraFlow.Testing.StreamPipelineTestHarness`2.Execute(`0,System.Threading.CancellationToken)
 M:AstraFlow.Testing.TestSecureIdCodec.Encrypt(System.Guid)
 M:AstraFlow.Testing.TestSecureIdCodec.TryDecrypt(System.String)
 M:AstraFlow.Testing.ValidationAssertions.ShouldContainValidationErrorFor(System.Collections.Generic.IReadOnlyDictionary{System.String,System.String[]},System.String)
@@ -93,5 +95,6 @@ T:AstraFlow.Testing.ProjectionPlanAssertions
 T:AstraFlow.Testing.RecordedNotification
 T:AstraFlow.Testing.RecordedRequest
 T:AstraFlow.Testing.SecureIdAssertions
+T:AstraFlow.Testing.StreamPipelineTestHarness`2
 T:AstraFlow.Testing.TestSecureIdCodec
 T:AstraFlow.Testing.ValidationAssertions

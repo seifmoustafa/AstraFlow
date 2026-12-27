@@ -374,7 +374,7 @@ public static class Program
 
     private static bool IsInspectCategory(string? value)
     {
-        return value is "handlers" or "notifications" or "mappings" or "projections";
+        return value is "handlers" or "streams" or "notifications" or "mappings" or "projections";
     }
 
     private static bool IsHelp(string argument)
@@ -630,6 +630,14 @@ internal static class AstraFlowScanner
     public static IReadOnlyList<CliSection> Inspect(string target, string category, bool includeDetail)
     {
         var files = EnumerateSourceFiles(target).ToArray();
+        if (category == "streams")
+        {
+            var items = files.OrderBy(file => file, StringComparer.Ordinal)
+                .SelectMany(file => StreamInspection.Find(file, target, includeDetail))
+                .ToArray();
+            return items.Length == 0 ? [] : [new CliSection("streams", items)];
+        }
+
         var rules = InspectionRules
             .Where(rule => category == "all" || rule.Section == category)
             .ToArray();
@@ -1674,7 +1682,7 @@ internal static class CliHelp
         AstraFlow CLI
 
         Usage:
-          astraflow inspect [handlers|notifications|mappings|projections] [path] [--detail] [-o json|markdown|sarif|text]
+          astraflow inspect [handlers|streams|notifications|mappings|projections] [path] [--detail] [-o json|markdown|sarif|text]
           astraflow validate [path] [-o json|markdown|sarif|text]
           astraflow report [path] [-o json|markdown|sarif|text]
           astraflow diff <before.json> <after.json> [-o json|markdown|text]
@@ -1687,7 +1695,7 @@ internal static class CliHelp
     {
         return command switch
         {
-            "inspect" => "Usage: astraflow inspect [handlers|notifications|mappings|projections] [path] [--detail] [-o json|markdown|sarif|text]",
+            "inspect" => "Usage: astraflow inspect [handlers|streams|notifications|mappings|projections] [path] [--detail] [-o json|markdown|sarif|text]",
             "validate" => "Usage: astraflow validate [path] [-o json|markdown|sarif|text]",
             "report" => "Usage: astraflow report [path] [-o json|markdown|sarif|text]",
             "diff" => "Usage: astraflow diff <before.json> <after.json> [-o json|markdown|text]",

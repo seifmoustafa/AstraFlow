@@ -11,6 +11,121 @@ namespace AstraFlow.OpenTelemetry.Tests;
 
 public sealed class AstraFlowOpenTelemetryTests
 {
+    private sealed record Export(string Secret) : IStreamRequest<string>;
+
+    [Theory]
+    [InlineData("empty", "completed", 0)]
+    [InlineData("success", "completed", 2)]
+    [InlineData("early", "disposed", 1)]
+    [InlineData("sync", "faulted", 0)]
+    [InlineData("failure", "faulted", 1)]
+    [InlineData("disposeFailure", "faulted", 1)]
+    [InlineData("cancel", "cancelled", 1)]
+    [InlineData("preCancelled", "cancelled", 0)]
+    public async Task Stream_records_one_outcome_per_enumeration(string mode, string outcome, int expected)
+    {
+        using var collector = new ActivityCollector();
+        using var durations = new MeterCollector(AstraFlowTelemetryNames.StreamDurationMetric);
+        using var counts = new MeterCollector(AstraFlowTelemetryNames.StreamItemsMetric);
+        using var services = new ServiceCollection().AddAstraFlowStreamTelemetry()
+            .AddAstraFlowStreamTelemetry().BuildServiceProvider();
+        var behavior = Assert.Single(services.GetServices<IStreamPipelineBehavior<Export, string>>());
+        using var cancellation = new CancellationTokenSource();
+        var invoked = 0;
+        var disposed = 0;
+        var failure = new InvalidOperationException("secret-error");
+        var stream = behavior.Handle(new Export("secret-request"), () =>
+        {
+            invoked++;
+            return mode == "sync" ? throw failure : Rows();
+        }, cancellation.Token);
+
+        Assert.Equal(0, invoked);
+        Assert.Empty(collector.Activities);
+        Assert.Empty(durations.Measurements);
+        if (mode == "preCancelled")
+            cancellation.Cancel();
+
+        for (var attempt = 1; attempt <= 2; attempt++)
+        {
+            var error = await Record.ExceptionAsync(async () =>
+            {
+                await foreach (var row in stream)
+                {
+                    if (mode is "early" or "disposeFailure")
+                        break;
+                    if (mode == "cancel")
+                        cancellation.Cancel();
+                }
+            });
+            if (outcome == "faulted")
+                Assert.Same(failure, error);
+            else if (outcome == "cancelled")
+                Assert.IsAssignableFrom<OperationCanceledException>(error);
+            else
+                Assert.Null(error);
+
+            var activity = Assert.Single(collector.Activities);
+            Assert.Equal(AstraFlowTelemetryNames.StreamActivity, activity.OperationName);
+            Assert.Equal(outcome, activity.GetTagItem("astraflow.stream.outcome"));
+            Assert.Equal((long)expected, activity.GetTagItem("astraflow.stream.items"));
+            Assert.DoesNotContain(activity.TagObjects, tag => tag.Value?.ToString()?.Contains("secret") == true);
+            Assert.Null(activity.StatusDescription);
+            Assert.Equal(attempt, durations.Measurements.Count);
+            Assert.Equal(attempt * expected, counts.Count);
+            Assert.Equal(attempt, counts.Recordings);
+            Assert.Equal(mode == "sync" ? 0 : attempt, disposed);
+            collector.Activities.Clear();
+            if (mode == "cancel")
+                break;
+        }
+
+        async IAsyncEnumerable<string> Rows(
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken token = default)
+        {
+            try
+            {
+                await Task.Yield();
+                token.ThrowIfCancellationRequested();
+                if (mode == "empty")
+                    yield break;
+                yield return "secret-row";
+                token.ThrowIfCancellationRequested();
+                if (mode == "failure")
+                    throw failure;
+                yield return "other";
+            }
+            finally
+            {
+                disposed++;
+                if (mode == "disposeFailure")
+                    throw failure;
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Stream_sampling_is_independent_of_metrics(bool enabled)
+    {
+        using var collector = new ActivityCollector();
+        using var durations = new MeterCollector(AstraFlowTelemetryNames.StreamDurationMetric);
+        var services = new ServiceCollection();
+        services.Configure<AstraFlowTelemetryOptions>(options =>
+        {
+            options.Enabled = enabled;
+            options.ShouldTraceOperation = _ => false;
+        });
+        using var provider = services.AddAstraFlowStreamTelemetry().BuildServiceProvider();
+        var behavior = provider.GetRequiredService<IStreamPipelineBehavior<Export, string>>();
+        var stream = behavior.Handle(new Export("private"), () => throw new FormatException(), default);
+        await using var iterator = stream.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<FormatException>(() => iterator.MoveNextAsync().AsTask());
+        Assert.Empty(collector.Activities);
+        Assert.Equal(enabled ? 1 : 0, durations.Measurements.Count);
+    }
+
     [Fact]
     public async Task RequestBehavior_EmitsActivityAndDurationMetricWithoutPayloadTags()
     {
@@ -237,13 +352,18 @@ public sealed class AstraFlowOpenTelemetryTests
                 }
             };
             listener.SetMeasurementEventCallback<double>((_, measurement, _, _) => Measurements.Add(measurement));
-            listener.SetMeasurementEventCallback<long>((_, measurement, _, _) => Count += measurement);
+            listener.SetMeasurementEventCallback<long>((_, measurement, _, _) =>
+            {
+                Count += measurement;
+                Recordings++;
+            });
             listener.Start();
         }
 
         public List<double> Measurements { get; } = [];
 
         public long Count { get; private set; }
+        public int Recordings { get; private set; }
 
         public void Dispose()
         {

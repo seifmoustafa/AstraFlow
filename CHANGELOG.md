@@ -2,6 +2,39 @@
 
 All notable AstraFlow changes are tracked here.
 
+## [2.7.0] (upcoming)
+
+### Added
+
+- Opt into FluentValidation for mediator streams with `AddAstraFlowStreamValidation()`. Invalid requests fail on the first move before the handler runs.
+- Measure stream duration, item counts and outcomes with `AddAstraFlowStreamTelemetry()`.
+- Test streams with `StreamPipelineTestHarness<TRequest, TResponse>` and inspect declarations with `astraflow inspect streams`.
+- Try a validated, mapped NDJSON order export in the ASP.NET Core sample.
+
+### Breaking Changes
+
+- None.
+
+### Changed
+
+- None.
+
+### Fixed
+
+- None.
+
+### Deprecated
+
+- None.
+
+### Removed
+
+- None.
+
+### Security
+
+- None.
+
 ## [2.6.0] - 2026-12-27
 
 ### Breaking Changes

@@ -42,12 +42,14 @@ services.AddAstraFlowMediator(
 
 Coverage validation is optional because some applications register generated or conditional handlers later in startup.
 
+**Upcoming in 2.7.0** — Register `AddAstraFlowStreamTelemetry()` before `AddAstraFlowStreamValidation()` to observe invalid requests as well as successful streams. Each is optional. Validation runs on the first move of each enumeration before calling the handler. An early break disposes the pipeline. For an example, see the ASP.NET Core sample's `GET /orders/export?count=3` endpoint.
+
 ## Contracts-Only Projects
 
 Use `AstraFlow.Contracts` in shared assemblies that define requests and notifications but should not reference the mediator runtime:
 
 ```powershell
-dotnet add package AstraFlow.Contracts --version 2.6.0
+dotnet add package AstraFlow.Contracts --version 2.7.0
 ```
 
 The contracts keep the `AstraFlow.Mediator` namespace so application code can use the same imports when it later references `AstraFlow.Mediator`.

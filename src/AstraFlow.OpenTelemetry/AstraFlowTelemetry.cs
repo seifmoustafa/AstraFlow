@@ -16,6 +16,8 @@ public sealed class AstraFlowTelemetry : IDisposable
     private readonly Histogram<double> notificationDuration;
     private readonly Counter<long> notificationFailures;
     private readonly Counter<long> validationFindings;
+    private readonly Histogram<double> streamDuration;
+    private readonly Histogram<long> streamItems;
 
     /// <summary>
     /// Initializes AstraFlow telemetry instruments.
@@ -29,6 +31,8 @@ public sealed class AstraFlowTelemetry : IDisposable
 
         ActivitySource = new ActivitySource(AstraFlowTelemetryNames.ActivitySourceName);
         Meter = new Meter(AstraFlowTelemetryNames.MeterName);
+        streamDuration = Meter.CreateHistogram<double>(AstraFlowTelemetryNames.StreamDurationMetric, "ms");
+        streamItems = Meter.CreateHistogram<long>(AstraFlowTelemetryNames.StreamItemsMetric, "{item}");
         requestDuration = Meter.CreateHistogram<double>(
             AstraFlowTelemetryNames.RequestDurationMetric,
             unit: "ms",
@@ -60,6 +64,16 @@ public sealed class AstraFlowTelemetry : IDisposable
     /// Gets the AstraFlow Meter.
     /// </summary>
     public Meter Meter { get; }
+
+    internal void RecordStream(string outcome, long items, double milliseconds)
+    {
+        if (!options.Enabled)
+            return;
+
+        var tag = new KeyValuePair<string, object?>("astraflow.stream.outcome", outcome);
+        streamDuration.Record(milliseconds, tag);
+        streamItems.Record(items, tag);
+    }
 
     /// <summary>
     /// Starts an activity when telemetry and sampling allow it.
