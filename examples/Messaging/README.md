@@ -1,6 +1,6 @@
 # Deliver a message to an AstraFlow handler
 
-From the repository root run `dotnet run --project examples/Messaging`. The default bus stays in memory. Two publishes of the same event exercise the consumer, scoped sender and handler. Expect two deliveries and one in-memory receipt. This standalone project uses MassTransit 8.5.13 and adds no transport to AstraFlow packages.
+From the repository root run `dotnet run --project examples/Messaging`. The default bus stays in memory. Two publishes share a business event ID but use distinct transport IDs. The [MassTransit bridge](../../docs/messaging.md) dispatches both to a scoped consumer and mediator handler. Expect one insertion and one duplicate. A redelivery of the first message alone cannot satisfy the check. The optional bridge uses MassTransit 8.5.13. Only this sample selects the RabbitMQ transport.
 
 For RabbitMQ, provision a disposable local broker with a dedicated empty `astraflow-demo` virtual host and one account limited to it. Inject `RABBITMQ_USER` and `RABBITMQ_PASSWORD` into the process and run `dotnet run --project examples/Messaging -- --rabbitmq`. Use one instance. Remove the disposable host after testing. This demo ignores unrelated IDs and is unsafe on shared queues. Review transport versions and licensing before adoption.
 

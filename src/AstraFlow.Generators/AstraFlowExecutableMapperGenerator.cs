@@ -100,6 +100,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             .Append(method.DeclaredAccessibility).Append('|').Append(method.IsStatic).Append('|')
             .Append(method.IsPartialDefinition).Append('|').Append(method.PartialImplementationPart is not null)
             .Append('|').Append(method.ReturnNullableAnnotation).Append('|').Append(method.ReturnsByRef).Append('|').Append(method.ReturnsByRefReadonly);
+        text.Append("|CONSTRUCTOR-ONLY|").Append(IsConstructorOnly(method));
         var owner = method.ContainingType;
         text.Append("|OWNER|").Append(owner.DeclaredAccessibility).Append('|').Append(owner.IsStatic).Append('|')
             .Append(owner.IsGenericType).Append('|').Append(owner.IsFileLocal).Append('|')
@@ -151,8 +152,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
                     text.Append("|PARAM|").Append(parameter.Name).Append('|').Append(GetTypeIdentity(parameter.Type)).Append('|')
                         .Append(parameter.NullableAnnotation).Append('|').Append(parameter.RefKind).Append('|')
                         .Append(parameter.IsOptional).Append('|').Append(parameter.IsParams);
-                    if (hasOptionalParameters)
-                        AppendAttributeFingerprint(text, parameter.GetAttributes());
+                    AppendAttributeFingerprint(text, parameter.GetAttributes());
                 }
             }
 
@@ -180,8 +180,29 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
     private static void AppendAttributeFingerprint(StringBuilder text, IEnumerable<AttributeData> attributes)
     {
         foreach (var attribute in attributes.OrderBy(static attribute => attribute.AttributeClass?.ToDisplayString(), StringComparer.Ordinal))
+        {
             text.Append("|ATTR|").Append(attribute.AttributeClass?.ToDisplayString());
+            if (attribute.AttributeClass?.ToDisplayString() != "AstraFlow.Mapper.AstraValueConverterAttribute" ||
+                attribute.ConstructorArguments.Length != 2 ||
+                attribute.ConstructorArguments[0].Value is not INamedTypeSymbol converter ||
+                attribute.ConstructorArguments[1].Value is not string methodName)
+                continue;
+            text.Append('|').Append(GetTypeIdentity(converter)).Append('|').Append(methodName);
+            foreach (var method in converter.GetMembers(methodName).OfType<IMethodSymbol>())
+            {
+                text.Append('|').Append(method.IsStatic).Append('|').Append(method.DeclaredAccessibility)
+                    .Append('|').Append(method.Arity).Append('|').Append(GetTypeIdentity(method.ReturnType))
+                    .Append('|').Append(method.ReturnNullableAnnotation);
+                foreach (var parameter in method.Parameters)
+                    text.Append('|').Append(parameter.RefKind).Append('|').Append(GetTypeIdentity(parameter.Type))
+                        .Append('|').Append(parameter.NullableAnnotation);
+            }
+        }
     }
+
+    private static bool IsConstructorOnly(IMethodSymbol method) => method.GetAttributes().Any(attribute =>
+        attribute.AttributeClass?.ToDisplayString() == "AstraFlow.Mapper.AstraGenerateMappingAttribute" &&
+        attribute.NamedArguments.Any(argument => argument.Key == "ConstructorOnly" && argument.Value.Value is true));
 
     private static void Generate(SourceProductionContext context, IMethodSymbol method, Compilation compilation)
     {
@@ -214,6 +235,10 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             source.IsAbstract || destination.IsAbstract || source.IsFileLocal || destination.IsFileLocal || source.ContainingType is not null || destination.ContainingType is not null ||
             method.Parameters[0].NullableAnnotation == NullableAnnotation.Annotated || method.ReturnNullableAnnotation == NullableAnnotation.Annotated)
         { Fail("source and destination must be non-nullable, non-generic, top-level classes"); return; }
+        var constructorOnly = IsConstructorOnly(method);
+        if (constructorOnly && destination.InstanceConstructors.Count(constructor =>
+                IsAccessibleConstructor(constructor, method.ContainingAssembly)) != 1)
+        { Fail("constructor-only mapping requires a single accessible constructor"); return; }
         if (!TrySelectConstructor(source, destination, method.Parameters[0].Name, method.ContainingAssembly,
                 out var constructorArguments, out var constructorParameterNames, out var constructorReason))
         { Fail(constructorReason); return; }
@@ -235,6 +260,12 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         foreach (var target in destinationProperties)
         {
             context.CancellationToken.ThrowIfCancellationRequested();
+            if (constructorOnly)
+            {
+                if (target.IsRequired)
+                { FailMember(target, "constructor-only mapping cannot initialize required properties"); return; }
+                continue;
+            }
             if (constructorParameterNames.Contains(target.Name) &&
                 (destination.IsRecord || target.SetMethod is null || target.SetMethod.IsInitOnly))
                 continue;
@@ -308,6 +339,12 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         reason = "destination needs an accessible parameterless constructor or one unambiguous supported primary constructor";
         var accessible = destination.InstanceConstructors
             .Where(constructor => IsAccessibleConstructor(constructor, mappingAssembly)).ToArray();
+        if (accessible.Length > 1 && accessible.Any(candidate =>
+                candidate.Parameters.Any(parameter => TryGetValueConverter(parameter, out _))))
+        {
+            reason = "constructor parameter converters require a single accessible constructor";
+            return false;
+        }
         var primary = accessible.FirstOrDefault(constructor => IsPrimaryConstructor(destination, constructor));
         if (primary is not null)
         {
@@ -321,7 +358,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
                 reason = "optional primary constructor parameters require an unambiguous constructor without competing overloads";
                 return false;
             }
-            if (!TryBuildConstructorArguments(source, primary, sourceVariable, out arguments, out reason, allowOptional: hasOptionalParameters))
+            if (!TryBuildConstructorArguments(source, primary, sourceVariable, mappingAssembly, out arguments, out reason, allowOptional: hasOptionalParameters))
                 reason = "primary constructor parameters must each match a public readable source scalar property with compatible type and nullability: " + reason;
             if (arguments.Count == primary.Parameters.Length)
                 constructorParameterNames.UnionWith(primary.Parameters.Select(parameter => parameter.Name));
@@ -333,7 +370,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             var candidates = new List<(IMethodSymbol Constructor, List<string> Arguments)>();
             foreach (var constructor in accessible.Where(candidate => candidate.Parameters.Length > 0))
             {
-                if (TryBuildConstructorArguments(source, constructor, sourceVariable, out var candidateArguments, out _))
+                if (TryBuildConstructorArguments(source, constructor, sourceVariable, mappingAssembly, out var candidateArguments, out _))
                     candidates.Add((constructor, candidateArguments));
             }
 
@@ -358,7 +395,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         var matchingConstructors = new List<(IMethodSymbol Constructor, List<string> Arguments)>();
         foreach (var constructor in accessible.Where(candidate => candidate.Parameters.Length > 0))
         {
-            if (TryBuildConstructorArguments(source, constructor, sourceVariable, out var candidateArguments, out _))
+            if (TryBuildConstructorArguments(source, constructor, sourceVariable, mappingAssembly, out var candidateArguments, out _))
                 matchingConstructors.Add((constructor, candidateArguments));
         }
 
@@ -377,6 +414,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         INamedTypeSymbol source,
         IMethodSymbol constructor,
         string sourceVariable,
+        IAssemblySymbol mappingAssembly,
         out List<string> arguments,
         out string reason,
         bool allowOptional = false)
@@ -393,6 +431,17 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
             }
             if (!TryFindSourceProperty(source, parameter.Name, out var property, out reason, ignoreCase: true))
                 return false;
+            if (TryGetValueConverter(parameter, out var converter))
+            {
+                if (HasMaybeNull(property) ||
+                    (parameter.NullableAnnotation == NullableAnnotation.Annotated && parameter.GetAttributes().Any(attribute =>
+                        attribute.AttributeClass?.ToDisplayString() == "System.Diagnostics.CodeAnalysis.DisallowNullAttribute")) ||
+                    !TryBuildValueConverter(property, parameter.Type,
+                        parameter.NullableAnnotation, sourceVariable, mappingAssembly, converter, out var expression, out reason))
+                    return false;
+                arguments.Add(expression);
+                continue;
+            }
             if (!CanMapScalarTypes(property.Type, parameter.Type) ||
                 (property.Type.IsReferenceType &&
                  (property.NullableAnnotation != NullableAnnotation.NotAnnotated || HasMaybeNull(property)) &&
@@ -743,7 +792,7 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
         }
     }
 
-    private static bool TryGetValueConverter(IPropertySymbol property, out AttributeData attribute)
+    private static bool TryGetValueConverter(ISymbol property, out AttributeData attribute)
     {
         attribute = property.GetAttributes().FirstOrDefault(candidate =>
             candidate.AttributeClass?.ToDisplayString() == "AstraFlow.Mapper.AstraValueConverterAttribute")!;
@@ -753,6 +802,18 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
     private static bool TryBuildValueConverter(
         IPropertySymbol source,
         IPropertySymbol destination,
+        string sourceVariable,
+        IAssemblySymbol mappingAssembly,
+        AttributeData attribute,
+        out string expression,
+        out string reason)
+        => TryBuildValueConverter(source, destination.Type, destination.NullableAnnotation, sourceVariable,
+            mappingAssembly, attribute, out expression, out reason);
+
+    private static bool TryBuildValueConverter(
+        IPropertySymbol source,
+        ITypeSymbol destinationType,
+        NullableAnnotation destinationNullability,
         string sourceVariable,
         IAssemblySymbol mappingAssembly,
         AttributeData attribute,
@@ -773,8 +834,8 @@ public sealed class AstraFlowExecutableMapperGenerator : IIncrementalGenerator
                 (candidate.DeclaredAccessibility == Accessibility.Public || SymbolEqualityComparer.Default.Equals(candidate.ContainingAssembly, mappingAssembly)) &&
                 SymbolEqualityComparer.Default.Equals(candidate.Parameters[0].Type, source.Type) &&
                 candidate.Parameters[0].NullableAnnotation == source.NullableAnnotation &&
-                SymbolEqualityComparer.Default.Equals(candidate.ReturnType, destination.Type) &&
-                candidate.ReturnNullableAnnotation == destination.NullableAnnotation)
+                SymbolEqualityComparer.Default.Equals(candidate.ReturnType, destinationType) &&
+                candidate.ReturnNullableAnnotation == destinationNullability)
             .ToArray();
         if (methods.Length != 1)
             return false;

@@ -1,0 +1,30 @@
+using AstraFlow.FluentValidation;
+using AstraFlow.Mediator;
+using Microsoft.AspNetCore.Mvc;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddControllers();
+builder.Services.AddFeature();
+var app = builder.Build();
+app.MapControllers();
+app.Run();
+
+[ApiController]
+[Route("preview")]
+public sealed class __Feature__Controller(ISender sender) : ControllerBase
+{
+    [HttpPost]
+    public async Task<IActionResult> Post(__Feature__Request request, CancellationToken token)
+    {
+        try
+        {
+            return Ok(await sender.Send(FeatureMap.ToCommand(request), token));
+        }
+        catch (AstraFlowValidationException error)
+        {
+            foreach (var field in error.ToProblemDetailsErrors().Keys)
+                ModelState.AddModelError(field, "Invalid value.");
+            return ValidationProblem(ModelState);
+        }
+    }
+}

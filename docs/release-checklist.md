@@ -18,7 +18,7 @@
 ## Package
 
 - `PackageId`, title, description, tags, license, repository URL, symbols, and README metadata are present.
-- `.nupkg` and `.snupkg` files are produced for every package.
+- Verify 26 packages and 25 symbol archives for 2.7.0. AstraFlow.Templates contains project sources and template metadata only, with no runtime assembly or symbols.
 - Package contents include `README.md`, `CHANGELOG.md`, `LICENSE`, package icon, repository docs, `.nuspec`, library DLL, PDB, and XML docs.
 - The packaged README renders in NuGet's preview; image URLs use absolute HTTPS URLs from NuGet's allowed image hosts, such as `raw.githubusercontent.com`.
 - Package contents include `docs/compatibility.md`, `docs/package-selection.md`, and `docs/future-ideas.md`.

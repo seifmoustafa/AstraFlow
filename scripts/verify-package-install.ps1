@@ -81,6 +81,16 @@ function Initialize-LocalSource {
     Copy-Package "AstraFlow.FluentValidation"
     Copy-Package "AstraFlow.OpenTelemetry"
     Copy-Package "AstraFlow.Testing"
+    Copy-Package "AstraFlow.Features"
+    Copy-Package "AstraFlow.Templates"
+    Copy-Package "AstraFlow.Assertions.Http"
+    Copy-Package "AstraFlow.Testing.AspNetCore"
+    Copy-Package "AstraFlow.Authorization"
+    Copy-Package "AstraFlow.Caching"
+    Copy-Package "AstraFlow.Resilience"
+    Copy-Package "AstraFlow.Messaging"
+    Copy-Package "AstraFlow.Messaging.MassTransit"
+    Copy-Package "AstraFlow.Outbox.EntityFrameworkCore"
     Copy-Package "AstraFlow.Assertions"
     Copy-Package "AstraFlow.Analyzers"
     Copy-Package "AstraFlow.Generators"
@@ -416,6 +426,15 @@ function Test-AllConsumer {
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Analyzers"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Generators"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Mapper.EntityFrameworkCore"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Features"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Assertions.Http"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Testing.AspNetCore"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Authorization"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Caching"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Resilience"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging.MassTransit"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Outbox.EntityFrameworkCore"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow"
 
     # Exercise the DependencyInjection version supplied by the packed Mediator dependency graph.
@@ -511,14 +530,28 @@ function Test-CliTool {
         throw "Could not find installed astraflow tool in $toolPath."
     }
 
-    Write-Host "==> Scaffold and test an editable API from the installed CLI"
-    & $command feature add CreateProduct $checkRoot --write
-    if ($LASTEXITCODE -ne 0) {
-        throw "AstraFlow.Cli feature creation failed with exit code $LASTEXITCODE."
+    foreach ($preset in 'minimal', 'mvc', 'worker', 'library') {
+        $name = "CreateProduct$preset"
+        & $command feature add $name $checkRoot --preset $preset --write
+        if ($LASTEXITCODE -ne 0) { throw "Unable to create $preset starter." }
+        & $command feature add $name $checkRoot --preset $preset --check
+        if ($LASTEXITCODE -ne 0) { throw "Unexpected $preset starter content." }
+        $starter = Join-Path $checkRoot "$name/Tests/Tests.csproj"
+        Invoke-DotNetStep "Restore $preset starter" @("restore", $starter, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+        Invoke-DotNetStep "Test $preset starter" @("test", $starter, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
     }
-    $starter = Join-Path $checkRoot "CreateProduct/Tests/Tests.csproj"
-    Invoke-DotNetStep "Restore starter" @("restore", $starter, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
-    Invoke-DotNetStep "Test starter" @("test", $starter, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
+
+    $hive = Join-Path $checkRoot "template-hive"
+    $template = Join-Path $localSource "AstraFlow.Templates.$Version.nupkg"
+    $api = Join-Path $checkRoot "TemplateApi"
+    Invoke-DotNetStep "Install project template" @("new", "install", $template, "--debug:custom-hive", $hive)
+    Invoke-DotNetStep "Create project from template" @("new", "astraflow-api", "-n", "TemplateApi", "-o", $api, "--debug:custom-hive", $hive)
+    foreach ($preset in 'slice', 'crud') {
+        & $command feature add "Product$preset" $api --preset $preset --write
+        if ($LASTEXITCODE -ne 0) { throw "Unable to add $preset to existing project." }
+    }
+    Invoke-DotNetStep "Restore template" @("restore", $api, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+    Invoke-DotNetStep "Build template with additional operations" @("build", $api, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
 
     Write-Host "==> Run AstraFlow.Cli inspect smoke"
     & $command inspect $repoRoot

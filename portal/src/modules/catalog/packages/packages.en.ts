@@ -9,7 +9,7 @@ export const packagesEn = {
     heroTitleLead: 'Take the parts.',
     heroTitleAccent: 'Keep the control.',
     heroLead:
-      'A family of {count} focused .NET packages. Choose a capability, see what it adds, and generate an install plan without adopting a platform.',
+      'Explore {count} published and planned .NET packages. Choose capabilities to generate an install plan for published versions.',
     buildStack: 'Build your stack',
     browsePackages: 'Browse packages',
     assemblyEyebrow: '01 / THE ASSEMBLY BENCH',
@@ -34,7 +34,9 @@ export const packagesEn = {
   },
   composer: {
     ariaLabel: 'AstraFlow Stack Composer',
-    kicker: 'INTERACTIVE STACK COMPOSER · VERIFIED {version} MANIFEST',
+    kicker: 'INTERACTIVE STACK COMPOSER · LATEST NUGET {version}',
+    plannedOnly: 'Planned for {version}. Install commands appear after publication.',
+    plannedSelection: 'Planned packages are excluded from the install plan.',
     packageCount: '{count} packages',
     directCount: '{count} direct',
     effectiveCount: '{count} effective',
@@ -154,8 +156,99 @@ export const packagesEn = {
     runtime: '{frameworks}',
     compiler: '{frameworks} (analyzers/dotnet/cs compiler asset)',
     tool: '{frameworks} (.NET global/local tool)',
+    template: '.NET SDK project template · dotnet new install',
   },
   packageProfiles: {
+    'AstraFlow.Features': {
+      shortName: 'Features',
+      categoryLabel: 'Feature dispatch',
+      roleSummary: 'Write a single operation and run it through the mediator pipeline.',
+      capabilities: [
+        'Dispatch plain input and output types',
+        'Register each feature independently',
+      ],
+    },
+    'AstraFlow.Templates': {
+      shortName: 'Templates',
+      categoryLabel: '.NET SDK templates',
+      roleSummary: 'Create an editable API project using the .NET SDK.',
+      capabilities: [
+        'Install with dotnet new install',
+        'Run dotnet new astraflow-api to create an application',
+      ],
+    },
+    'AstraFlow.Authorization': {
+      shortName: 'Authorization',
+      categoryLabel: 'Request policies',
+      roleSummary: 'Enforce a host-defined policy before invoking a handler.',
+      capabilities: [
+        'Check requests and stream access',
+        'Filter stream items using scoped context',
+      ],
+    },
+    'AstraFlow.Caching': {
+      shortName: 'Caching',
+      categoryLabel: 'Request policies',
+      roleSummary: 'Cache responses by request key and caller-defined partition.',
+      capabilities: [
+        'Bound memory use with an entry limit',
+        'Invalidate individual keys or an entire partition',
+      ],
+    },
+    'AstraFlow.Resilience': {
+      shortName: 'Resilience',
+      categoryLabel: 'Request policies',
+      roleSummary: 'Apply explicit failure policies at the sender boundary.',
+      capabilities: [
+        'Set cooperative timeouts and bounded retries',
+        'Integrate host-owned transactions and idempotency',
+      ],
+    },
+    'AstraFlow.Assertions.Http': {
+      shortName: 'HTTP Assertions',
+      categoryLabel: 'HTTP testing',
+      roleSummary: 'Extend response assertions with JSON and Problem Details checks.',
+      capabilities: [
+        'Compare complete documents or a JSON Pointer',
+        'Check exact validation fields without printing the payload',
+      ],
+    },
+    'AstraFlow.Testing.AspNetCore': {
+      shortName: 'API Test Host',
+      categoryLabel: 'HTTP testing',
+      roleSummary: 'Exercise ASP.NET Core middleware and routes in process.',
+      capabilities: [
+        'Create a dedicated host and HTTP client',
+        'Seed and inspect state in separate scopes',
+      ],
+    },
+    'AstraFlow.Messaging': {
+      shortName: 'Messaging',
+      categoryLabel: 'Message delivery',
+      roleSummary: 'Connect typed message consumers to a transport of your choice.',
+      capabilities: [
+        'Exercise consumers through an in-memory bus',
+        'Trace operations without recording message bodies',
+      ],
+    },
+    'AstraFlow.Messaging.MassTransit': {
+      shortName: 'MassTransit',
+      categoryLabel: 'Transport adapter',
+      roleSummary: 'Use an existing MassTransit host to publish and receive typed messages.',
+      capabilities: [
+        'Adapt scoped publish endpoints',
+        'Forward message IDs and cancellation tokens',
+      ],
+    },
+    'AstraFlow.Outbox.EntityFrameworkCore': {
+      shortName: 'EF Core Outbox',
+      categoryLabel: 'Message delivery',
+      roleSummary: 'Stage outgoing messages alongside business changes in EF Core.',
+      capabilities: [
+        'Relay committed messages',
+        'Record receipts to detect duplicate deliveries',
+      ],
+    },
     AstraFlow: {
       shortName: 'Convenience',
       categoryLabel: 'Meta-package',

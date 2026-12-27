@@ -14,6 +14,10 @@ export const LATEST_PUBLISHED_PROVENANCE =
 export const PREVIOUS_PUBLISHED_VERSION = '2.5.0';
 export const SUPPORTED_MIN_MAJOR = 2;
 
+export function getReleaseTag(version: string): string {
+  return version === '2.7.0' ? 'v2.7.0-final' : `v${version}`;
+}
+
 export const KNOWN_RELEASE_DATES: Readonly<Record<string, string>> = {
   [LATEST_PUBLISHED_VERSION]: LATEST_PUBLISHED_DATE,
   [PREVIOUS_PUBLISHED_VERSION]: '2026-12-26',

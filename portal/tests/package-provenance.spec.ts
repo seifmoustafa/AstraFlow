@@ -26,6 +26,7 @@ import {
   PREVIOUS_PUBLISHED_VERSION,
   SUPPORTED_MIN_MAJOR,
   KNOWN_RELEASE_DATES,
+  getReleaseTag,
 } from '../src/core/config/site-config';
 
 function getPublishedReleaseVersion(packageId: string): string {
@@ -249,6 +250,28 @@ test('catalog package kinds agree with framework, compiler, tool, and release me
   });
   expect(packages.find((pkg) => pkg.id === 'AstraFlow.Mapper.EntityFrameworkCore'))
     .toMatchObject({ hostFrameworkRequirement: 'net10.0' });
+});
+
+test('template and feature packages respect publication and installation boundaries', () => {
+  const packages = getAllPackages();
+  const template = packages.find((pkg) => pkg.id === 'AstraFlow.Templates')!;
+  expect(template.kind).toBe('dotnet-template');
+  expect(template.distribution.installKind).toBe('dotnet-template');
+  expect(template.distribution.assetType).toBe('dotnet-template');
+  expect(getReleaseTag('2.7.0')).toBe('v2.7.0-final');
+  expect(getReleaseTag('2.6.0')).toBe('v2.6.0');
+  const mixed = resolvePackageStack(['AstraFlow.Mediator', template.id, 'AstraFlow.Features']);
+  expect(mixed.combinedBlock).toContain('dotnet add package AstraFlow.Mediator');
+  for (const pkg of mixed.selectedPackages) {
+    if (pkg.release.availability === 'planned') {
+      expect(mixed.combinedBlock).not.toContain(pkg.id);
+      expect(mixed.xmlBlock).not.toContain(pkg.id);
+    }
+  }
+  if (template.release.availability === 'published') {
+    expect(mixed.combinedBlock).toContain(`dotnet new install ${template.id}::${template.release.version}`);
+    expect(mixed.xmlBlock).not.toContain(`PackageReference Include="${template.id}"`);
+  }
 });
 
 test('server and client stack composition share the same published install plan', () => {

@@ -22,6 +22,16 @@ if ($Version -ne $expectedVersion) {
 
 $packageIds = @(
     "AstraFlow",
+    "AstraFlow.Features",
+    "AstraFlow.Templates",
+    "AstraFlow.Assertions.Http",
+    "AstraFlow.Testing.AspNetCore",
+    "AstraFlow.Authorization",
+    "AstraFlow.Caching",
+    "AstraFlow.Resilience",
+    "AstraFlow.Messaging",
+    "AstraFlow.Messaging.MassTransit",
+    "AstraFlow.Outbox.EntityFrameworkCore",
     "AstraFlow.Analyzers",
     "AstraFlow.AspNetCore",
     "AstraFlow.Assertions",

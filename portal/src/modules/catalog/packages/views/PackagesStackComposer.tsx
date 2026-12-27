@@ -359,6 +359,13 @@ export function PackagesStackComposer({
     if (stack.packageCount === 0) {
       return t('emptyStackComment');
     }
+    if (stack.publishedCount === 0) {
+      const versions = new Set(stack.selectedPackages.flatMap((pkg) =>
+        pkg.release.availability === 'planned' ? [pkg.release.targetVersion] : [],
+      ));
+      const note = t('plannedOnly', { version: [...versions].join(', ') });
+      return activeTab === 'xml' ? `<!-- ${note} -->` : `# ${note}`;
+    }
     switch (activeTab) {
       case 'cli':
         if (stack.cliBlock) {
@@ -381,10 +388,10 @@ export function PackagesStackComposer({
   }, [activeTab, stack, t]);
 
   const canCopyOutput = useMemo(() => {
-    if (stack.packageCount === 0) return false;
+    if (stack.publishedCount === 0) return false;
     if (activeTab === 'tool') return Boolean(stack.toolBlock);
     return Boolean(currentOutputCode.trim());
-  }, [stack.packageCount, activeTab, stack.toolBlock, currentOutputCode]);
+  }, [stack.publishedCount, activeTab, stack.toolBlock, currentOutputCode]);
 
   const handleCopy = async () => {
     if (!canCopyOutput) return;
@@ -603,7 +610,7 @@ export function PackagesStackComposer({
                                   <span className={styles.pkgTag}>
                                     {pkg.release.availability === 'published'
                                       ? pkg.release.version
-                                      : pkg.release.targetVersion}
+                                      : tRelease('planned', { version: pkg.release.targetVersion })}
                                   </span>
                                 )}
                                 {isImplied ? (

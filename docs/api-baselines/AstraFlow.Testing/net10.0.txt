@@ -1,5 +1,6 @@
 # Public XML documentation member IDs for AstraFlow.Testing (net10.0).
 M:AstraFlow.Testing.AstraFlowAssertionException.#ctor(System.String)
+M:AstraFlow.Testing.DatabaseTestScope.RunAsync(System.Data.Common.DbConnection,System.Func{System.Data.Common.DbTransaction,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)
 M:AstraFlow.Testing.DiagnosticsAssertions.ShouldHaveDiagnosticFinding(AstraFlow.Diagnostics.AstraFlowDiagnosticReport,System.String)
 M:AstraFlow.Testing.DiagnosticsAssertions.ShouldHaveNoDiagnosticErrors(AstraFlow.Diagnostics.AstraFlowDiagnosticReport)
 M:AstraFlow.Testing.ExceptionAssertions.ShouldThrowAsync``1(System.Func{System.Threading.Tasks.Task})
@@ -37,6 +38,7 @@ M:AstraFlow.Testing.MapperAssertions.ShouldMapTo``1(AstraFlow.Mapper.IMapper,Sys
 M:AstraFlow.Testing.MapperAssertions.ShouldValidateMappings(AstraFlow.Mapper.IObjectMappingValidator,AstraFlow.Mapper.MappingOptions)
 M:AstraFlow.Testing.MappingRuleAssertions.ShouldDeclare``2(AstraFlow.Mapper.IDeclaredObjectMappingRule)
 M:AstraFlow.Testing.MappingRuleAssertions.ShouldOwnMapping``2(AstraFlow.Mapper.IObjectMappingRule)
+M:AstraFlow.Testing.MediatorAssertions.ShouldHavePublishedInOrder(System.Collections.Generic.IReadOnlyList{AstraFlow.Testing.RecordedNotification},System.Type[])
 M:AstraFlow.Testing.MediatorAssertions.ShouldHavePublished``1(System.Collections.Generic.IReadOnlyList{AstraFlow.Testing.RecordedNotification})
 M:AstraFlow.Testing.MediatorAssertions.ShouldHaveSent``1(System.Collections.Generic.IReadOnlyList{AstraFlow.Testing.RecordedRequest})
 M:AstraFlow.Testing.MediatorAssertions.ShouldNotHavePublished``1(System.Collections.Generic.IReadOnlyList{AstraFlow.Testing.RecordedNotification})
@@ -45,8 +47,10 @@ M:AstraFlow.Testing.MediatorAssertions.SinglePublished``1(System.Collections.Gen
 M:AstraFlow.Testing.MediatorAssertions.SingleSent``1(System.Collections.Generic.IReadOnlyList{AstraFlow.Testing.RecordedRequest})
 M:AstraFlow.Testing.NotificationHandlerTestHarness`1.#ctor(AstraFlow.Mediator.INotificationHandler{`0})
 M:AstraFlow.Testing.NotificationHandlerTestHarness`1.Handle(`0,System.Threading.CancellationToken)
+M:AstraFlow.Testing.PipelineExecution`1.ShouldHaveEnteredInOrder(System.Type[])
 M:AstraFlow.Testing.PipelineTestHarness`2.#ctor(System.Collections.Generic.IEnumerable{AstraFlow.Mediator.IPipelineBehavior{`0,`1}},System.Func{`0,System.Threading.CancellationToken,System.Threading.Tasks.Task{`1}})
 M:AstraFlow.Testing.PipelineTestHarness`2.Execute(`0,System.Threading.CancellationToken)
+M:AstraFlow.Testing.PipelineTestHarness`2.ExecuteWithTraceAsync(`0,System.Threading.CancellationToken)
 M:AstraFlow.Testing.ProjectionAssertions.ShouldHaveNoProjectionFindings(AstraFlow.Mapper.IProjectionValidator,AstraFlow.Mapper.MappingOptions)
 M:AstraFlow.Testing.ProjectionAssertions.ShouldHaveProjectionFinding(AstraFlow.Mapper.ProjectionValidationReport,System.String)
 M:AstraFlow.Testing.ProjectionAssertions.ShouldResolveProjection``2(AstraFlow.Mapper.IProjectionRegistry)
@@ -75,6 +79,9 @@ P:AstraFlow.Testing.FakeMediator.Notifications
 P:AstraFlow.Testing.FakeMediator.Requests
 P:AstraFlow.Testing.FakePublisher.Notifications
 P:AstraFlow.Testing.FakeSender.Requests
+P:AstraFlow.Testing.PipelineExecution`1.Behaviors
+P:AstraFlow.Testing.PipelineExecution`1.Response
+P:AstraFlow.Testing.PipelineExecution`1.TerminalCalls
 P:AstraFlow.Testing.RecordedNotification.CancellationToken
 P:AstraFlow.Testing.RecordedNotification.Notification
 P:AstraFlow.Testing.RecordedNotification.NotificationType
@@ -83,6 +90,7 @@ P:AstraFlow.Testing.RecordedRequest.Request
 P:AstraFlow.Testing.RecordedRequest.RequestType
 P:AstraFlow.Testing.RecordedRequest.ResponseType
 T:AstraFlow.Testing.AstraFlowAssertionException
+T:AstraFlow.Testing.DatabaseTestScope
 T:AstraFlow.Testing.DiagnosticsAssertions
 T:AstraFlow.Testing.ExceptionAssertions
 T:AstraFlow.Testing.FakeMediator
@@ -94,6 +102,7 @@ T:AstraFlow.Testing.MapperAssertions
 T:AstraFlow.Testing.MappingRuleAssertions
 T:AstraFlow.Testing.MediatorAssertions
 T:AstraFlow.Testing.NotificationHandlerTestHarness`1
+T:AstraFlow.Testing.PipelineExecution`1
 T:AstraFlow.Testing.PipelineTestHarness`2
 T:AstraFlow.Testing.ProjectionAssertions
 T:AstraFlow.Testing.ProjectionPlanAssertions

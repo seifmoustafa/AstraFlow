@@ -48,6 +48,8 @@ M:AstraFlow.Mapper.MappingPlanMember.#ctor(System.String,System.String,System.St
 M:AstraFlow.Mapper.ObjectMappingPair.#ctor(System.Type,System.Type)
 M:AstraFlow.Mapper.ObjectMappingPair.Create``2
 M:AstraFlow.Mapper.ObjectMappingPair.ToString
+M:AstraFlow.Mapper.PlanCoverage.ForMapping(AstraFlow.Mapper.MappingPlan,System.Collections.Generic.IEnumerable{System.String})
+M:AstraFlow.Mapper.PlanCoverage.ForProjection(AstraFlow.Mapper.ProjectionPlan,System.Collections.Generic.IEnumerable{System.String})
 M:AstraFlow.Mapper.ProjectionParameterMember.#ctor(System.String,System.String,System.Boolean)
 M:AstraFlow.Mapper.ProjectionPlan.#ctor(System.String,System.String,System.String,System.String,System.String,System.Collections.Generic.IReadOnlyList{AstraFlow.Mapper.ProjectionParameterMember},System.Collections.Generic.IReadOnlyList{AstraFlow.Mapper.ProjectionPlanMember},System.Collections.Generic.IReadOnlyList{AstraFlow.Mapper.ProjectionPlanFinding})
 M:AstraFlow.Mapper.ProjectionPlanFinding.#ctor(AstraFlow.Mapper.MappingPlanFindingSeverity,System.String,System.String,System.String)
@@ -69,6 +71,7 @@ M:AstraFlow.Mapper.SecureIdMapper.Encrypt(System.Nullable{System.Guid})
 M:AstraFlow.Mapper.SecureIdMapper.TryDecrypt(System.String)
 P:AstraFlow.Mapper.AstraDerivedMappingAttribute.DestinationType
 P:AstraFlow.Mapper.AstraDerivedMappingAttribute.SourceType
+P:AstraFlow.Mapper.AstraGenerateMappingAttribute.ConstructorOnly
 P:AstraFlow.Mapper.AstraValueConverterAttribute.ConverterType
 P:AstraFlow.Mapper.AstraValueConverterAttribute.MethodName
 P:AstraFlow.Mapper.GeneratedMapperMetadata.MappingRules
@@ -107,6 +110,9 @@ P:AstraFlow.Mapper.MappingPlanMember.Reason
 P:AstraFlow.Mapper.MappingPlanMember.SourceMember
 P:AstraFlow.Mapper.ObjectMappingPair.DestinationType
 P:AstraFlow.Mapper.ObjectMappingPair.SourceType
+P:AstraFlow.Mapper.PlanCoverage.IsComplete
+P:AstraFlow.Mapper.PlanCoverage.Missing
+P:AstraFlow.Mapper.PlanCoverage.RequiredCount
 P:AstraFlow.Mapper.ProjectionParameterMember.IsSensitive
 P:AstraFlow.Mapper.ProjectionParameterMember.Name
 P:AstraFlow.Mapper.ProjectionParameterMember.Type
@@ -173,6 +179,7 @@ T:AstraFlow.Mapper.MappingPlanFinding
 T:AstraFlow.Mapper.MappingPlanFindingSeverity
 T:AstraFlow.Mapper.MappingPlanMember
 T:AstraFlow.Mapper.ObjectMappingPair
+T:AstraFlow.Mapper.PlanCoverage
 T:AstraFlow.Mapper.ProjectionParameterMember
 T:AstraFlow.Mapper.ProjectionPlan
 T:AstraFlow.Mapper.ProjectionPlanFinding

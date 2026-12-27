@@ -29,6 +29,7 @@ function Get-OrdinalUniqueLines {
 
 # Ignore generated build trees: package verification may place temporary Consumer projects under obj.
 $projectFiles = Get-ChildItem -LiteralPath (Join-Path $repoRoot "src") -Filter "*.csproj" -Recurse |
+    Where-Object { $_.FullName -notmatch '[\\/]AstraFlow\.Templates[\\/]content[\\/]' } |
     Where-Object { $_.FullName -notmatch '[\\/](?:bin|obj)[\\/]' } |
     Sort-Object FullName
 

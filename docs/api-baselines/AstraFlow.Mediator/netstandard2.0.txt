@@ -33,6 +33,7 @@ M:AstraFlow.Mediator.AstraFlowMediatorRegistration.AddAstraFlowMediator(Microsof
 M:AstraFlow.Mediator.AstraFlowMediatorRegistration.RegisterClosedImplementations(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Collections.Generic.IReadOnlyCollection{System.Reflection.Assembly},System.Type,System.Boolean)
 M:AstraFlow.Mediator.AstraFlowMediatorRegistration.ServiceRegistration.#ctor(System.Type,System.Type)
 M:AstraFlow.Mediator.AstraFlowMediatorRegistration.ValidateRequestCoverage(System.Collections.Generic.IReadOnlyCollection{System.Reflection.Assembly},System.Collections.Generic.IReadOnlyCollection{AstraFlow.Mediator.AstraFlowMediatorRegistration.ServiceRegistration},System.Collections.Generic.IReadOnlyCollection{AstraFlow.Mediator.AstraFlowMediatorRegistration.ServiceRegistration},System.Collections.Generic.IReadOnlyCollection{AstraFlow.Mediator.AstraFlowMediatorRegistration.ServiceRegistration})
+M:AstraFlow.Mediator.BatchDispatch.SendBatchAsync``1(AstraFlow.Mediator.ISender,System.Collections.Generic.IEnumerable{AstraFlow.Mediator.IRequest{``0}},System.Threading.CancellationToken)
 P:AstraFlow.Mediator.AstraFlowMediatorBuilder.Services
 P:AstraFlow.Mediator.MediatorOptions.ValidateRequestHandlerCoverage
 P:AstraFlow.Mediator.NotificationPublishOptions.FailurePolicy
@@ -42,6 +43,7 @@ T:AstraFlow.Mediator.AstraFlowMediator
 T:AstraFlow.Mediator.AstraFlowMediatorBuilder
 T:AstraFlow.Mediator.AstraFlowMediatorRegistration
 T:AstraFlow.Mediator.AstraFlowMediatorRegistration.ServiceRegistration
+T:AstraFlow.Mediator.BatchDispatch
 T:AstraFlow.Mediator.MediatorOptions
 T:AstraFlow.Mediator.NotificationFailurePolicy
 T:AstraFlow.Mediator.NotificationPublishOptions

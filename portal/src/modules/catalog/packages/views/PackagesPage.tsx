@@ -39,7 +39,9 @@ export default async function PackagesPage() {
         ? tTargetSummary('compiler', { frameworks })
         : pkg.distribution.assetType === 'dotnet-tool'
           ? tTargetSummary('tool', { frameworks })
-          : tTargetSummary('runtime', { frameworks });
+          : pkg.distribution.assetType === 'dotnet-template'
+            ? tTargetSummary('template')
+            : tTargetSummary('runtime', { frameworks });
 
     return { ...pkg, ...presentation, targetSummary };
   });

@@ -2,6 +2,16 @@
 
 Choose the smallest set of AstraFlow packages that covers your application boundaries. Core runtime modules avoid pulling in web frameworks, ORM providers, or test dependencies unless you opt into the matching integration package.
 
+## Upcoming packages in 2.7.0
+
+| Need | Optional packages |
+| --- | --- |
+| [Build a feature](/docs/feature-kit) | `AstraFlow.Features`, `AstraFlow.Templates` |
+| [Apply request policies](/docs/request-policies) | `AstraFlow.Authorization`, `AstraFlow.Caching`, `AstraFlow.Resilience` |
+| [Map immutable commands and partial updates](/docs/mapping-upgrades) | `AstraFlow.Mapper`, `AstraFlow.Generators`, `AstraFlow.Mapper.Conventions` |
+| [Test an API](/docs/http-testing) | `AstraFlow.Assertions.Http`, `AstraFlow.Testing.AspNetCore` |
+| [Deliver messages](/docs/messaging) | `AstraFlow.Messaging`, `AstraFlow.Messaging.MassTransit`, `AstraFlow.Outbox.EntityFrameworkCore` |
+
 ## Quick Selection Command
 
 Pick modular packages explicitly or start with the convenience bundle:

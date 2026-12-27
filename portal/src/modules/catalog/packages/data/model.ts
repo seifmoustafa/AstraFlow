@@ -9,16 +9,19 @@ export type PackageCategory =
 
 export type PackageInstallKind =
   | 'nuget'
+  | 'dotnet-template'
   | 'analyzer-private'
   | 'dotnet-tool';
 
 export type PackageAssetType =
   | 'runtime-library'
+  | 'dotnet-template'
   | 'compiler-analyzer'
   | 'dotnet-tool';
 
 export type PackageKind =
   | 'meta-package'
+  | 'dotnet-template'
   | 'runtime-library'
   | 'test-support'
   | 'compiler-tool'
@@ -60,6 +63,7 @@ export interface PackageProjectSource {
   tags: string[];
   targetFrameworks: string[];
   packAsTool: boolean;
+  packAsTemplate: boolean;
   toolCommandName: string | null;
   includesBuildOutput: boolean;
   projectReferences: string[];

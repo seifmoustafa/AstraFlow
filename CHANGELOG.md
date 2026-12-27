@@ -6,6 +6,17 @@ All notable AstraFlow changes are tracked here.
 
 ### Added
 
+- Dispatch plain records through scoped operations with AstraFlow.Features. Use SendBatchAsync for ordered requests with cancellation.
+- Start an API with AstraFlow.Templates. Generate Minimal API, controller, worker and library projects, or add single-file and CRUD operations to existing projects.
+- Inspect request and handler candidates with `astraflow doctor` and `astraflow explain`. Check generated files and recover missing files without overwriting edits.
+- Configure request context, request and stream access checks, and item filtering with AstraFlow.Authorization.
+- Cache partitioned responses and invalidate entries with AstraFlow.Caching.
+- Apply deadlines, retries, exception handling and host-owned transaction and idempotency policies with AstraFlow.Resilience.
+- Publish typed messages and test consumers with AstraFlow.Messaging. Connect existing transport endpoints through AstraFlow.Messaging.MassTransit.
+- Persist messages, deduplicate deliveries and relay pending work with AstraFlow.Outbox.EntityFrameworkCore.
+- Assert JSON responses and problem details with AstraFlow.Assertions.Http. Exercise real routing with AstraFlow.Testing.AspNetCore.
+- Verify eventual outcomes, result adapters, notification order, pipeline execution and rollback-only database tests.
+- Map constructors explicitly, convert typed identifiers, apply partial updates, synchronize keyed collections and check mapping and projection coverage.
 - Preview and create a .NET 10 API and tests with `astraflow feature add`. Review request and validator limits separately with `astraflow feature inspect`.
 - Generate request mappings for explicitly supplied optional primary constructor parameters. Compare convention plans with `MappingPlanDiff.Compare`.
 - Exercise real request scopes through `FeatureTestHarness`, compare validation property sets and check stream prefixes with `StartWithAsync`.

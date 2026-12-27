@@ -1167,6 +1167,62 @@ public sealed class CliCommandTests
         report.Should().NotContain("secret");
     }
 
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("mvc")]
+    [InlineData("library")]
+    [InlineData("worker")]
+    [InlineData("slice")]
+    [InlineData("crud")]
+    public void StarterChecksNeverOverwriteChanges(string preset)
+    {
+        using var temp = new TempDirectory();
+        string[] args = ["feature", "add", "Product", temp.Path, "--preset", preset];
+        Run([.. args, "--write"]);
+        Run([.. args, "--check"]).Should().Contain("match");
+        var file = Directory.EnumerateFiles(temp.Path, "*.cs", SearchOption.AllDirectories).First();
+        File.WriteAllText(file, "// custom");
+        Execute([.. args, "--check"], out _, out _, FixedTimestamp).Should().Be(1);
+        File.ReadAllText(file).Should().Be("// custom");
+    }
+
+    [Fact]
+    public void DoctorFindsDerivedInterfacesAndExplainsWithoutLeakingValues()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Types.cs"), """
+            interface IFetch<T> : IStreamRequest<T> { }
+            interface IPage<T> : IFetch<T> { }
+            record Orders(string Password = "hidden") : IPage<int>;
+            record Missing() : IRequest;
+            class Handle : IStreamRequestHandler<Orders,int> { }
+            class Rules : AbstractValidator<Orders> { }
+            """);
+        Run("doctor", temp.Path).Should().Contain("Missing | handler candidates: 0");
+        Run("inspect", "streams", temp.Path, "--detail", "-o", "json").Should().Contain("Orders : IPage<int>");
+        var report = Run("explain", "Orders", temp.Path);
+        report.Should().Contain("validator: Rules");
+        report.Should().Contain("handler: Handle");
+        report.Should().NotContain("hidden");
+    }
+
+    [Fact]
+    public void RestoreMissing_PreservesEditedFiles()
+    {
+        using var temp = new TempDirectory();
+        string[] args = ["feature", "add", "Orders", temp.Path];
+        Run([.. args, "--write"]);
+        var folder = Path.Combine(temp.Path, "Orders", "Api");
+        var file = Path.Combine(folder, "Program.cs");
+        var original = File.ReadAllText(file);
+        File.Delete(file);
+        File.WriteAllText(Path.Combine(folder, "Feature.cs"), "// edit");
+        Run([.. args, "--restore-missing"]).Should().Contain("Api/Program.cs");
+        File.ReadAllText(file).Should().Be(original);
+        File.ReadAllText(Path.Combine(folder, "Feature.cs")).Should().Be("// edit");
+        Run([.. args, "--restore-missing"]).Should().Contain("No missing files.");
+    }
+
     private static string Run(params string[] args)
     {
         var exitCode = Execute(args, out var output, out var error, FixedTimestamp);

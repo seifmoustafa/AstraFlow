@@ -1,0 +1,6 @@
+# Public XML documentation member IDs for AstraFlow.Testing.AspNetCore (net10.0).
+M:AstraFlow.Testing.AspNetCore.ApiTestHost.CreateClient
+M:AstraFlow.Testing.AspNetCore.ApiTestHost.DisposeAsync
+M:AstraFlow.Testing.AspNetCore.ApiTestHost.InScopeAsync``1(System.Func{System.IServiceProvider,System.Threading.CancellationToken,System.Threading.Tasks.Task{``0}},System.Threading.CancellationToken)
+M:AstraFlow.Testing.AspNetCore.ApiTestHost.StartAsync(System.Action{Microsoft.AspNetCore.Builder.WebApplication},System.Action{Microsoft.AspNetCore.Builder.WebApplicationBuilder},System.Threading.CancellationToken)
+T:AstraFlow.Testing.AspNetCore.ApiTestHost

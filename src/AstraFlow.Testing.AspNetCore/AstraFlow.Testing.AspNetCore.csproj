@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PackageId>AstraFlow.Testing.AspNetCore</PackageId>
+    <Title>AstraFlow Testing ASP.NET Core</Title>
+    <Description>In-process HTTP endpoint testing with isolated application hosts and scoped service fixtures.</Description>
+    <PackageTags>astraflow;http;testing;dotnet;aspnetcore;testhost</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

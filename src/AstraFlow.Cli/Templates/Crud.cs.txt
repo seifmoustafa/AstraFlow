@@ -1,0 +1,48 @@
+#nullable enable
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using AstraFlow.Features;
+
+namespace Features.__Feature__;
+
+// The host controls authorization, persistence, transactions and endpoint exposure.
+public sealed record Item(Guid Id, string Name);
+public sealed record Find(Guid Id);
+public sealed record Create(string Name);
+public sealed record Update(Guid Id, string Name);
+public sealed record Delete(Guid Id);
+
+public interface IStore
+{
+    Task<Item?> FindAsync(Guid id, CancellationToken token);
+    Task<Item> CreateAsync(string name, CancellationToken token);
+    Task<bool> UpdateAsync(Guid id, string name, CancellationToken token);
+    Task<bool> DeleteAsync(Guid id, CancellationToken token);
+}
+
+// Register only the operations your application permits.
+public sealed class ReadItem(IStore store) : IFeature<Find, Item?>
+{
+    public Task<Item?> ExecuteAsync(Find input, CancellationToken token) =>
+        input.Id == Guid.Empty ? Task.FromResult<Item?>(null) : store.FindAsync(input.Id, token);
+}
+
+public sealed class CreateItem(IStore store) : IFeature<Create, Item?>
+{
+    public async Task<Item?> ExecuteAsync(Create input, CancellationToken token) =>
+        string.IsNullOrWhiteSpace(input.Name) ? null : await store.CreateAsync(input.Name.Trim(), token);
+}
+
+public sealed class UpdateItem(IStore store) : IFeature<Update, bool>
+{
+    public async Task<bool> ExecuteAsync(Update input, CancellationToken token) =>
+        input.Id != Guid.Empty && !string.IsNullOrWhiteSpace(input.Name)
+            && await store.UpdateAsync(input.Id, input.Name.Trim(), token);
+}
+
+public sealed class DeleteItem(IStore store) : IFeature<Delete, bool>
+{
+    public async Task<bool> ExecuteAsync(Delete input, CancellationToken token) =>
+        input.Id != Guid.Empty && await store.DeleteAsync(input.Id, token);
+}

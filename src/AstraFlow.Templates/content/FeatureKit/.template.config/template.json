@@ -1,0 +1,22 @@
+{
+  "author": "AstraFlow Contributors",
+  "classifications": [
+    "Web",
+    "API",
+    "AstraFlow"
+  ],
+  "name": "AstraFlow feature API",
+  "identity": "AstraFlow.Templates.FeatureApi",
+  "shortName": "astraflow-api",
+  "sourceName": "FeatureKit",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "primaryOutputs": [
+    {
+      "path": "FeatureKit.csproj"
+    }
+  ]
+}

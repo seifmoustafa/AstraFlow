@@ -1062,6 +1062,67 @@ public static partial class Maps { [AstraGenerateMapping] public static partial 
         trackedOutputs.Should().ContainSingle(output => output.Reason == IncrementalStepRunReason.Modified);
     }
 
+    [Fact]
+    public void ConstructorOnly_PreservesHostValuesAndConvertsTypedId()
+    {
+        const string source = """
+#nullable enable
+using AstraFlow.Mapper;
+public sealed record Input(int ProductId, string Name, string Role);
+public readonly record struct ProductId(int Value);
+public sealed record Command(
+    [AstraValueConverter(typeof(Maps), nameof(Maps.ToId))] ProductId ProductId,
+    string Name)
+{
+    public string Role { get; init; } = "host";
+    public bool Enabled => true;
+}
+public static partial class Maps
+{
+    public static ProductId ToId(int value) => new(value);
+    [AstraGenerateMapping(ConstructorOnly = true)]
+    public static partial Command Convert(Input request);
+    public static string Test() {
+        var output = Convert(new Input(42, "blue", "admin"));
+        return output.ProductId.Value + "/" + output.Name + "/" + output.Role;
+    }
+}
+""";
+        var (compilation, result) = Generate(source);
+        AssertNoGeneratorDiagnostics(result);
+        AssertNoCompilationErrors(compilation);
+        using var stream = new MemoryStream();
+        compilation.Emit(stream).Success.Should().BeTrue();
+        var assembly = Assembly.Load(stream.ToArray());
+        var output = assembly.GetType("Maps")!.GetMethod("Test")!.Invoke(null, null);
+        output!.ToString().Should().Be("42/blue/host");
+
+        Generate(source.Replace("(ConstructorOnly = true)", "")).Result.Diagnostics
+            .Single().Id.Should().Be("AFM001");
+    }
+
+    [Theory]
+    [InlineData("public record Output(int Password);")]
+    [InlineData("public record Output(int Id) { public required string Extra { get; init; } }")]
+    [InlineData("public record Output(int Id) { public Output() : this(1) {} }")]
+    [InlineData("public record Output([AstraValueConverter(typeof(Maps), \"Missing\")] int Id);")]
+    [InlineData("public record Output { public int Id { get; init; } }")]
+    public void ConstructorOnly_RejectsUnsupportedOrSensitiveInputs(string output)
+    {
+        var (_, result) = Generate($$"""
+using AstraFlow.Mapper;
+public record Input(int Id, int Password);
+{{output}}
+public static partial class Maps
+{
+    [AstraGenerateMapping(ConstructorOnly = true)]
+    public static partial Output Convert(Input request);
+}
+""");
+        result.Diagnostics.Single().Id.Should().Be("AFM001");
+        result.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
     private static (Compilation Compilation, GeneratorDriverRunResult Result) Generate(string source)
     {
         var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.Preview);

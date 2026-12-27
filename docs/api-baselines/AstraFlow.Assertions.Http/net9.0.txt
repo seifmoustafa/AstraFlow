@@ -1,0 +1,6 @@
+# Public XML documentation member IDs for AstraFlow.Assertions.Http (net9.0).
+M:AstraFlow.Assertions.Http.HttpJsonAssertions.HaveJsonAtAsync(AstraFlow.Assertions.HttpResponseMessageAssertions,System.String,System.String,System.Threading.CancellationToken)
+M:AstraFlow.Assertions.Http.HttpJsonAssertions.HaveJsonEquivalentToAsync(AstraFlow.Assertions.HttpResponseMessageAssertions,System.String,System.Threading.CancellationToken)
+M:AstraFlow.Assertions.Http.HttpJsonAssertions.HaveProblemDetailsAsync(AstraFlow.Assertions.HttpResponseMessageAssertions,System.Net.HttpStatusCode,System.String,System.Threading.CancellationToken)
+M:AstraFlow.Assertions.Http.HttpJsonAssertions.HaveValidationProblemAsync(AstraFlow.Assertions.HttpResponseMessageAssertions,System.Net.HttpStatusCode,System.Collections.Generic.IEnumerable{System.String},System.Threading.CancellationToken)
+T:AstraFlow.Assertions.Http.HttpJsonAssertions

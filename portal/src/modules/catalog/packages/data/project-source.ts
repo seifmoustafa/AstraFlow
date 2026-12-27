@@ -141,6 +141,7 @@ export function readPackageProjectSources(): PackageProjectSource[] {
       tags,
       targetFrameworks,
       packAsTool: (readXmlTag(xml, 'PackAsTool') ?? '').toLowerCase() === 'true',
+      packAsTemplate: readXmlTag(xml, 'PackageType')?.toLowerCase() === 'template',
       toolCommandName: readXmlTag(xml, 'ToolCommandName'),
       includesBuildOutput:
         (readXmlTag(xml, 'IncludeBuildOutput') ?? 'true').toLowerCase() !==

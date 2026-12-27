@@ -35,22 +35,26 @@ export const CURATED_DOC_ORDER: readonly string[] = [
   'overview',
   'getting-started',
   'package-selection',
+  'feature-kit',
   'architecture',
   'compatibility',
   // 2. Mediator & Pipelines
   'mediator',
   'pipelines',
   'notifications-and-streams',
+  'request-policies',
   'generated-dispatch',
   // 3. Mapping & Projections
   'mapper',
   'convention-mapping',
   'projections',
   'generated-mapping',
+  'mapping-upgrades',
   'secure-ids',
   // 4. Framework Integrations
   'aspnetcore',
   'entity-framework-core',
+  'messaging',
   'fluentvalidation',
   'opentelemetry',
   // 5. Testing, Diagnostics & Tooling
@@ -60,28 +64,33 @@ export const CURATED_DOC_ORDER: readonly string[] = [
   'analyzers',
   'cli',
   'migration-and-troubleshooting',
+  'http-testing',
 ];
 
 const CATEGORY_BY_SLUG: Record<string, DocCategory> = {
   overview: 'Getting Started',
   'getting-started': 'Getting Started',
   'package-selection': 'Getting Started',
+  'feature-kit': 'Getting Started',
   architecture: 'Getting Started',
   compatibility: 'Getting Started',
 
   mediator: 'Mediator & Pipelines',
   pipelines: 'Mediator & Pipelines',
   'notifications-and-streams': 'Mediator & Pipelines',
+  'request-policies': 'Mediator & Pipelines',
   'generated-dispatch': 'Mediator & Pipelines',
 
   mapper: 'Mapping & Projections',
   'convention-mapping': 'Mapping & Projections',
   projections: 'Mapping & Projections',
   'generated-mapping': 'Mapping & Projections',
+  'mapping-upgrades': 'Mapping & Projections',
   'secure-ids': 'Mapping & Projections',
 
   aspnetcore: 'Framework Integrations',
   'entity-framework-core': 'Framework Integrations',
+  'messaging': 'Framework Integrations',
   fluentvalidation: 'Framework Integrations',
   opentelemetry: 'Framework Integrations',
 
@@ -91,6 +100,7 @@ const CATEGORY_BY_SLUG: Record<string, DocCategory> = {
   analyzers: 'Testing, Diagnostics & Tooling',
   cli: 'Testing, Diagnostics & Tooling',
   'migration-and-troubleshooting': 'Testing, Diagnostics & Tooling',
+  'http-testing': 'Testing, Diagnostics & Tooling',
 };
 
 export function classifyDocCategory(slugPath: string): DocCategory {

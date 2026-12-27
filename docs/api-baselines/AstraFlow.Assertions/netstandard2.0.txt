@@ -201,12 +201,14 @@ M:AstraFlow.Assertions.EnumAssertionExtensions.NotHaveFlag``1(AstraFlow.Assertio
 M:AstraFlow.Assertions.EquivalencyOptions.Excluding(System.String[])
 M:AstraFlow.Assertions.EquivalencyOptions.ExcludingPath(System.String[])
 M:AstraFlow.Assertions.EquivalencyOptions.IgnoringCollectionOrder
+M:AstraFlow.Assertions.EquivalencyOptions.IgnoringCollectionOrderAt(System.String)
 M:AstraFlow.Assertions.EquivalencyOptions.IncludingFields
 M:AstraFlow.Assertions.EquivalencyOptions.IncludingPath(System.String[])
 M:AstraFlow.Assertions.EquivalencyOptions.Using``1(System.Collections.Generic.IEqualityComparer{``0})
 M:AstraFlow.Assertions.EquivalencyOptions.Using``1(System.String,System.Collections.Generic.IEqualityComparer{``0})
 M:AstraFlow.Assertions.EquivalencyOptions.WithMaximumDepth(System.Int32)
 M:AstraFlow.Assertions.EquivalencyOptions.WithStrictOrdering
+M:AstraFlow.Assertions.EquivalencyOptions.WithStrictOrderingAt(System.String)
 M:AstraFlow.Assertions.EventMonitor.Dispose
 M:AstraFlow.Assertions.EventMonitor.Watch(System.String,System.Action{System.EventHandler},System.Action{System.EventHandler})
 M:AstraFlow.Assertions.EventMonitor.WatchPropertyChanged(System.Action{System.ComponentModel.PropertyChangedEventHandler},System.Action{System.ComponentModel.PropertyChangedEventHandler})
@@ -417,6 +419,9 @@ M:AstraFlow.Assertions.ObjectAssertions`1.NotBeSameAs(System.Object)
 M:AstraFlow.Assertions.ObjectAssertions`1.NotHaveFlag(System.Enum)
 M:AstraFlow.Assertions.ObjectAssertions`1.NotMatch(System.Func{`0,System.Boolean})
 M:AstraFlow.Assertions.PropertyAssertionExtensions.HaveProperty``2(AstraFlow.Assertions.ObjectAssertions{System.Object},System.Linq.Expressions.Expression{System.Func{``0,``1}})
+M:AstraFlow.Assertions.ResultAdapter`2.#ctor(System.Func{`0,System.Boolean},System.Func{`0,`1})
+M:AstraFlow.Assertions.ResultAdapter`2.ShouldFail(`0)
+M:AstraFlow.Assertions.ResultAdapter`2.ShouldSucceed(`0)
 M:AstraFlow.Assertions.StreamAssertions.BeAtBeginning
 M:AstraFlow.Assertions.StreamAssertions.BeAtEnd
 M:AstraFlow.Assertions.StreamAssertions.BeNull
@@ -621,6 +626,7 @@ T:AstraFlow.Assertions.NumericAssertionExtensions
 T:AstraFlow.Assertions.ObjectAssertions`1
 T:AstraFlow.Assertions.PropertyAssertionExtensions
 T:AstraFlow.Assertions.PropertyAssertions`1
+T:AstraFlow.Assertions.ResultAdapter`2
 T:AstraFlow.Assertions.SingleItemAssertions`1
 T:AstraFlow.Assertions.StreamAssertions
 T:AstraFlow.Assertions.StringAssertions

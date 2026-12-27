@@ -36,7 +36,7 @@ app.MapPost("/orders", async (CreateOrder cmd, ISender sender, CancellationToken
 
 app.Run();`,
     docHref: '/docs/mediator',
-    secondaryLinkHrefs: ['/docs/getting-started', '/docs/generated-dispatch'],
+    secondaryLinkHrefs: ['/docs/getting-started', '/docs/generated-dispatch', '/docs/feature-kit', '/docs/request-policies'],
   },
   {
     stepNumber: '03',
@@ -63,7 +63,7 @@ public static Task<List<OrderSummaryDto>> GetRecentOrdersAsync(
         .ProjectTo<OrderSummaryDto>(mapper)
         .ToListAsync(ct);`,
     docHref: '/docs/mapper',
-    secondaryLinkHrefs: ['/docs/generated-mapping', '/docs/compatibility'],
+    secondaryLinkHrefs: ['/docs/generated-mapping', '/docs/compatibility', '/docs/mapping-upgrades'],
   },
   {
     stepNumber: '04',
@@ -116,7 +116,7 @@ result.Sku.Should().Be("SKU-42");
 Func<Task> act = () => sender.Send(new CreateOrder("SKU-42", 2), ct);
 await act.Should().NotThrowAsync();`,
     docHref: '/docs/testing',
-    secondaryLinkHrefs: ['/docs/assertions', '/docs/package-selection'],
+    secondaryLinkHrefs: ['/docs/assertions', '/docs/package-selection', '/docs/http-testing', '/docs/messaging'],
   },
 ];
 

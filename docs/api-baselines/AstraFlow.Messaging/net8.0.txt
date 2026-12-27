@@ -1,0 +1,16 @@
+# Public XML documentation member IDs for AstraFlow.Messaging (net8.0).
+M:AstraFlow.Messaging.IMessageConsumer`1.ConsumeAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.IMessagePublisher`1.PublishAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.InMemoryMessageBus`1.#ctor(System.Collections.Generic.IEnumerable{AstraFlow.Messaging.IMessageConsumer{`0}})
+M:AstraFlow.Messaging.InMemoryMessageBus`1.PublishAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.MessageDelivery`1.#ctor(System.Guid,`0)
+M:AstraFlow.Messaging.MessageTelemetry.ConsumeAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.MessageTelemetry.PublishAsync(System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Threading.CancellationToken)
+P:AstraFlow.Messaging.InMemoryMessageBus`1.CompletedMessageIds
+P:AstraFlow.Messaging.MessageDelivery`1.Message
+P:AstraFlow.Messaging.MessageDelivery`1.MessageId
+T:AstraFlow.Messaging.IMessageConsumer`1
+T:AstraFlow.Messaging.IMessagePublisher`1
+T:AstraFlow.Messaging.InMemoryMessageBus`1
+T:AstraFlow.Messaging.MessageDelivery`1
+T:AstraFlow.Messaging.MessageTelemetry

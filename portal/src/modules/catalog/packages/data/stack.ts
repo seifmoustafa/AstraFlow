@@ -143,7 +143,9 @@ export function resolvePackageStack<TPackage extends AstraFlowPackageData>(
   const frameworkPackages =
     runtimePackages.length > 0
       ? runtimePackages
-      : selectedPackages.filter((pkg) => pkg.targetFrameworks.length > 0);
+      : selectedPackages.filter((pkg) =>
+          pkg.distribution.assetType !== 'dotnet-template' && pkg.targetFrameworks.length > 0,
+        );
   const candidates = Array.from(
     new Set(frameworkPackages.flatMap((pkg) => pkg.targetFrameworks)),
   ).sort(compareTargetFramework);

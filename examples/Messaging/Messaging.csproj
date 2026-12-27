@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/AstraFlow/AstraFlow.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.MassTransit/AstraFlow.Messaging.MassTransit.csproj" />
     <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.13" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
   </ItemGroup>

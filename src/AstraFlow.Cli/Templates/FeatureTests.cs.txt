@@ -20,5 +20,8 @@ public class __Feature__Tests
         var error = await Assert.ThrowsAsync<AstraFlowValidationException>(
             () => feature.SendAsync(command with { Name = " " }));
         error.ToProblemDetailsErrors().ShouldContainOnlyValidationErrorsFor("Name");
+        var notes = await Assert.ThrowsAsync<AstraFlowValidationException>(
+            () => feature.SendAsync(command with { Notes = new string('x', 501) }));
+        notes.ToProblemDetailsErrors().ShouldContainOnlyValidationErrorsFor("Notes");
     }
 }

@@ -19,6 +19,21 @@ public sealed class ConventionMemberMappingExpression<TSource, TDestination, TDe
     }
 
     /// <summary>
+    /// Writes the selected value only when present. An omitted value preserves the current
+    /// destination member. A present null follows normal null substitution and assignment rules.
+    /// </summary>
+    public ConventionMemberMappingExpression<TSource, TDestination, TDestinationMember> MapWhenPresent(
+        Expression<Func<TSource, PatchValue<TDestinationMember>>> sourceMember)
+    {
+        var property = GetProperty(sourceMember, nameof(sourceMember));
+        if (sourceMember.Body is not MemberExpression { Expression: ParameterExpression parameter } ||
+            parameter != sourceMember.Parameters[0] || property.GetMethod?.IsPublic != true)
+            throw new ArgumentException("Select a direct public source property.", nameof(sourceMember));
+        _definition.SetPatch(property.Name, sourceMember.Compile());
+        return this;
+    }
+
+    /// <summary>
     /// Maps the destination member from an explicitly selected source member.
     /// </summary>
     /// <typeparam name="TSourceMember">The source member type.</typeparam>

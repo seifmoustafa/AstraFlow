@@ -1,0 +1,83 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using Xunit;
+
+namespace AstraFlow.Messaging.Tests;
+
+public sealed class MessageBusTests
+{
+    [Fact]
+    public async Task DeliveryPreservesOrderAndDoesNotHideReplays()
+    {
+        List<int> calls = [];
+        var bus = new InMemoryMessageBus<string>(
+            [new Consumer((_, _) => calls.Add(1)), new Consumer((_, _) => calls.Add(2))]);
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "private");
+        await bus.PublishAsync(delivery);
+        await bus.PublishAsync(delivery);
+        Assert.Equal([1, 2, 1, 2], calls);
+        Assert.Equal([delivery.MessageId, delivery.MessageId], bus.CompletedMessageIds);
+    }
+
+    [Fact]
+    public async Task FailureStopsDeliveryAndDoesNotLeakIntoTelemetry()
+    {
+        ConcurrentQueue<Activity> spans = new();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == "AstraFlow.Messaging",
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = spans.Enqueue
+        };
+        ActivitySource.AddActivityListener(listener);
+        using var root = new Activity("root").Start();
+        var failure = new InvalidOperationException("private");
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "private");
+        var bus = new InMemoryMessageBus<string>(
+            [new Consumer((_, _) => throw failure), new Consumer((_, _) => Assert.Fail())]);
+
+        Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(delivery)));
+        Assert.Empty(bus.CompletedMessageIds);
+        var trace = spans.Where(a => a.TraceId == root.TraceId).ToArray();
+        Assert.Equal(2, trace.Length);
+        Assert.Equal(trace[1].SpanId, trace[0].ParentSpanId);
+        Assert.All(trace, span =>
+        {
+            Assert.Equal(ActivityStatusCode.Error, span.Status);
+            Assert.Null(span.StatusDescription);
+            Assert.Empty(span.Tags);
+            Assert.Empty(span.Events);
+        });
+    }
+
+    [Fact]
+    public async Task CancellationBetweenConsumersStopsDispatch()
+    {
+        using var source = new CancellationTokenSource();
+        var bus = new InMemoryMessageBus<string>(
+        [
+            new Consumer((_, token) => { Assert.Equal(source.Token, token); source.Cancel(); }),
+            new Consumer((_, _) => Assert.Fail())
+        ]);
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "example");
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => bus.PublishAsync(delivery, source.Token));
+        Assert.Empty(bus.CompletedMessageIds);
+    }
+
+    [Fact]
+    public void DeliveryRejectsInvalidInputs()
+    {
+        Assert.Throws<ArgumentException>(() => new MessageDelivery<string>(Guid.Empty, "example"));
+        Assert.Throws<ArgumentNullException>(() => new MessageDelivery<string>(Guid.NewGuid(), null!));
+        Assert.Throws<ArgumentException>(() => new InMemoryMessageBus<string>([null!]));
+    }
+
+    private sealed class Consumer(Action<MessageDelivery<string>, CancellationToken> callback) : IMessageConsumer<string>
+    {
+        public Task ConsumeAsync(MessageDelivery<string> delivery, CancellationToken cancellationToken)
+        {
+            callback(delivery, cancellationToken);
+            return Task.CompletedTask;
+        }
+    }
+}

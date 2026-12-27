@@ -26,6 +26,16 @@ export const PACKAGE_RELEASES: readonly PackageReleaseEntry[] = [
   { packageId: 'AstraFlow.AspNetCore', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
   { packageId: 'AstraFlow.FluentValidation', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
   { packageId: 'AstraFlow.OpenTelemetry', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Features', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Templates', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Authorization', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Caching', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Resilience', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Assertions.Http', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Testing.AspNetCore', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Messaging', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Messaging.MassTransit', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Outbox.EntityFrameworkCore', release: { availability: 'planned', targetVersion: '2.7.0' } },
 ];
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;

@@ -1,0 +1,10 @@
+# Public XML documentation member IDs for AstraFlow.Features (net8.0).
+M:AstraFlow.Features.FeatureRegistration.AddAstraFlowFeature``3(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+M:AstraFlow.Features.FeatureRequest`3.#ctor(`1)
+M:AstraFlow.Features.Feature`3.#ctor(AstraFlow.Mediator.ISender)
+M:AstraFlow.Features.Feature`3.RunAsync(`1,System.Threading.CancellationToken)
+M:AstraFlow.Features.IFeature`2.ExecuteAsync(`0,System.Threading.CancellationToken)
+T:AstraFlow.Features.FeatureRegistration
+T:AstraFlow.Features.FeatureRequest`3
+T:AstraFlow.Features.Feature`3
+T:AstraFlow.Features.IFeature`2

@@ -171,9 +171,18 @@ internal sealed class ConventionObjectMappingRule : IDeclaredObjectMappingRule
             return;
         }
 
-        var value = member.SourceValueFactory is null
-            ? null
-            : member.SourceValueFactory(source);
+        object? value;
+        if (member.Configuration?.ReadPatch is { } readPatch)
+        {
+            var patch = readPatch(source);
+            if (!patch.Present)
+                return;
+            value = patch.Value;
+        }
+        else
+        {
+            value = member.SourceValueFactory?.Invoke(source);
+        }
 
         value = ConvertValue(
             value,

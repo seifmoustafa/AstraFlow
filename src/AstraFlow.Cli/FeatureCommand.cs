@@ -6,28 +6,34 @@ namespace AstraFlow.Cli;
 
 internal static class FeatureCommand
 {
-    private const string Usage = "astraflow feature inspect [directory]\nastraflow feature add Name [directory] [--write]";
-    private static readonly string[] Files =
-        ["Api/Api.csproj", "Api/Program.cs", "Api/Feature.cs", "Tests/Tests.csproj", "Tests/FeatureTests.cs"];
+    internal const string Usage = "astraflow feature inspect [directory]\nastraflow feature add Name [directory] [--preset minimal|mvc|library|worker|slice|crud] [--check|--write|--restore-missing]";
 
     internal static CliResult Run(string[] args)
     {
         if (args is ["--help" or "-h"]) return CliResult.Success(Usage);
         var write = args is [.., "--write"];
-        if (write) args = args[..^1];
+        var check = args is [.., "--check"];
+        var restore = args is [.., "--restore-missing"];
+        if (write || check || restore) args = args[..^1];
+        else if (args is ["inspect"]) return Inspect(".");
+        else if (args is ["inspect", var path] && !path.StartsWith('-')) return Inspect(path);
+        var preset = "minimal";
+        if (args is [.., "--preset", var selected])
+        {
+            preset = selected;
+            args = args[..^2];
+        }
         if (args.Any(a => a.StartsWith('-') || string.IsNullOrWhiteSpace(a))) return CliResult.Fail(Usage);
 
         return args switch
         {
-            ["inspect"] when !write => Inspect("."),
-            ["inspect", var root] when !write => Inspect(root),
-            ["add", var name] => Add(name, ".", write),
-            ["add", var name, var root] => Add(name, root, write),
+            ["add", var name] => Add(name, ".", preset, write, check, restore),
+            ["add", var name, var root] => Add(name, root, preset, write, check, restore),
             _ => CliResult.Fail(Usage)
         };
     }
 
-    private static CliResult Add(string name, string root, bool write)
+    private static CliResult Add(string name, string root, string preset, bool write, bool check, bool restore)
     {
         if (!Regex.IsMatch(name, @"\A[A-Z][a-zA-Z0-9]{0,63}\z", RegexOptions.CultureInvariant)
             || Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -40,25 +46,56 @@ internal static class FeatureCommand
                 return CliResult.Fail("Choose a directory without symbolic links or junctions.");
 
         var destination = Path.Combine(parent.FullName, name);
+        var files = Starter.Render(name, preset);
+        if (restore)
+        {
+            if (!Directory.Exists(destination) || File.GetAttributes(destination).HasFlag(FileAttributes.ReparsePoint))
+                return CliResult.Fail("Choose an existing unlinked starter directory.");
+            var restored = new List<string>();
+            foreach (var (file, expected) in files)
+            {
+                var path = Path.Combine(destination, file);
+                var folder = Path.GetDirectoryName(path)!;
+                if (!Directory.Exists(folder) || File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint))
+                    return CliResult.Fail("Restoring files requires existing unlinked project folders.");
+                if (File.Exists(path)) continue;
+                using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                using var writer = new StreamWriter(target);
+                writer.Write(expected);
+                restored.Add(file);
+            }
+            return CliResult.Success(restored.Count == 0 ? "No missing files." : string.Join(Environment.NewLine, restored));
+        }
+        if (check)
+        {
+            if (!Directory.Exists(destination) || File.GetAttributes(destination).HasFlag(FileAttributes.ReparsePoint))
+                return CliResult.Fail("Choose an existing unlinked starter directory.");
+            var changed = new List<string>();
+            foreach (var (file, expected) in files)
+            {
+                var path = Path.Combine(destination, file);
+                if (!File.Exists(path) || File.GetAttributes(Path.GetDirectoryName(path)!).HasFlag(FileAttributes.ReparsePoint)
+                    || File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)
+                    || File.ReadAllText(path) != expected)
+                    changed.Add(file);
+            }
+            return changed.Count == 0 ? CliResult.Success("Starter files match.") :
+                CliResult.Fail("Missing or changed files: " + string.Join(", ", changed));
+        }
         if (Directory.Exists(destination) || File.Exists(destination))
             return CliResult.Fail("Destination already exists. Choose a new name or directory.");
 
-        var listing = string.Join(Environment.NewLine, Files.Select(f => $"{name}/{f}"));
+        var listing = string.Join(Environment.NewLine, files.Keys.Select(f => $"{name}/{f}"));
         if (!write) return CliResult.Success($"Preview only. Pass --write to create:{Environment.NewLine}{listing}");
 
         var stage = Directory.CreateDirectory(Path.Combine(parent.FullName, $".astraflow-{Guid.NewGuid():N}"));
         try
         {
-            foreach (var file in Files)
+            foreach (var (file, content) in files)
             {
                 var path = Path.Combine(stage.FullName, file);
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                using var reader = new StreamReader(typeof(FeatureCommand).Assembly
-                    .GetManifestResourceStream("Starter." + Path.GetFileName(file))
-                    ?? throw new InvalidOperationException("Missing starter resource."));
-                File.WriteAllText(path, reader.ReadToEnd()
-                    .Replace("__Feature__", name, StringComparison.Ordinal)
-                    .Replace("__Version__", typeof(FeatureCommand).Assembly.GetName().Version!.ToString(3), StringComparison.Ordinal));
+                File.WriteAllText(path, content);
             }
             Directory.Move(stage.FullName, destination);
         }
@@ -82,9 +119,10 @@ internal static class FeatureCommand
                 var owner = type.Identifier.ValueText;
                 foreach (var contract in type.BaseList?.Types ?? default)
                 {
-                    var generic = contract.Type.DescendantNodesAndSelf().OfType<GenericNameSyntax>().FirstOrDefault();
-                    if (generic?.Identifier.ValueText is "AbstractValidator" or "IRequest" or "IRequestHandler" or "IStreamRequest" or "IStreamRequestHandler")
-                        lines.Add($"{owner} implements {generic.Identifier.ValueText}");
+                    var name = SourceContracts.Name(contract.Type);
+                    if (name is "AbstractValidator" or "IRequest" or "IRequestHandler" or "IStreamRequest" or "IStreamRequestHandler"
+                        or "ICommand" or "IQuery" or "IStreamQuery" or "IFeature" or "IPipelineBehavior")
+                        lines.Add($"{owner} implements {name}");
                 }
                 foreach (var attribute in type.DescendantNodes().OfType<AttributeSyntax>())
                 {
@@ -120,7 +158,7 @@ internal static class FeatureCommand
     private static string Limit(ExpressionSyntax? value) =>
         value is LiteralExpressionSyntax { Token.Value: int length } ? length.ToString(System.Globalization.CultureInfo.InvariantCulture) : "?";
 
-    private static IEnumerable<string> Sources(string root)
+    internal static IEnumerable<string> Sources(string root)
     {
         var options = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint };
         foreach (var path in Directory.EnumerateFiles(root, "*.cs", options)) yield return path;

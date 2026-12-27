@@ -1,0 +1,16 @@
+# Public XML documentation member IDs for AstraFlow.Resilience (net9.0).
+M:AstraFlow.Resilience.IIdempotencyStore`2.ExecuteAsync(`0,AstraFlow.Mediator.RequestHandlerDelegate{`1},System.Threading.CancellationToken)
+M:AstraFlow.Resilience.IRequestTransaction.CommitAsync(System.Threading.CancellationToken)
+M:AstraFlow.Resilience.ResilientSenderExtensions.SendWithPolicyAsync(AstraFlow.Mediator.ISender,AstraFlow.Mediator.IRequest,AstraFlow.Resilience.RequestPolicy,System.Threading.CancellationToken)
+M:AstraFlow.Resilience.ResilientSenderExtensions.SendWithPolicyAsync``1(AstraFlow.Mediator.ISender,AstraFlow.Mediator.IRequest{``0},AstraFlow.Resilience.RequestPolicy,System.Threading.CancellationToken,System.Action{System.Exception,AstraFlow.Mediator.RequestExceptionHandlerState{``0}})
+M:AstraFlow.Resilience.WritePolicyRegistration.AddAstraFlowIdempotency``2(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+M:AstraFlow.Resilience.WritePolicyRegistration.AddAstraFlowTransaction``2(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Func{System.IServiceProvider,``0,System.Threading.CancellationToken,System.Threading.Tasks.ValueTask{AstraFlow.Resilience.IRequestTransaction}},System.Func{``1,System.Boolean})
+P:AstraFlow.Resilience.RequestPolicy.MaxAttempts
+P:AstraFlow.Resilience.RequestPolicy.RetryDelay
+P:AstraFlow.Resilience.RequestPolicy.ShouldRetry
+P:AstraFlow.Resilience.RequestPolicy.Timeout
+T:AstraFlow.Resilience.IIdempotencyStore`2
+T:AstraFlow.Resilience.IRequestTransaction
+T:AstraFlow.Resilience.RequestPolicy
+T:AstraFlow.Resilience.ResilientSenderExtensions
+T:AstraFlow.Resilience.WritePolicyRegistration

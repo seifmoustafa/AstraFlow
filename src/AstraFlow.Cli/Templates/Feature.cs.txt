@@ -4,14 +4,19 @@ using AstraFlow.FluentValidation;
 using AstraFlow.Mapper;
 using AstraFlow.Mediator;
 using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
 
-public sealed record __Feature__Request([property: MaxLength(100)] string? Name, string? Notes);
+public sealed record __Feature__Request([MaxLength(100)] string? Name, string? Notes);
 public sealed record __Feature__Command(string? Name, string? Notes = null) : IRequest<__Feature__Response>;
 public sealed record __Feature__Response(string Name);
 
 public sealed class __Feature__Rules : AbstractValidator<__Feature__Command>
 {
-    public __Feature__Rules() => RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
+    public __Feature__Rules()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(80);
+        RuleFor(x => x.Notes).MaximumLength(500);
+    }
 }
 
 public sealed class __Feature__Handler : IRequestHandler<__Feature__Command, __Feature__Response>

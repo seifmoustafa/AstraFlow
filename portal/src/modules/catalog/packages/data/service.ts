@@ -45,6 +45,9 @@ function buildPackageRecord(
   if (meta.kind === 'dotnet-tool' && !source.packAsTool) {
     throw new Error(`${source.id} is cataloged as a .NET tool but its project does not pack as a tool.`);
   }
+  if ((meta.kind === 'dotnet-template') !== source.packAsTemplate) {
+    throw new Error(`${source.id} template metadata differs from its project package type.`);
+  }
   if (meta.kind === 'compiler-tool' && source.includesBuildOutput) {
     throw new Error(`${source.id} is cataloged as compiler tooling but includes a runtime build output.`);
   }
@@ -60,6 +63,8 @@ function buildPackageRecord(
   let assetType: PackageAssetType = 'runtime-library';
   if (source.packAsTool) {
     assetType = 'dotnet-tool';
+  } else if (source.packAsTemplate) {
+    assetType = 'dotnet-template';
   } else if (!source.includesBuildOutput) {
     assetType = 'compiler-analyzer';
   }
@@ -68,6 +73,8 @@ function buildPackageRecord(
   let installKind: PackageInstallKind = 'nuget';
   if (source.packAsTool) {
     installKind = 'dotnet-tool';
+  } else if (source.packAsTemplate) {
+    installKind = 'dotnet-template';
   } else if (privateAssets === 'all') {
     installKind = 'analyzer-private';
   }
@@ -77,12 +84,16 @@ function buildPackageRecord(
   const installCommand = publishedVersion
     ? installKind === 'dotnet-tool'
       ? `dotnet tool install --global ${source.id} --version ${publishedVersion}`
-      : `dotnet add package ${source.id} --version ${publishedVersion}`
+      : installKind === 'dotnet-template'
+        ? `dotnet new install ${source.id}::${publishedVersion}`
+        : `dotnet add package ${source.id} --version ${publishedVersion}`
     : null;
   const packageReferenceXml = publishedVersion
     ? installKind === 'dotnet-tool'
       ? `<!-- Install ${source.id} as a .NET tool, not a PackageReference: ${installCommand} -->`
-      : `<PackageReference Include="${source.id}" Version="${publishedVersion}"${privateAssets === 'all' ? ' PrivateAssets="all"' : ''} />`
+      : installKind === 'dotnet-template'
+        ? `<!-- Install SDK templates separately: ${installCommand} -->`
+        : `<PackageReference Include="${source.id}" Version="${publishedVersion}"${privateAssets === 'all' ? ' PrivateAssets="all"' : ''} />`
     : null;
 
   const distribution: PackageDistribution = {
