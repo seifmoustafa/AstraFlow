@@ -8,6 +8,28 @@ namespace AstraFlow.Mediator.Tests;
 public sealed class AstraFlowMediatorTests
 {
     [Fact]
+    public async Task Send_ReusesContainerArraysWithoutReorderingOrCachingInstances()
+    {
+        var first = new Prefix("A");
+        var second = new Prefix("B");
+        IPipelineBehavior<PingRequest, string>[] shared = [first, second];
+        var services = CreateServices();
+        services.AddSingleton<IEnumerable<IPipelineBehavior<PingRequest, string>>>(shared);
+        using var provider = services.BuildServiceProvider();
+        var sender = provider.GetRequiredService<ISender>();
+        Assert.Equal("ABhandled:one", await sender.Send(new PingRequest("one")));
+        Assert.Same(first, shared[0]);
+        shared[0] = new Prefix("C");
+        Assert.Equal("CBhandled:two", await sender.Send(new PingRequest("two")));
+    }
+
+    private sealed class Prefix(string text) : IPipelineBehavior<PingRequest, string>
+    {
+        public async Task<string> Handle(PingRequest request, RequestHandlerDelegate<string> next, CancellationToken cancellationToken)
+            => text + await next();
+    }
+
+    [Fact]
     public async Task Send_WithRegisteredHandler_DispatchesRequest()
     {
         using var provider = CreateServices().BuildServiceProvider();

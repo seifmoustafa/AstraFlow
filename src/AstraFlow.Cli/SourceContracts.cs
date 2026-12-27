@@ -26,9 +26,20 @@ internal static class SourceContracts
             return CliResult.Fail(usage);
         var root = args.Length == offset ? "." : args[offset];
         if (!Directory.Exists(root)) return CliResult.Fail("Choose an existing source directory.");
-        var types = FeatureCommand.Sources(root).Order(StringComparer.Ordinal)
-            .SelectMany(path => CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot()
-                .DescendantNodes().OfType<TypeDeclarationSyntax>()).ToArray();
+        var types = new List<TypeDeclarationSyntax>();
+        var registrations = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var path in FeatureCommand.Sources(root).Order(StringComparer.Ordinal))
+        {
+            var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(path)).GetRoot();
+            types.AddRange(tree.DescendantNodes().OfType<TypeDeclarationSyntax>());
+            foreach (var call in tree.DescendantNodes().OfType<InvocationExpressionSyntax>())
+            {
+                var method = call.Expression is MemberAccessExpressionSyntax access ? access.Name : call.Expression;
+                if (method is GenericNameSyntax { Identifier.ValueText: "AddAstraFlowFeature", Arity: 3 } registration
+                    && Name(registration.TypeArgumentList.Arguments[0]) is { } feature)
+                    registrations[feature] = registrations.GetValueOrDefault(feature) + 1;
+            }
+        }
         var contracts = new HashSet<string>(StringComparer.Ordinal) { "IRequest", "IStreamRequest" };
         bool added;
         do
@@ -40,6 +51,7 @@ internal static class SourceContracts
         } while (added);
 
         var requests = new List<string>();
+        var features = new List<string>();
         var links = new List<(string Request, string Role, string Owner)>();
         foreach (var type in types)
         {
@@ -50,6 +62,8 @@ internal static class SourceContracts
                 if (Name(item.Type) is { } contract && contracts.Contains(contract))
                     requests.Add(owner);
                 if (Simple(item.Type) is not GenericNameSyntax generic) continue;
+                if (generic.Identifier.ValueText == "IFeature" && generic.Arity == 2)
+                    features.Add(owner);
                 var role = generic.Identifier.ValueText switch
                 {
                     "IRequestHandler" or "IStreamRequestHandler" => "handler",
@@ -65,7 +79,10 @@ internal static class SourceContracts
         var report = new List<string> { "Partial source inventory by simple name. Confirm runtime registrations, policies and order separately." };
         var names = requests.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
             .Where(name => !explain || name == args[0]).ToArray();
-        if (explain && names.Length == 0) return CliResult.Fail("No matching request declaration in this source tree.");
+        var operations = features.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Where(name => !explain || name == args[0]).ToArray();
+        if (explain && names.Length == 0 && operations.Length == 0)
+            return CliResult.Fail("No matching request or feature declaration in this source tree.");
         var findings = 0;
         foreach (var name in names)
         {
@@ -81,7 +98,17 @@ internal static class SourceContracts
                 foreach (var link in candidates.OrderBy(l => l.Role, StringComparer.Ordinal))
                     report.Add($"  {link.Role}: {link.Owner}");
         }
-        report.Add($"{names.Length} request names, {findings} requiring review.");
+        foreach (var operation in operations)
+        {
+            var count = registrations.GetValueOrDefault(operation);
+            report.Add($"{operation} | feature registration candidates: {count}");
+            if (count == 1 && features.Count(name => name == operation) == 1) continue;
+            findings++;
+            report.Add(count == 0 ? "  Confirm registration in the host if this operation is enabled."
+                : "  Review ambiguous feature names or registrations.");
+        }
+        var featureSummary = operations.Length == 0 ? "" : $", {operations.Length} feature names";
+        report.Add($"{names.Length} request names{featureSummary}, {findings} requiring review.");
         return CliResult.Success(string.Join(Environment.NewLine, report));
     }
 }

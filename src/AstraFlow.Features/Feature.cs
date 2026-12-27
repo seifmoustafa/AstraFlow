@@ -1,5 +1,6 @@
 using AstraFlow.Mediator;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace AstraFlow.Features;
 
@@ -30,7 +31,7 @@ public sealed class Feature<TFeature, TInput, TOutput>(ISender sender)
 /// <summary>Explicit registration for hosts that have already configured AstraFlow mediator services.</summary>
 public static class FeatureRegistration
 {
-    /// <summary>Registers a scoped feature, its entry point and exactly one request adapter.</summary>
+    /// <summary>Preserves a host registration or adds a scoped feature, then registers its entry point and one adapter.</summary>
     public static IServiceCollection AddAstraFlowFeature<TFeature, TInput, TOutput>(this IServiceCollection services)
         where TFeature : class, IFeature<TInput, TOutput>
     {
@@ -39,7 +40,7 @@ public static class FeatureRegistration
         if (services.Any(item => !item.IsKeyedService && item.ServiceType == contract))
             throw new InvalidOperationException($"A handler is already registered for {typeof(TFeature).Name}.");
 
-        services.AddScoped<TFeature>();
+        services.TryAddScoped<TFeature>();
         services.AddScoped<Feature<TFeature, TInput, TOutput>>();
         services.AddScoped<IRequestHandler<FeatureRequest<TFeature, TInput, TOutput>, TOutput>,
             Adapter<TFeature, TInput, TOutput>>();

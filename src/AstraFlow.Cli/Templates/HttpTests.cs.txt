@@ -2,8 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using AstraFlow.Testing.AspNetCore;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 public sealed class HttpTests
@@ -11,7 +9,7 @@ public sealed class HttpTests
     [Fact]
     public async Task Preview_binds_validates_and_returns_safe_field_errors()
     {
-        await using var host = await ApiTestHost.StartAsync(__ConfigureHost__);
+        await using var host = await ApiTestHost.StartAsync(FeatureStartup.Map, FeatureStartup.Configure);
         using var client = host.CreateClient();
         using var valid = await client.PostAsJsonAsync("/preview", new { name = " Ada " });
         Assert.Equal(HttpStatusCode.OK, valid.StatusCode);

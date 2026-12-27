@@ -58,6 +58,20 @@ public sealed class ResponseCacheTests
     }
 
     [Fact]
+    public async Task CancellationDuringStoreDecisionDiscardsTheFill()
+    {
+        using var stop = new CancellationTokenSource();
+        using var root = new ServiceCollection()
+            .AddAstraFlowResponseCache<Read, int>((_, request) => request.Key, TimeSpan.FromMinutes(1),
+                shouldStore: _ => { stop.Cancel(); return true; })
+            .BuildServiceProvider();
+        var pipeline = root.GetRequiredService<IPipelineBehavior<Read, int>>();
+        var request = new Read(new ResponseCacheKey("a", "key"));
+        Assert.Equal(1, await pipeline.Handle(request, () => Task.FromResult(1), stop.Token));
+        Assert.Equal(2, await pipeline.Handle(request, () => Task.FromResult(2), default));
+    }
+
+    [Fact]
     public async Task BoundedCache_SkipsFailuresAndCancelledReads()
     {
         var services = new ServiceCollection();

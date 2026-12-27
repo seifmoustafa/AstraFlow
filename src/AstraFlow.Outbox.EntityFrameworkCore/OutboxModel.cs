@@ -37,6 +37,8 @@ public static class OutboxModel
         context.Set<OutboxRow>().Add(new OutboxRow
         {
             Id = messageId,
+            // A zero timestamp would put every new message ahead of all due retries.
+            VisibleAt = DateTime.UtcNow.Ticks,
             Lease = Guid.NewGuid(),
             Kind = kind,
             Payload = payload.ToArray(),

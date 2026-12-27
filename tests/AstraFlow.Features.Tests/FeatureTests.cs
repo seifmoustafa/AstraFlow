@@ -24,6 +24,19 @@ public sealed class FeatureTests
     }
 
     [Fact]
+    public async Task HostFactorySuppliesTheFeatureInstance()
+    {
+        var expected = new Trim();
+        var services = new ServiceCollection().AddAstraFlowMediator()
+            .AddScoped(_ => expected)
+            .AddAstraFlowFeature<Trim, string, string>();
+        await using var root = services.BuildServiceProvider(true);
+        await using var scope = root.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Feature<Trim, string, string>>().RunAsync("from factory");
+        Assert.Equal("from factory", Assert.Single(expected.Inputs));
+    }
+
+    [Fact]
     public async Task DispatchesThroughBehaviorsAndStopsAtFirstRejectedItem()
     {
         var services = new ServiceCollection().AddAstraFlowMediator()

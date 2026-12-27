@@ -60,6 +60,31 @@ public static partial class Maps
 
 This requires a primary constructor visible in the same compilation. Each parameter needs one public readable property with a matching name (case-insensitive), compatible scalar type and safe nullability. Missing or ambiguous matches, sensitive names and competing overloads produce `AFM001`. Keep authorization and server-owned values in host code. Validate the HTTP request and command separately.
 
+In 2.7.0, apply `[AstraValueConverter]` to a constructor parameter to transform a matching input, such as converting an integer into a typed ID. The constructor owns the converted value. The generated initializer skips the matching property even when it has a public setter. Use a single accessible constructor and a single converter for that member. The static conversion method and all its enclosing types must be accessible from generated code in another file. A file-local converter or an inaccessible enclosing type produces `AFM001`.
+
+For an optional nested object, name the child mapping method explicitly. The 2.7.0 candidate can reuse a converter for a required value when both the source and destination accept null. This works for constructor arguments and writable properties.
+
+```csharp
+using AstraFlow.Mapper;
+
+public readonly record struct ZoneId(int Value);
+public sealed record AddressInput(string City, int? ZoneId);
+public sealed record Address(string City,
+    [AstraValueConverter(typeof(OrderMaps), nameof(OrderMaps.ToZone))] ZoneId? ZoneId);
+public sealed record OrderInput(AddressInput? Delivery);
+public sealed record Order(
+    [AstraValueConverter(typeof(OrderMaps), nameof(OrderMaps.ToAddress))] Address? Delivery);
+
+public static partial class OrderMaps
+{
+    public static ZoneId ToZone(int value) => new(value);
+    [AstraGenerateMapping] public static partial Address ToAddress(AddressInput source);
+    [AstraGenerateMapping] public static partial Order ToOrder(OrderInput source);
+}
+```
+
+A missing delivery stays null. If the address exists but its zone is absent, the generated code maps the city and leaves the typed ID null. Each conversion reads its input once. A converter with an exact nullable signature still handles null itself. Sensitive names remain blocked, and the generator never searches for a child mapping implicitly. Keep explicit child mappings acyclic.
+
 ## Custom Converters with `[AstraValueConverter]`
 
 When a property needs custom formatting or parsing—such as formatting a timestamp or encoding an identifier—attach `[AstraValueConverter]` to the destination property:

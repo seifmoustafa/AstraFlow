@@ -109,7 +109,7 @@ public sealed class OutboxRelay<TContext> where TContext : DbContext
             await MessageTelemetry.PublishAsync(token => publisher.PublishAsync(delivery, token), cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception error) when (!cancellationToken.IsCancellationRequested)
+        catch (Exception error) when (error is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
             var failures = next.Failures + 1;
@@ -131,12 +131,13 @@ public sealed class OutboxRelay<TContext> where TContext : DbContext
     public async Task<bool> RequeueAsync(Guid messageId, CancellationToken cancellationToken = default)
     {
         var lease = Guid.NewGuid();
+        var visibleAt = clock.GetUtcNow().UtcTicks;
         await using var db = await factory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false);
         var changed = await db.Set<OutboxRow>().Where(row => row.Id == messageId && row.Quarantined)
             .ExecuteUpdateAsync(update => update
                 .SetProperty(row => row.Failures, 0)
                 .SetProperty(row => row.Quarantined, false)
-                .SetProperty(row => row.VisibleAt, 0L)
+                .SetProperty(row => row.VisibleAt, visibleAt)
                 .SetProperty(row => row.Lease, lease), cancellationToken).ConfigureAwait(false);
         return changed == 1;
     }

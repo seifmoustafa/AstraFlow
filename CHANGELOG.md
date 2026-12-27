@@ -26,15 +26,29 @@ All notable AstraFlow changes are tracked here.
 - Test streams with `StreamPipelineTestHarness<TRequest, TResponse>` and inspect declarations with `astraflow inspect streams`.
 - Try a validated, mapped NDJSON order export in the ASP.NET Core sample.
 
-### Breaking Changes
-
-- None.
-
 ### Changed
 
-- None.
+- Explicit object mapping checks rules without allocating a query per item. Array inputs preallocate the destination list, and successful projection lookups avoid temporary match arrays.
+- Generated mappings can preserve nulls when explicit converters handle nested objects and typed IDs. An exact nullable converter still takes precedence.
+- Warn at registration when a built-in cache or idempotency replay can return a response before its authorization gate.
+- Exercise cancellation, redelivery and durable duplicate detection with the RabbitMQ recovery example.
+- Mediator dispatch reuses handler and behavior arrays supplied by dependency injection. Request, stream and notification dispatch avoid redundant copies while keeping registration order.
+- The CLI includes plain-record features in `doctor` and `explain`. Review missing or ambiguous registration candidates alongside request handlers.
+- Generated Minimal API and MVC tests share startup code with the application. Route and service changes now reach the HTTP tests.
+- Mapper generator diagnostics identify converter types that generated code cannot access.
 
 ### Fixed
+
+- Keep ordinary and parameterized projection lookups separate so a missing ordinary projection returns false from `TryGet` instead of throwing an invalid cast.
+- Keep converted constructor values when a writable property has the same name.
+- Reject slice names that would collide with generated C# types before writing files.
+- Preserve a feature factory that the host registered before adding the feature.
+- Discard cache fills cancelled during the storage decision.
+- Reject malformed response bytes in JSON assertions instead of comparing replacement characters.
+- Prevent new outbox arrivals from continually delaying due retries and expired leases.
+- Preserve the retry budget when a transport cancels publication independently of the worker.
+
+### Breaking Changes
 
 - None.
 

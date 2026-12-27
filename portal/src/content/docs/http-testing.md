@@ -48,7 +48,7 @@ Supply `configureBuilder` to register authentication, authorization, controllers
 
 ## Compare response documents
 
-- `HaveJsonEquivalentToAsync` compares entire documents. Object names are case-sensitive, object member order is ignored, array order matters, and numbers must have the same spelling. Duplicate keys are rejected.
+- `HaveJsonEquivalentToAsync` compares entire documents. Object names are case-sensitive, object member order is ignored, array order matters, and numbers must have the same spelling. Duplicate keys are rejected. Responses use the declared character set or UTF-8 by default. Invalid byte sequences fail the assertion without exposing the payload.
 - `HaveJsonAtAsync` accepts a JSON Pointer. Use an empty string for the root, `/items/0` for an array element, `~1` for a slash and `~0` for a tilde. Expected values are JSON text, including the quotes around a JSON string.
 - `HaveProblemDetailsAsync(HttpStatusCode.BadRequest, "urn:invalid")` checks the HTTP status, `application/problem+json` media type, matching integer body status and optional exact type. This deliberately requires a body status even if a server permits omitting it.
 - `HaveValidationProblemAsync` also requires exactly the supplied field names under `errors`. Each must contain a nonempty array of strings. It does not compare localized messages.

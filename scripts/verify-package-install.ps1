@@ -531,6 +531,7 @@ function Test-CliTool {
     }
 
     foreach ($preset in 'minimal', 'mvc', 'worker', 'library') {
+        $firstTest = [Diagnostics.Stopwatch]::StartNew()
         $name = "CreateProduct$preset"
         & $command feature add $name $checkRoot --preset $preset --write
         if ($LASTEXITCODE -ne 0) { throw "Unable to create $preset starter." }
@@ -539,7 +540,54 @@ function Test-CliTool {
         $starter = Join-Path $checkRoot "$name/Tests/Tests.csproj"
         Invoke-DotNetStep "Restore $preset starter" @("restore", $starter, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
         Invoke-DotNetStep "Test $preset starter" @("test", $starter, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
+        Write-Host "$preset generation through first passing test (including restore): $($firstTest.ElapsedMilliseconds) ms"
     }
+
+    # Start with a working application, then prove the slice can be customized and removed.
+    $app = Join-Path $checkRoot "ExistingConsole"
+    Invoke-DotNetStep "Create independent console host" @("new", "console", "-f", "net10.0", "-o", $app, "--no-restore")
+    $project = Join-Path $app "ExistingConsole.csproj"
+    $program = Join-Path $app "Program.cs"
+    $originalProject = [IO.File]::ReadAllBytes($project)
+    $originalProgram = [IO.File]::ReadAllBytes($program)
+    $slice = Join-Path $app "Quote/Quote.cs"
+    & $command feature add Quote $app --preset slice
+    if ($LASTEXITCODE -ne 0 -or (Test-Path (Join-Path $app "Quote"))) { throw "Preview modified the console host." }
+    & $command feature add Quote $app --preset slice --write
+    if ($LASTEXITCODE -ne 0) { throw "Could not add a console operation." }
+    if ([Convert]::ToBase64String([IO.File]::ReadAllBytes($project)) -ne [Convert]::ToBase64String($originalProject) -or
+        [Convert]::ToBase64String([IO.File]::ReadAllBytes($program)) -ne [Convert]::ToBase64String($originalProgram)) {
+        throw "Scaffolding changed the existing project or its entry point."
+    }
+    Invoke-DotNetStep "Reference only the feature package" @("add", $project, "package", "AstraFlow.Features", "--version", $Version, "--no-restore")
+    Invoke-DotNetStep "Add the host service provider" @("add", $project, "package", "Microsoft.Extensions.DependencyInjection", "--version", "10.0.2", "--no-restore")
+    @'
+using AstraFlow.Features;
+using AstraFlow.Mediator;
+using Features.Quote;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddAstraFlowMediator();
+services.AddAstraFlowFeature<Quote, Input, Output>();
+using var root = services.BuildServiceProvider(validateScopes: true);
+using var scope = root.CreateScope();
+var quote = scope.ServiceProvider.GetRequiredService<Feature<Quote, Input, Output>>();
+if (await quote.RunAsync(new Input(" Ada ")) != new Output(true, "Ada") ||
+    await quote.RunAsync(new Input("  ")) != new Output(false, ""))
+    throw new InvalidOperationException("Unexpected operation result.");
+'@ | Set-Content -LiteralPath $program
+    Add-Content -LiteralPath $slice -Value "// Local customization"
+    $edited = (Get-FileHash $slice).Hash
+    & $command feature add Quote $app --preset slice --restore-missing
+    if ($LASTEXITCODE -ne 0 -or (Get-FileHash $slice).Hash -ne $edited) { throw "Recovery changed local edits." }
+    Invoke-DotNetStep "Restore existing console with slice" @("restore", $project, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+    Invoke-DotNetStep "Exercise scoped console operation" @("run", "--project", $project, "-c", $Configuration, "--no-restore", "/p:RestorePackagesPath=$restorePackages")
+    [IO.File]::WriteAllBytes($program, $originalProgram)
+    [IO.File]::WriteAllBytes($project, $originalProject)
+    Remove-Item -LiteralPath $slice
+    Invoke-DotNetStep "Restore original host without AstraFlow" @("restore", $project, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+    Invoke-DotNetStep "Build after removing slice" @("build", $project, "-c", $Configuration, "--no-restore", "/p:RestorePackagesPath=$restorePackages")
 
     $hive = Join-Path $checkRoot "template-hive"
     $template = Join-Path $localSource "AstraFlow.Templates.$Version.nupkg"
@@ -549,6 +597,10 @@ function Test-CliTool {
     foreach ($preset in 'slice', 'crud') {
         & $command feature add "Product$preset" $api --preset $preset --write
         if ($LASTEXITCODE -ne 0) { throw "Unable to add $preset to existing project." }
+    }
+    $previewReport = & $command explain Preview $api
+    if ($LASTEXITCODE -ne 0 -or ($previewReport -join "`n") -notmatch 'Preview \| feature registration candidates: 1') {
+        throw "The installed CLI could not link the template feature to its registration."
     }
     Invoke-DotNetStep "Restore template" @("restore", $api, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
     Invoke-DotNetStep "Build template with additional operations" @("build", $api, "--no-restore", "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")

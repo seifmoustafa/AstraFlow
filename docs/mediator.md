@@ -1,5 +1,7 @@
 # Mediator
 
+In 2.7.0, dispatch reads arrays returned by the service provider directly and walks behaviors from the end when building the pipeline. The first registered behavior still runs first. Services resolve in the current scope on every call. Other enumerable providers retain bounded duplicate-handler checks.
+
 `AstraFlow.Mediator` provides the production surface needed for modular request flow:
 
 - `IRequest`

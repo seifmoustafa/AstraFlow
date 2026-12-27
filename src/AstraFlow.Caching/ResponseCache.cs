@@ -3,6 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AstraFlow.Caching;
 
+// Registration metadata recognized by AstraFlow.Authorization without a dependency on this package.
+internal sealed class ResponseCacheDescriptor(Type serviceType, Func<IServiceProvider, object> factory)
+    : ServiceDescriptor(serviceType, factory, ServiceLifetime.Scoped);
+
 /// <summary>A partition and a request-specific key. Both values are compared ordinally.</summary>
 public sealed class ResponseCacheKey : IEquatable<ResponseCacheKey>
 {
@@ -70,9 +74,10 @@ public static class ResponseCacheRegistration
         services.AddSingleton(_ => new Cache<TRequest, TResponse>(clock ?? TimeProvider.System, lifetime, capacity));
         services.AddSingleton<IResponseCache<TRequest, TResponse>>(provider =>
             provider.GetRequiredService<Cache<TRequest, TResponse>>());
-        return services.AddScoped<IPipelineBehavior<TRequest, TResponse>>(provider =>
+        services.Add(new ResponseCacheDescriptor(typeof(IPipelineBehavior<TRequest, TResponse>), provider =>
             new ReadThrough<TRequest, TResponse>(provider.GetRequiredService<Cache<TRequest, TResponse>>(),
-                request => keySelector(provider, request), shouldStore));
+                request => keySelector(provider, request), shouldStore)));
+        return services;
     }
 
     private sealed class ReadThrough<TRequest, TResponse>(
@@ -93,7 +98,7 @@ public static class ResponseCacheRegistration
 
             var response = await next().ConfigureAwait(false);
             if (!cancellationToken.IsCancellationRequested && response is not null && (shouldStore?.Invoke(response) ?? true))
-                cache.Store(key, response, generation);
+                cache.Store(key, response, generation, cancellationToken);
 
             return response;
         }
@@ -125,11 +130,11 @@ public static class ResponseCacheRegistration
             }
         }
 
-        public void Store(ResponseCacheKey key, TResponse value, object snapshot)
+        public void Store(ResponseCacheKey key, TResponse value, object snapshot, CancellationToken cancellationToken)
         {
             lock (sync)
             {
-                if (snapshot != generation || entries.ContainsKey(key))
+                if (cancellationToken.IsCancellationRequested || snapshot != generation || entries.ContainsKey(key))
                     return;
                 if (entries.Count == capacity)
                     entries.Remove(entries.MinBy(pair => pair.Value.Created).Key);

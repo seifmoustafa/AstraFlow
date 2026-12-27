@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 
 namespace AstraFlow.Assertions.Http;
@@ -114,9 +115,19 @@ public static class HttpJsonAssertions
                 || mediaType.EndsWith("+json", StringComparison.OrdinalIgnoreCase)))
             throw new AstraFlowAssertionException(problem
                 ? "Expected application/problem+json content." : "Expected a JSON media type.");
-        var text = await content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+        var bytes = await content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        return Parse(text, isExpected: false);
+        var charset = content.Headers.ContentType?.CharSet?.Trim('"') ?? "utf-8";
+        try
+        {
+            var encoding = Encoding.GetEncoding(charset, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+            var offset = bytes.AsSpan().StartsWith(encoding.Preamble) ? encoding.Preamble.Length : 0;
+            return Parse(encoding.GetString(bytes, offset, bytes.Length - offset), isExpected: false);
+        }
+        catch (Exception error) when (error is ArgumentException or NotSupportedException)
+        {
+            throw new AstraFlowAssertionException("Expected a JSON response with a valid character encoding.");
+        }
     }
 
     private static JsonDocument Parse(string json, bool isExpected)

@@ -30,27 +30,15 @@ internal sealed class AstraFlowProjectionRegistry : IProjectionRegistry, IParame
 
     public IProjection<TSource, TDestination> Get<TSource, TDestination>()
     {
-        var matches = GetEntries()
-            .Where(entry =>
-                entry.Registration.SourceType == typeof(TSource) &&
-                entry.Registration.DestinationType == typeof(TDestination) &&
-                entry.Registration.Name is null)
-            .ToArray();
-
-        return GetSingle<TSource, TDestination>(matches, null);
+        return (IProjection<TSource, TDestination>)Resolve(typeof(TSource), typeof(TDestination),
+            null, null);
     }
 
     public IProjection<TSource, TDestination> Get<TSource, TDestination>(string name)
     {
         var normalizedName = NormalizeRequiredName(name);
-        var matches = GetEntries()
-            .Where(entry =>
-                entry.Registration.SourceType == typeof(TSource) &&
-                entry.Registration.DestinationType == typeof(TDestination) &&
-                NameComparer.Equals(entry.Registration.Name, normalizedName))
-            .ToArray();
-
-        return GetSingle<TSource, TDestination>(matches, normalizedName);
+        return (IProjection<TSource, TDestination>)Resolve(typeof(TSource), typeof(TDestination),
+            null, normalizedName);
     }
 
     public bool TryGet<TSource, TDestination>(out IProjection<TSource, TDestination> projection)
@@ -141,30 +129,16 @@ internal sealed class AstraFlowProjectionRegistry : IProjectionRegistry, IParame
 
     public IParameterizedProjection<TSource, TDestination, TParameters> GetParameterized<TSource, TDestination, TParameters>()
     {
-        var matches = GetEntries()
-            .Where(entry =>
-                entry.Registration.SourceType == typeof(TSource) &&
-                entry.Registration.DestinationType == typeof(TDestination) &&
-                entry.Registration.ParameterType == typeof(TParameters) &&
-                entry.Registration.Name is null)
-            .ToArray();
-
-        return GetSingleParameterized<TSource, TDestination, TParameters>(matches, null);
+        return (IParameterizedProjection<TSource, TDestination, TParameters>)Resolve(typeof(TSource), typeof(TDestination),
+            typeof(TParameters), null);
     }
 
     public IParameterizedProjection<TSource, TDestination, TParameters> GetParameterized<TSource, TDestination, TParameters>(
         string name)
     {
         var normalizedName = NormalizeRequiredName(name);
-        var matches = GetEntries()
-            .Where(entry =>
-                entry.Registration.SourceType == typeof(TSource) &&
-                entry.Registration.DestinationType == typeof(TDestination) &&
-                entry.Registration.ParameterType == typeof(TParameters) &&
-                NameComparer.Equals(entry.Registration.Name, normalizedName))
-            .ToArray();
-
-        return GetSingleParameterized<TSource, TDestination, TParameters>(matches, normalizedName);
+        return (IParameterizedProjection<TSource, TDestination, TParameters>)Resolve(typeof(TSource), typeof(TDestination),
+            typeof(TParameters), normalizedName);
     }
 
     public bool TryGetParameterized<TSource, TDestination, TParameters>(
@@ -198,52 +172,45 @@ internal sealed class AstraFlowProjectionRegistry : IProjectionRegistry, IParame
         }
     }
 
-    private static IProjection<TSource, TDestination> GetSingle<TSource, TDestination>(
-        IReadOnlyCollection<ProjectionEntry> matches,
-        string? name)
+    private object Resolve(Type source, Type destination, Type? parameters, string? name)
     {
-        if (matches.Count == 1)
-            return (IProjection<TSource, TDestination>)matches.Single().Instance;
+        ProjectionEntry? match = null;
+        List<string>? conflicts = null;
+        var entries = GetEntries();
+        for (var i = 0; i < entries.Count; i++)
+        {
+            var entry = entries[i];
+            var registration = entry.Registration;
+            if (registration.SourceType != source || registration.DestinationType != destination ||
+                registration.ParameterType != parameters || !NameComparer.Equals(registration.Name, name))
+                continue;
 
-        var projectionLabel = name is null
-            ? $"unnamed projection from '{typeof(TSource).FullName}' to '{typeof(TDestination).FullName}'"
-            : $"projection named '{name}' from '{typeof(TSource).FullName}' to '{typeof(TDestination).FullName}'";
+            if (match is null)
+                match = entry;
+            else
+            {
+                conflicts ??= new List<string> { ImplementationName(match) };
+                conflicts.Add(ImplementationName(entry));
+            }
+        }
 
-        if (matches.Count == 0)
-            throw new InvalidOperationException($"No {projectionLabel} is registered.");
+        if (match is not null && conflicts is null)
+            return match.Instance;
 
-        var implementations = string.Join(
-            ", ",
-            matches
-                .Select(match => match.Registration.ImplementationType.FullName ?? match.Registration.ImplementationType.Name)
-                .OrderBy(value => value, StringComparer.Ordinal));
+        var kind = parameters is null ? "projection" : "parameterized projection";
+        var label = name is null ? $"unnamed {kind}" : $"{kind} named '{name}'";
+        label += $" from '{source.FullName}' to '{destination.FullName}'";
+        if (parameters is not null)
+            label += $" with parameters '{parameters.FullName}'";
+        if (conflicts is null)
+            throw new InvalidOperationException($"No {label} is registered.");
 
+        conflicts.Sort(StringComparer.Ordinal);
         throw new InvalidOperationException(
-            $"Multiple {projectionLabel} registrations were found: {implementations}.");
-    }
+            $"Multiple {label} registrations were found: {string.Join(", ", conflicts)}.");
 
-    private static IParameterizedProjection<TSource, TDestination, TParameters> GetSingleParameterized<TSource, TDestination, TParameters>(
-        IReadOnlyCollection<ProjectionEntry> matches,
-        string? name)
-    {
-        if (matches.Count == 1)
-            return (IParameterizedProjection<TSource, TDestination, TParameters>)matches.Single().Instance;
-
-        var projectionLabel = name is null
-            ? $"unnamed parameterized projection from '{typeof(TSource).FullName}' to '{typeof(TDestination).FullName}' with parameters '{typeof(TParameters).FullName}'"
-            : $"parameterized projection named '{name}' from '{typeof(TSource).FullName}' to '{typeof(TDestination).FullName}' with parameters '{typeof(TParameters).FullName}'";
-
-        if (matches.Count == 0)
-            throw new InvalidOperationException($"No {projectionLabel} is registered.");
-
-        var implementations = string.Join(
-            ", ",
-            matches
-                .Select(match => match.Registration.ImplementationType.FullName ?? match.Registration.ImplementationType.Name)
-                .OrderBy(value => value, StringComparer.Ordinal));
-
-        throw new InvalidOperationException(
-            $"Multiple {projectionLabel} registrations were found: {implementations}.");
+        static string ImplementationName(ProjectionEntry entry) =>
+            entry.Registration.ImplementationType.FullName ?? entry.Registration.ImplementationType.Name;
     }
 
     private static string NormalizeRequiredName(string name)

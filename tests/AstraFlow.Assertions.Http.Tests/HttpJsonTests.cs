@@ -7,6 +7,20 @@ namespace AstraFlow.Assertions.Http.Tests;
 public class HttpJsonTests
 {
     [Fact]
+    public async Task InvalidUtf8CannotMatchAReplacementCharacter()
+    {
+        using var response = new HttpResponseMessage { Content = new ByteArrayContent([34, 255, 34]) };
+        response.Content.Headers.ContentType = new("application/json");
+        var error = await Assert.ThrowsAsync<AstraFlowAssertionException>(() =>
+            response.Should().HaveJsonEquivalentToAsync("\"\uFFFD\""));
+        Assert.DoesNotContain("\uFFFD", error.Message);
+        await Assert.ThrowsAsync<AstraFlowAssertionException>(() =>
+            response.Should().HaveJsonAtAsync("", "\"\uFFFD\""));
+        using var valid = Response("\"\uFFFD\"");
+        await valid.Should().HaveJsonEquivalentToAsync("\"\uFFFD\"");
+    }
+
+    [Fact]
     public async Task EquivalentJson_AllowsReorderedKeysAndSupportsEscapedJsonPointers()
     {
         const string body = """{"a/b":[{"~key":"value"}],"id":1}""";

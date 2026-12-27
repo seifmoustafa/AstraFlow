@@ -190,6 +190,51 @@ public sealed class OutboxTests : IAsyncLifetime, IDbContextFactory<OutboxTests.
     }
 
     [Fact]
+    public async Task DueRetryRunsBeforeLaterArrivals()
+    {
+        await EnqueueAsync();
+        var clock = new Clock();
+        var observed = new List<Guid>();
+        var relay = new OutboxRelay<Store>(this, new Publisher((message, _) =>
+        {
+            observed.Add(message.MessageId);
+            if (observed.Count == 1)
+            {
+                // Place the retry deadline strictly before the next arrivals without a wall-clock wait.
+                clock.Now = clock.Now.AddMinutes(-1);
+                throw new TimeoutException();
+            }
+            return Task.CompletedTask;
+        }), new RelayOptions { IsTransient = _ => true }, clock);
+        Assert.Equal(RelayOutcome.Deferred, await relay.DispatchAsync());
+
+        clock.Now = clock.Now.AddMinutes(2);
+        await using var db = CreateDbContext();
+        for (var i = 0; i < 4; i++)
+        {
+            db.EnqueueMessage(Guid.NewGuid(), "event.v1", [1]);
+            await db.SaveChangesAsync();
+            Assert.Equal(RelayOutcome.Published, await relay.DispatchAsync());
+        }
+        Assert.Equal(id, observed[1]);
+    }
+
+    [Fact]
+    public async Task TransportCancellationPropagatesWithoutConsumingFailureBudget()
+    {
+        await EnqueueAsync();
+        var clock = new Clock();
+        var transport = new CancellationToken(true);
+        var relay = new OutboxRelay<Store>(this, new Publisher((_, _) => Task.FromCanceled(transport)),
+            new RelayOptions { MaxFailures = 1 }, clock);
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => relay.DispatchAsync());
+        Assert.Equal(transport, error.CancellationToken);
+        clock.Now = clock.Now.AddMinutes(2);
+        var retry = new OutboxRelay<Store>(this, new Publisher((_, _) => Task.CompletedTask), clock: clock);
+        Assert.Equal(RelayOutcome.Published, await retry.DispatchAsync());
+    }
+
+    [Fact]
     public async Task CancelledDispatchIsRetriedAfterLeaseExpires()
     {
         await EnqueueAsync();

@@ -6,6 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Recovery/**/*.cs" />
     <ProjectReference Include="../../src/AstraFlow/AstraFlow.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Messaging.MassTransit/AstraFlow.Messaging.MassTransit.csproj" />
     <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.13" />

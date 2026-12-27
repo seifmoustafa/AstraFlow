@@ -56,6 +56,8 @@ The adapter preserves the transport ID, rejects a missing or empty ID and forwar
 
 Run the [standalone sample](../examples/Messaging/README.md) to exercise an in-memory transport or a local RabbitMQ broker. Two separate transport messages share one business event ID. The in-memory receipt resets on restart.
 
+The [recovery probe](../examples/Messaging/README.md#exercise-a-worker-crash-and-broker-restart) uses a disposable RabbitMQ instance and SQLite. It injects cancellation after publication and stops the worker after the inbox commits but before acknowledgement. After restarting the broker, verify redelivery before allowing the relay to reclaim the lease. The original delivery and the retry must leave one durable business effect.
+
 ## Commit business changes and outgoing messages together
 
 In the application context, call `modelBuilder.AddAstraFlowOutbox()` inside `OnModelCreating`. Import `AstraFlow.Outbox.EntityFrameworkCore`, create and review migrations, then deploy both tables. The host controls the schema, payload protection and retention. Choose one outbox owner per business operation.
@@ -85,7 +87,9 @@ await relay.RunAsync(TimeSpan.FromSeconds(1), outcome => Console.WriteLine(outco
 
 Await this loop from a background service or call `DispatchAsync` once per iteration. Each dispatch attempts one row. Conditional updates use a unique lease token. A stalled publisher can outlive its lease and publish twice, but cannot acknowledge a replacement worker's claim. Use synchronized clocks, bounded broker calls and a lease longer than the expected publish time. Avoid holding an ambient database transaction around the relay. There is no global ordering guarantee.
 
-Successful publishes remove the row. Transient failures wait for the retry delay. Other publish failures and exhausted retries quarantine the row. Observe outcomes and alert on quarantine. Inspect the protected database record, fix the underlying cause and call `RequeueAsync(messageId)` for an approved replay. Storage, policy and observer errors propagate to the host. Shutdown during delivery or a crash after broker acceptance can cause redelivery after lease expiry. Cancellation and crashes do not count toward the classified failure limit.
+The relay selects the earliest eligible UTC timestamp, breaking ties by message ID. New messages use the staging time and manual replays use the requeue time. This lets due retries and expired leases compete with incoming traffic. Keep producer and relay clocks synchronized.
+
+Successful publishes remove the row. Transient failures wait for the retry delay. Other publish failures and exhausted retries quarantine the row. Observe outcomes and alert on quarantine. Inspect the protected database record, fix the underlying cause and call `RequeueAsync(messageId)` for an approved replay. Storage, policy and observer errors propagate to the host. Shutdown during delivery or a crash after broker acceptance can cause redelivery after lease expiry. An OperationCanceledException from the caller or transport propagates without consuming the failure budget. The row becomes eligible again after lease expiry. If a transport uses cancellation to signal a timeout that should count toward the limit, translate that timeout to TimeoutException in the publisher while preserving caller cancellation.
 
 ## Deduplicate business effects
 

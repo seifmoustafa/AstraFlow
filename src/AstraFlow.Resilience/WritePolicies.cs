@@ -3,6 +3,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AstraFlow.Resilience;
 
+// Registration metadata recognized by AstraFlow.Authorization without a dependency on this package.
+internal sealed class IdempotencyDescriptor(Type serviceType, Func<IServiceProvider, object> factory)
+    : ServiceDescriptor(serviceType, factory, ServiceLifetime.Scoped);
+
 /// <summary>
 /// A host-owned unit of work. Disposal must release resources and roll back any uncommitted work.
 /// </summary>
@@ -53,8 +57,9 @@ public static class WritePolicyRegistration
         where TRequest : IRequest<TResponse>
     {
         ArgumentNullException.ThrowIfNull(services);
-        return services.AddScoped<IPipelineBehavior<TRequest, TResponse>>(provider =>
-            new Idempotency<TRequest, TResponse>(provider.GetRequiredService<IIdempotencyStore<TRequest, TResponse>>()));
+        services.Add(new IdempotencyDescriptor(typeof(IPipelineBehavior<TRequest, TResponse>), provider =>
+            new Idempotency<TRequest, TResponse>(provider.GetRequiredService<IIdempotencyStore<TRequest, TResponse>>())));
+        return services;
     }
 
     private sealed class Transaction<TRequest, TResponse>(

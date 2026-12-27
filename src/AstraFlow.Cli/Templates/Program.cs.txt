@@ -2,12 +2,18 @@ using AstraFlow.FluentValidation;
 using AstraFlow.Mediator;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddFeature();
+FeatureStartup.Configure(builder);
 var app = builder.Build();
-
-// Stateless preview only. Add host authorization before connecting a real write.
-app.MapPost("/preview", Preview.Handle);
+FeatureStartup.Map(app);
 app.Run();
+
+public static class FeatureStartup
+{
+    public static void Configure(WebApplicationBuilder builder) => builder.Services.AddFeature();
+
+    // Stateless preview only. Add host authorization before connecting a real write.
+    public static void Map(WebApplication app) => app.MapPost("/preview", Preview.Handle);
+}
 
 public static class Preview
 {

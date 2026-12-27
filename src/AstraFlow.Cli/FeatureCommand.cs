@@ -39,6 +39,9 @@ internal static class FeatureCommand
             || Regex.IsMatch(name, @"^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             return CliResult.Fail("Use 1–64 ASCII letters or digits, starting with an uppercase letter. Avoid reserved device names.");
 
+        if (preset == "slice" && name is "Input" or "Output" or "Task" or "CancellationToken" or "IFeature")
+            return CliResult.Fail("Choose a feature name distinct from the generated slice types and their dependencies.");
+
         var parent = new DirectoryInfo(root);
         if (!parent.Exists) return CliResult.Fail("Choose an existing parent directory.");
         for (var dir = parent; dir != null; dir = dir.Parent)

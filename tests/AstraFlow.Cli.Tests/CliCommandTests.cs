@@ -1187,6 +1187,50 @@ public sealed class CliCommandTests
     }
 
     [Fact]
+    public void DoctorExplainsGeneratedFeaturesAndDistinguishesRegistrationFromComments()
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "Book", temp.Path, "--preset", "slice", "--write");
+        Run("doctor", temp.Path).Should().Contain("Book | feature registration candidates: 0");
+        File.WriteAllText(Path.Combine(temp.Path, "Program.cs"),
+            "services.AddAstraFlowFeature<Features.Book.Book, Input, Output>();");
+        Run("explain", "Book", temp.Path).Should().Contain("Book | feature registration candidates: 1");
+        Run("feature", "add", "Product", temp.Path, "--preset", "crud", "--write");
+        Run("doctor", temp.Path).Should().Contain("ReadItem | feature registration candidates: 0");
+    }
+
+    [Theory]
+    [InlineData("Input")]
+    [InlineData("Output")]
+    [InlineData("Task")]
+    [InlineData("CancellationToken")]
+    [InlineData("IFeature")]
+    public void SliceRejectsConflictingTypeNamesBeforeWriting(string name)
+    {
+        using var temp = new TempDirectory();
+        foreach (var mode in new[] { "--write", "--restore-missing", "--check" })
+            Execute(["feature", "add", name, temp.Path, "--preset", "slice", mode],
+                out _, out _, FixedTimestamp).Should().Be(1);
+        Directory.Exists(Path.Combine(temp.Path, name)).Should().Be(false);
+    }
+
+    [Theory]
+    [InlineData("minimal")]
+    [InlineData("mvc")]
+    public void GeneratedHttpTestsUseTheSameStartupAsTheHost(string preset)
+    {
+        using var temp = new TempDirectory();
+        Run("feature", "add", "Product", temp.Path, "--preset", preset, "--write");
+        var app = File.ReadAllText(Path.Combine(temp.Path, "Product", "Api", "Program.cs"));
+        var tests = File.ReadAllText(Path.Combine(temp.Path, "Product", "Tests", "HttpTests.cs"));
+        foreach (var method in new[] { "FeatureStartup.Configure", "FeatureStartup.Map" })
+        {
+            app.Should().Contain(method);
+            tests.Should().Contain(method);
+        }
+    }
+
+    [Fact]
     public void DoctorFindsDerivedInterfacesAndExplainsWithoutLeakingValues()
     {
         using var temp = new TempDirectory();

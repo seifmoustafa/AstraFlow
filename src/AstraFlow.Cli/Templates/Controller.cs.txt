@@ -3,11 +3,21 @@ using AstraFlow.Mediator;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Services.AddControllers();
-builder.Services.AddFeature();
+FeatureStartup.Configure(builder);
 var app = builder.Build();
-app.MapControllers();
+FeatureStartup.Map(app);
 app.Run();
+
+public static class FeatureStartup
+{
+    public static void Configure(WebApplicationBuilder builder)
+    {
+        builder.Services.AddControllers().AddApplicationPart(typeof(__Feature__Controller).Assembly);
+        builder.Services.AddFeature();
+    }
+
+    public static void Map(WebApplication app) => app.MapControllers();
+}
 
 [ApiController]
 [Route("preview")]

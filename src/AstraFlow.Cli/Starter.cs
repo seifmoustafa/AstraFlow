@@ -49,9 +49,7 @@ internal static class Starter
             files["Tests/Tests.csproj"] = files["Tests/Tests.csproj"].Replace("<ItemGroup>",
                 $"<ItemGroup>\n    <PackageReference Include=\"AstraFlow.Testing.AspNetCore\" Version=\"{typeof(Starter).Assembly.GetName().Version!.ToString(3)}\" />",
                 StringComparison.Ordinal);
-            files["Tests/HttpTests.cs"] = Read("HttpTests.cs").Replace("__ConfigureHost__", preset == "mvc"
-                ? $"app => app.MapControllers(), builder => {{ builder.Services.AddFeature(); builder.Services.AddControllers().AddApplicationPart(typeof({name}Controller).Assembly); }}"
-                : "app => app.MapPost(\"/preview\", Preview.Handle), builder => builder.Services.AddFeature()", StringComparison.Ordinal);
+            files["Tests/HttpTests.cs"] = Read("HttpTests.cs");
         }
         return files;
     }

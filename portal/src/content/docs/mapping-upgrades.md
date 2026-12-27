@@ -2,6 +2,12 @@
 
 The candidate adds explicit controls for immutable commands, partial updates, collections and coverage checks. Existing mappings keep their defaults. Choose these features independently.
 
+## Runtime mapping and projections
+
+Explicit mappings still evaluate each rule for every source item, including mixed runtime types. The mapper stops at the second match and reports ambiguity before invoking a rule. Array inputs reserve destination list capacity up front. Successful registry lookups avoid building a temporary list of matching projections.
+
+Use `TryGet<TSource, TDestination>` for ordinary projections and `TryGetParameterized<TSource, TDestination, TParameters>` for parameterized projections. A parameterized registration by itself no longer causes an invalid cast during an ordinary lookup.
+
 ## Preserve server-owned properties
 
 Reference AstraFlow.Mapper and install AstraFlow.Generators as a private compiler dependency in the project containing the mapping method. A constructor-only method passes matched constructor arguments and leaves property initializers alone.

@@ -4,17 +4,17 @@ The 2.7.0 candidate adds optional packages. Use a matching local feed while the 
 
 ## Start from an empty directory
 
-Install the candidate AstraFlow.Cli tool, then preview and create a .NET 10 host.
+Install the candidate AstraFlow.Cli tool, then preview and create a .NET 10 host. Run the commands in a writable directory. Use a NuGet configuration that can resolve the matching candidate packages.
 
 ```sh
 astraflow feature add RegisterDevice --preset minimal
 astraflow feature add RegisterDevice --preset minimal --write
 dotnet test RegisterDevice/Tests
-dotnet run --project RegisterDevice/Api
 astraflow feature add RegisterDevice --preset minimal --check
+dotnet run --project RegisterDevice/Api
 ```
 
-The Minimal API and MVC presets expose a stateless POST at `/preview`. A name can have up to 100 characters on the wire and 80 in the command. Notes are limited to 500. The preview trims the name. Add host authorization, binding and response policies before exposing a real write. The worker executes one example in an async scope, then stops. The library supplies the feature without an executable host. Each of these four presets includes editable tests.
+The generated HTTP tests call the same `FeatureStartup.Configure` and `FeatureStartup.Map` methods as the host. Keep service and route changes there so both paths exercise them. The Minimal API and MVC presets expose a stateless POST at `/preview`. A name can have up to 100 characters on the wire and 80 in the command. Notes are limited to 500. The preview trims the name. Add host authorization, binding and response policies before exposing a real write. The worker executes one example in an async scope, then stops. The library supplies the feature without an executable host. Each of these four presets includes editable tests.
 
 | Preset | Output |
 | --- | --- |
@@ -29,15 +29,24 @@ AstraFlow.Templates supplies a smaller project using plain records. Install the 
 
 ## Add one feature to an existing solution
 
-Reference AstraFlow.Features in the application project. Run `astraflow feature add Price ./MyApp --preset slice --write`. The new folder contains the input, output and operation. The SDK includes the new C# file automatically in projects using the standard compile glob. Register the operation in the composition root.
+Start in the solution directory. For an existing .NET 10 console app in `MyApp`, reference AstraFlow.Features and Microsoft.Extensions.DependencyInjection. Preview with `astraflow feature add Price ./MyApp --preset slice`. Check the proposed files before adding `--write`. The command leaves the project file and entry point alone.
+
+Run `astraflow feature add Price ./MyApp --preset slice --write`. The SDK includes the new C# file automatically in projects using the standard compile glob. For a console entry point, try the following code.
 
 ```csharp
 using AstraFlow.Features;
 using AstraFlow.Mediator;
 using Features.Price;
+using Microsoft.Extensions.DependencyInjection;
 
+var services = new ServiceCollection();
 services.AddAstraFlowMediator();
 services.AddAstraFlowFeature<Price, Input, Output>();
+using var root = services.BuildServiceProvider(validateScopes: true);
+using var scope = root.CreateScope();
+var price = scope.ServiceProvider.GetRequiredService<Feature<Price, Input, Output>>();
+var result = await price.RunAsync(new Input(" Sample "));
+Console.WriteLine(result.Accepted);
 ```
 
 Register mediator services once. Inject `Feature<Price, Input, Output>` in a scoped service and call `RunAsync(input, token)`. The adapter creates a `FeatureRequest<Price, Input, Output>`. Target that type when registering closed pipeline behaviors. An operation can share its input and output with another operation without sharing a handler. Use regular IRequest handlers for contracts that already implement them.
@@ -52,7 +61,7 @@ astraflow explain RegisterDeviceCommand ./MyApp
 astraflow feature inspect ./MyApp
 ```
 
-Doctor follows local interface declarations and flags missing or ambiguous handler candidates. Explain lists matching handlers, closed behaviors and validators. These are partial source checks using simple names. Runtime registration, external contracts, open behaviors and ordering require separate verification.
+Doctor and Explain also match direct `IFeature<TInput, TOutput>` declarations to explicit `AddAstraFlowFeature<TOperation, TInput, TOutput>` calls by operation name. Calls in unused code can appear as candidates. Doctor follows local interface declarations and flags missing or ambiguous handler candidates. Explain lists matching handlers, closed behaviors and validators. These are partial source checks using simple names. Runtime registration, external contracts, open behaviors and ordering require separate verification.
 
 Use `--check` to compare expected files without writing. It reports changed or missing files, ignores extra files and never displays their contents. To regenerate, write the same feature under a fresh parent and review the diff with your usual tools. The CLI refuses an existing destination and never edits a solution, project or startup file automatically.
 
