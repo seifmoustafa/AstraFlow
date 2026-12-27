@@ -61,11 +61,11 @@ public sealed class CatalogMappingProfile : ConventionMappingProfile
 - **`RequireExplicitSensitiveMemberAllow` (default `true`):** Blocks mapping members matching sensitive patterns from `AstraFlow.Security` (`password`, `secret`, `token`, `apikey`, `credential`, `salt`, etc.) unless `.AllowSensitiveMember("...")` is explicitly declared.
 - **`AllowCaseInsensitiveMemberMatching` (default `false`):** Keeps member matching exact unless opted into globally or per map via `.UseCaseInsensitiveMemberMatching()`.
 
-**Planned for 2.6.0** — If `ProductDto` deliberately leaves out `ProductEntity.InternalCode`, use `CreateMap<ProductEntity, ProductDto>().AllowUnmappedSource(s => s.InternalCode)`. The mapping plan records the unused property as an informational finding for this pair. Other unused properties still produce warnings. This setting does not prevent a matching property from being mapped or grant permission to map sensitive data.
+**New in 2.6.0** — If `ProductDto` deliberately leaves out `ProductEntity.InternalCode`, use `CreateMap<ProductEntity, ProductDto>().AllowUnmappedSource(s => s.InternalCode)`. The mapping plan records the unused property as an informational finding for this pair. Other unused properties still produce warnings. This setting does not prevent a matching property from being mapped or grant permission to map sensitive data.
 
-In the 2.6 candidate, mapping `Address.City` through flattening or included members counts `Address` as used. The plan retains the full path. Explicit mappings and direct source members take priority, followed by included members and then flattening. Within each group an exact name wins over case-insensitive matches.
+In 2.6.0, mapping `Address.City` through flattening or included members counts `Address` as used. The plan retains the full path. Explicit mappings and direct source members take priority, followed by included members and then flattening. Within each group an exact name wins over case-insensitive matches.
 
-**Upgrading to 2.6** — If both `Home.Email` and `Work.Email` match `Email`, earlier releases could pick the first parent. The candidate reports `AFC003` with both paths even when strict mode is off. The same rule applies when two paths flatten to one name. Choose the intended value with `.ForMember(d => d.Email, m => m.MapFrom(s => s.Work.Email))`. Check the plan for any remaining unused source properties.
+**Upgrading to 2.6** — If both `Home.Email` and `Work.Email` match `Email`, earlier releases could pick the first parent. AstraFlow 2.6.0 reports `AFC003` with both paths even when strict mode is off. The same rule applies when two paths flatten to one name. Choose the intended value with `.ForMember(d => d.Email, m => m.MapFrom(s => s.Work.Email))`. Check the plan for any remaining unused source properties.
 
 ## Update Mapping with `IConventionMapper`
 

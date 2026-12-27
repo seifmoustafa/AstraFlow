@@ -10,22 +10,22 @@ export interface PackageReleaseEntry {
  * intentionally separate: source may be preparing a release that is not live.
  */
 export const PACKAGE_RELEASES: readonly PackageReleaseEntry[] = [
-  { packageId: 'AstraFlow', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Contracts', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Mediator', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Mapper', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Mapper.Conventions', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Mapper.EntityFrameworkCore', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Diagnostics', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Security', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Testing', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Assertions', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Analyzers', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Generators', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.Cli', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.AspNetCore', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.FluentValidation', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
-  { packageId: 'AstraFlow.OpenTelemetry', release: { availability: 'published', version: '2.5.0', publishedAt: '2026-12-26' } },
+  { packageId: 'AstraFlow', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Contracts', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Mediator', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Mapper', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Mapper.Conventions', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Mapper.EntityFrameworkCore', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Diagnostics', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Security', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Testing', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Assertions', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Analyzers', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Generators', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.Cli', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.AspNetCore', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.FluentValidation', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
+  { packageId: 'AstraFlow.OpenTelemetry', release: { availability: 'published', version: '2.6.0', publishedAt: '2026-12-27' } },
 ];
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
