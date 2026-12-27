@@ -1,6 +1,6 @@
 # AstraFlow CLI
 
-In the 2.6 preview, select a restored single-target `.csproj` to resolve assertion receivers from referenced projects. The analyzer checks existing `bin/Debug/<tfm>` and `bin/Release/<tfm>` outputs of the selected project for DLLs named by restored project compile placeholders. It reads metadata only. Missing, mismatched or ambiguous outputs can leave calls unknown (`AFCLI2404`). A build can be stale, so verify suggestions against current code. The CLI never builds the project.
+In 2.6.0, select a restored single-target `.csproj` to resolve assertion receivers from referenced projects. The analyzer checks existing `bin/Debug/<tfm>` and `bin/Release/<tfm>` outputs of the selected project for DLLs named by restored project compile placeholders. It reads metadata only. Missing, mismatched or ambiguous outputs can leave calls unknown (`AFCLI2404`). A build can be stale, so verify suggestions against current code. The CLI never builds the project.
 
 `AstraFlow.Cli` is the command-line package for inspection, reporting, migration assistance, diagnostics diffing, and graph output.
 
