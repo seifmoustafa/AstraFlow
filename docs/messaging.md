@@ -117,6 +117,8 @@ If a partition fails validation, stop dispatch for that partition, preserve the 
 
 ## Commit business changes and outgoing messages together
 
+If your host directly references `Microsoft.Extensions.DependencyInjection`, choose a version that satisfies your EF Core provider. The messaging examples use 10.0.16. A host pinned to 10.0.2 can hit NuGet downgrade error `NU1605` when adding the EF Core outbox. Update the host reference and restore again.
+
 In the application context, call `modelBuilder.AddAstraFlowOutbox()` inside `OnModelCreating`. Import `AstraFlow.Outbox.EntityFrameworkCore`, create and review migrations, then deploy both tables. The host controls the schema, payload protection and retention. Choose one outbox owner per business operation.
 
 ```csharp

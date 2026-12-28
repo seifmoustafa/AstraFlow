@@ -112,9 +112,16 @@ function Initialize-LocalSource {
         '<configuration>',
         '  <packageSources>',
         '    <clear />',
-        "    <add key=""local"" value=""$localSource"" />",
+        "    <add key=""local"" value=""$([Security.SecurityElement]::Escape($localSource))"" />",
         '    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />',
         '  </packageSources>',
+        '  <packageSourceMapping>',
+        '    <packageSource key="local">',
+        '      <package pattern="AstraFlow" />',
+        '      <package pattern="AstraFlow.*" />',
+        '    </packageSource>',
+        '    <packageSource key="nuget.org"><package pattern="*" /></packageSource>',
+        '  </packageSourceMapping>',
         '</configuration>'
     )
 
@@ -419,6 +426,45 @@ function Test-CoreConsumer {
     Invoke-DotNetStep "Build $Framework core consumer" @("build", $project, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
 }
 
+function Test-NativeCheckoutConsumer {
+    $example = Join-Path $repoRoot "examples/NativeCheckout"
+    $folder = New-Item -ItemType Directory -Path (Join-Path $checkRoot "NativeCheckout") -Force
+    $project = Join-Path $folder.FullName "NativeCheckout.csproj"
+    [xml]$checkout = Get-Content (Join-Path $example "NativeCheckout.csproj") -Raw
+    [xml]$messaging = Get-Content (Join-Path $repoRoot "examples/Messaging/Messaging.csproj") -Raw
+    $di = 'Microsoft.Extensions.DependencyInjection'
+    $hostVersion = $checkout.SelectSingleNode("//PackageReference[@Include='$di']").Version
+    if (!$hostVersion -or $messaging.SelectSingleNode("//PackageReference[@Include='$di']").Version -ne $hostVersion) {
+        throw "Messaging examples must exercise the same explicit host DI version."
+    }
+
+    # Keep the example's direct host dependencies. A transitive-only restore can hide NU1605.
+    $references = @($checkout.SelectNodes("//ProjectReference"))
+    if ($references.Count -ne 9) { throw "Expected nine native messaging projects." }
+    foreach ($reference in $references) {
+        $package = $checkout.CreateElement('PackageReference')
+        $package.SetAttribute('Include', [IO.Path]::GetFileNameWithoutExtension($reference.Include))
+        $package.SetAttribute('Version', "[$Version]")
+        [void]$reference.ParentNode.ReplaceChild($package, $reference)
+    }
+    $ef = $checkout.CreateElement('PackageReference')
+    $ef.SetAttribute('Include', 'AstraFlow.Outbox.EntityFrameworkCore')
+    $ef.SetAttribute('Version', "[$Version]")
+    [void]$checkout.SelectSingleNode("//ItemGroup").AppendChild($ef)
+    $checkout.Save($project)
+    Copy-Item (Join-Path $example "Program.cs") $folder.FullName -Force
+    Invoke-DotNetStep "Restore native checkout with EF outbox" @("restore", $project, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
+    foreach ($dependency in $checkout.SelectNodes("//PackageReference[starts-with(@Include, 'AstraFlow.')]")) {
+        $id = $dependency.Include
+        $archive = "$id.$Version.nupkg"
+        $restored = Join-Path $restorePackages "$id/$Version/$archive".ToLowerInvariant()
+        if ((Get-FileHash -LiteralPath $restored).Hash -ne (Get-FileHash -LiteralPath (Join-Path $localSource $archive)).Hash) {
+            throw "Restored archive differs from the candidate for $id."
+        }
+    }
+    Invoke-DotNetStep "Build native checkout with EF outbox" @("build", $project, "--no-restore", "/p:RestorePackagesPath=$restorePackages", "/p:ImplicitUsings=enable", "/p:Nullable=enable")
+}
+
 function Test-AllConsumer {
     $project = New-ConsumerProject -Framework "net10.0" -Template "console"
 
@@ -533,9 +579,7 @@ function Test-CliTool {
         "--tool-path",
         $toolPath,
         "--configfile",
-        $config,
-        "--add-source",
-        $localSource
+        $config
     )
 
     $command = Join-Path $toolPath "astraflow.exe"
@@ -654,6 +698,7 @@ Test-CoreConsumer -Framework "netstandard2.0" -Template "classlib"
 Test-CoreConsumer -Framework "net8.0" -Template "console"
 Test-CoreConsumer -Framework "net9.0" -Template "console"
 Test-AllConsumer
+Test-NativeCheckoutConsumer
 Test-AssertionsOnlyConsumer
 Test-CliTool
 
