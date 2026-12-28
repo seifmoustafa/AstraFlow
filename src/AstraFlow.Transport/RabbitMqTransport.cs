@@ -3,6 +3,7 @@ using System.Text.Json;
 using AstraFlow.Messaging;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
 
 namespace AstraFlow.Transport;
 
@@ -137,8 +138,21 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
             {
                 // Keep the original pending until the broker confirms its unmodified body in quarantine.
                 var properties = new BasicProperties(args.BasicProperties) { Persistent = true, Expiration = null };
-                await PublishConfirmedAsync(session, "", endpoint.DeadLetterQueue, properties, args.Body, token)
-                    .ConfigureAwait(false);
+                for (var delaySeconds = 1; ; delaySeconds *= 2)
+                {
+                    try
+                    {
+                        await PublishConfirmedAsync(session, "", endpoint.DeadLetterQueue, properties, args.Body, token)
+                            .ConfigureAwait(false);
+                        break;
+                    }
+                    catch (PublishException error) when (error.IsReturn && delaySeconds <= 8)
+                    {
+                        // A mandatory return proves there was no route. Keep the delivery unsettled
+                        // during brief outages instead of immediately running the handler again.
+                        await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token).ConfigureAwait(false);
+                    }
+                }
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)

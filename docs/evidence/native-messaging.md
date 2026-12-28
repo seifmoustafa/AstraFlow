@@ -34,6 +34,14 @@ Run `dotnet run -c Release --project benchmarks/NativeMessaging`. One local run 
 
 The scoped paths include DI lifecycle and instrumentation. These figures do not measure RabbitMQ throughput or support a speedup claim. Run isolated, randomized trials with representative payloads and tail latency before setting performance budgets.
 
+## Quarantine route interruption
+
+The live broker check removes only the probe's empty quarantine queue, exhausts the two configured handler attempts and restores the queue after 1.2 seconds. It requires the original body, message ID and correlation ID in quarantine without a third handler call.
+
+A separate local RabbitMQ 4.4.2 trial used one attempt and prefetch one. Before the fix, a missing queue triggered 881 classic and 88 quorum handler calls in 1.2 seconds. With bounded retries of the returned copy, each handler ran once. A following delivery proved the original had settled before shutdown. Both queues then contained one matching quarantine copy and no original. A longer classic outage allowed another handler call after the retry budget elapsed. Stopping a quorum consumer during backoff returned its unsettled delivery.
+
+The quarantine publish and original acknowledgement are separate operations. In a timed shutdown trial the classic queue retained the original alongside a confirmed quarantine copy. Deduplicate by message ID when replaying quarantined work. These observations cover a disposable single node.
+
 ## Application regression evidence
 
 The RabbitMQ probe in `examples/Messaging/BrokerChecks.cs` sends two derived records through one base contract. It uses explicit `JsonDerivedType` registrations and a stable `kind` discriminator. Between valid deliveries it injects an unknown discriminator under the same AMQP contract. The check requires the original bytes and message ID in quarantine, no delivery to the application for that message, and intact derived fields on both valid events.

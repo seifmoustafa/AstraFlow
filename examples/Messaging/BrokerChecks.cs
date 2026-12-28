@@ -245,9 +245,14 @@ internal static class BrokerChecks
         if (counts[expired] != endpoint.MaxAttempts || timedOut.BasicProperties.MessageId != expired.ToString())
             throw new InvalidOperationException("Consumer timeout bypassed retry limits.");
         Console.WriteLine("Independent consumer timeout quarantined within retry budget.");
+        await inspector.QueueDeleteAsync(endpoint.DeadLetterQueue, ifUnused: false, ifEmpty: true, cancellationToken: token);
         var failed = Guid.NewGuid();
         await transport.PublishAsync(new(failed, new("poison"), meta), token);
-        var dead = await ReadQuarantineAsync();
+        while (counts.GetValueOrDefault(failed) < endpoint.MaxAttempts) await Task.Delay(20, token);
+        await Task.Delay(1200, token);
+        await inspector.QueueDeclareAsync(endpoint.DeadLetterQueue, durable: true, exclusive: false,
+            autoDelete: false, cancellationToken: token);
+        var dead = await ReadQuarantineAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
         if (counts[failed] != 2 || dead.BasicProperties.MessageId != failed.ToString() ||
             dead.BasicProperties.CorrelationId != "test" || !dead.Body.Span.SequenceEqual("{\"Value\":\"poison\"}"u8))
             throw new InvalidOperationException("Lost poison message content.");
