@@ -173,7 +173,9 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
     {
         MessageDelivery<T> delivery;
         try { delivery = wire.Decode(args.BasicProperties, args.Body); }
-        catch (Exception error) when (error is FormatException or ArgumentException or JsonException or NotSupportedException)
+        // Constructors and custom converters can reject a payload with application-defined
+        // exceptions. Requeueing those immediately can starve the queue indefinitely.
+        catch (Exception error) when (error is not OutOfMemoryException && !token.IsCancellationRequested)
         {
             return false;
         }

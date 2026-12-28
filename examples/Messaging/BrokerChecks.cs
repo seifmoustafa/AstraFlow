@@ -64,7 +64,12 @@ internal static class BrokerChecks
         Console.WriteLine("Two registered derived events retained their fields around an unknown discriminator in quarantine.");
     }
 
-    private sealed record Example(string Value);
+    private sealed record Example(string Value)
+    {
+        public string Value { get; init; } = Value == "rejected"
+            ? throw new InvalidOperationException("Contract rejected the supplied value.")
+            : Value;
+    }
     private sealed class Consumer(Func<MessageDelivery<Example>, CancellationToken, Task> handle) : IMessageConsumer<Example>
     {
         public Task ConsumeAsync(MessageDelivery<Example> delivery, CancellationToken cancellationToken) =>
@@ -257,17 +262,21 @@ internal static class BrokerChecks
             dead.BasicProperties.CorrelationId != "test" || !dead.Body.Span.SequenceEqual("{\"Value\":\"poison\"}"u8))
             throw new InvalidOperationException("Lost poison message content.");
 
-        foreach (var type in new[] { "unrelated.v1", "accepted.v1" })
+        foreach (var (type, body) in new[]
+        {
+            ("unrelated.v1", "{\"Value\":\"unexpected\"}"u8.ToArray()),
+            ("accepted.v1", "{"u8.ToArray()),
+            ("accepted.v1", "{\"Value\":\"rejected\"}"u8.ToArray())
+        })
         {
             var id = Guid.NewGuid();
             var properties = new BasicProperties { Type = type, MessageId = id.ToString(), ContentType = "application/json" };
-            var body = type == "accepted.v1" ? "{"u8.ToArray() : "{\"Value\":\"unexpected\"}"u8.ToArray();
             await inspector.BasicPublishAsync(name, endpoint.RoutingKey, true, properties, body, token);
-            var rejected = await ReadQuarantineAsync();
+            var rejected = await ReadQuarantineAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
             if (counts.ContainsKey(id) || rejected.BasicProperties.MessageId != id.ToString() ||
                 !rejected.Body.Span.SequenceEqual(body)) throw new InvalidOperationException("Bad envelope handling.");
         }
-        Console.WriteLine("Bounded retry, poison preservation, malformed JSON and foreign contract isolation verified.");
+        Console.WriteLine("Bounded retry, poison preservation, malformed JSON, constructor rejection and foreign contract isolation verified.");
         // A valid body must not reach the application when its metadata is ambiguous or over budget.
         foreach (var headers in new[]
         {
