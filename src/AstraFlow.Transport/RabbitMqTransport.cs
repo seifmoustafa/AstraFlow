@@ -32,7 +32,7 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
             serializerOptions is null ? new JsonSerializerOptions() : new JsonSerializerOptions(serializerOptions));
     }
 
-    /// <summary>Reports the current connection and channel state. An individual operation can still fail.</summary>
+    /// <summary>Reports connection and channel state and observed consumer cancellation. An individual operation can still fail.</summary>
     public bool IsReady => active is { Ready: true };
 
     /// <summary>Connects and declares the durable topology. Pass a consumer to enable receiving on this instance.</summary>
@@ -64,6 +64,18 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
                         consumerDispatchConcurrency: endpoint.Concurrency), cancellationToken).ConfigureAwait(false);
                     await session.Receiver.BasicQosAsync(0, endpoint.PrefetchCount, false, cancellationToken).ConfigureAwait(false);
                     var listener = new AsyncEventingBasicConsumer(session.Receiver);
+                    // The broker can cancel a subscription while both channels stay open.
+                    // Capture this session so late events cannot change a replacement transport.
+                    listener.UnregisteredAsync += (_, _) =>
+                    {
+                        session.ConsumerCancelled = true;
+                        return Task.CompletedTask;
+                    };
+                    listener.RegisteredAsync += (_, _) =>
+                    {
+                        session.ConsumerCancelled = false;
+                        return Task.CompletedTask;
+                    };
                     listener.ReceivedAsync += (_, args) => ReceiveAsync(session, consumer, args);
                     await session.Receiver.BasicConsumeAsync(endpoint.Queue, false, listener, cancellationToken).ConfigureAwait(false);
                 }
@@ -194,7 +206,9 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
         internal CancellationToken Token => stopping.Token;
         internal IChannel? Publisher { get; set; }
         internal IChannel? Receiver { get; set; }
-        internal bool Ready => connection.IsOpen && Publisher is { IsOpen: true } && Receiver is not { IsOpen: false };
+        internal volatile bool ConsumerCancelled;
+        internal bool Ready => !ConsumerCancelled && connection.IsOpen &&
+            Publisher is { IsOpen: true } && Receiver is not { IsOpen: false };
 
         public async ValueTask DisposeAsync()
         {

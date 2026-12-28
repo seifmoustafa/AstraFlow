@@ -85,6 +85,8 @@ Application headers are copied at creation. Use up to 32 unique names ignoring c
 
 Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The adapter owns serialization, routing and acknowledgement. Subscribe to the `AstraFlow.Messaging.Diagnostics` meter and activity source to observe bus activity. Local health does not prove broker availability.
 
+When the broker cancels a subscription, for example after queue deletion, `RabbitMqTransport<T>.IsReady` becomes false once the notification arrives. A transport that also publishes rejects new publishes while it is unavailable. Check why the queue was removed before calling `StopAsync` and `StartAsync` to redeclare the topology and resubscribe. Recreating a deleted queue cannot recover its previous contents. A publisher-only transport has no consumer notifications. Always handle failed publish confirmations.
+
 ## Commit business changes and outgoing messages together
 
 In the application context, call `modelBuilder.AddAstraFlowOutbox()` inside `OnModelCreating`. Import `AstraFlow.Outbox.EntityFrameworkCore`, create and review migrations, then deploy both tables. The host controls the schema, payload protection and retention. Choose one outbox owner per business operation.

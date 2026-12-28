@@ -150,6 +150,32 @@ internal static class BrokerChecks
             Console.WriteLine("Shutdown cancellation, redelivery and mandatory routing failure verified.");
         }
 
+        // Delete only this disposable probe queue. The broker cancels its consumer
+        // without necessarily closing the channel or the connection.
+        await inspector.QueueDeleteAsync(name, ifUnused: false, ifEmpty: false, cancellationToken: token);
+        using (var limit = CancellationTokenSource.CreateLinkedTokenSource(token))
+        {
+            limit.CancelAfter(TimeSpan.FromSeconds(10));
+            while (transport.IsReady) await Task.Delay(50, limit.Token);
+        }
+        try
+        {
+            await transport.PublishAsync(new(Guid.NewGuid(), new("cancelled")), token);
+            throw new InvalidDataException("Cancelled subscription accepted a publication.");
+        }
+        catch (InvalidOperationException) when (!transport.IsReady)
+        {
+            Console.WriteLine("Cancelled subscription rejected publication before routing.");
+        }
+        await transport.StopAsync(token);
+        await transport.StartAsync(receiver, token);
+        if (!transport.IsReady) throw new InvalidOperationException("Restart did not restore readiness.");
+        var restored = Guid.NewGuid();
+        await transport.PublishAsync(new(restored, new("restored")), token);
+        while (!received.ContainsKey(restored)) await Task.Delay(50, token);
+        if (counts[restored] != 1) throw new InvalidOperationException("Unexpected delivery after topology repair.");
+        Console.WriteLine("Broker cancellation cleared readiness and restart restored delivery.");
+
         async Task<BasicGetResult> ReadQuarantineAsync()
         {
             while (true)
