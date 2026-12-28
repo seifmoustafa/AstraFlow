@@ -3,7 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 dotnet build examples/Messaging -c Release
 dotnet build examples/Messaging/Recovery -c Release
-dotnet build examples/NativeCheckout -c Release
+frameworks=(net10.0)
+checkout_matrix=false
+if [[ ${CHECKOUT_MATRIX:-false} == true ]]; then
+    frameworks=(net8.0 net9.0 net10.0)
+    checkout_matrix=true
+fi
+dotnet build examples/NativeCheckout -c Release -p:CheckoutMatrix="$checkout_matrix"
 export RABBITMQ_USER=astra_probe
 RABBITMQ_PASSWORD=$(openssl rand -hex 24)
 export RABBITMQ_PASSWORD
@@ -52,7 +58,10 @@ worker=(dotnet run --project examples/Messaging/Recovery -c Release --no-build -
 "${probe[@]}" --rabbitmq
 "${probe[@]}" --verify
 "${probe[@]}" --load 1000 4
-dotnet run --project examples/NativeCheckout -c Release --no-build -- --rabbitmq
+for tfm in "${frameworks[@]}"; do
+    echo "Checking native checkout and UTF-8 limits on $tfm"
+    dotnet exec --roll-forward LatestPatch "examples/NativeCheckout/bin/Release/$tfm/NativeCheckout.dll" --rabbitmq
+done
 scenarios=(cancel before-delete after-delete)
 for scenario in "${scenarios[@]}"; do
     status=0
@@ -61,7 +70,7 @@ for scenario in "${scenarios[@]}"; do
 done
 "${probe[@]}" --reconnect "$work/ready" &
 client=$!
-dotnet run --project examples/NativeCheckout -c Release --no-build -- --restart "$work/checkout-ready" &
+dotnet exec --roll-forward LatestPatch examples/NativeCheckout/bin/Release/net10.0/NativeCheckout.dll --restart "$work/checkout-ready" &
 purchase=$!
 for i in {1..60}; do
     [[ -f "$work/ready" && -f "$work/checkout-ready" ]] && break

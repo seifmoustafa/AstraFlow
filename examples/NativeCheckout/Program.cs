@@ -15,6 +15,9 @@ using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
 var token = timeout.Token;
 var directory = Directory.CreateTempSubdirectory("astraflow-checkout-");
 var key = Guid.NewGuid().ToString("N");
+// Exercise the full UTF-8 budgets through both broker connections and the durable store.
+var correlation = key + new string('c', 219) + "\U0001F600";
+var header = new string('h', 1020) + "\U0001F600";
 var factory = new ConnectionFactory
 {
     NetworkRecoveryInterval = TimeSpan.FromSeconds(1),
@@ -49,7 +52,7 @@ try
     if (bus.Health.State != BusState.Running) throw new InvalidOperationException("Bus did not start.");
     await transport.StartAsync(bus, token);
     var order = new MessageDelivery<Purchase>(Guid.NewGuid(), new Purchase("order-1", 25),
-        new MessageMetadata(key, new Dictionary<string, string> { ["region"] = "west" }));
+        new MessageMetadata(correlation, new Dictionary<string, string> { ["boundary"] = header }));
     await bus.PublishAsync(order, token);
     await probe.WaitAsync(order.MessageId, DeliveryOutcome.Completed, TimeSpan.FromSeconds(20), token);
     await transport.StopAsync(token);
@@ -57,7 +60,7 @@ try
     if (attempts != 2 || bus.Health.InFlight != 0) throw new InvalidOperationException("Retry or drain failed.");
     await workflow.ConsumeAsync(order, token);
     var scheduler = new MessageScheduler<Receipt>(new FileMessageStore<Receipt>(path));
-    var sink = new Sink(key, receiptId);
+    var sink = new Sink(correlation, header, receiptId);
     var tracker = new DeliveryProbe<Receipt>(sink);
     var endpoint = new RabbitMqEndpoint("af-receipts-" + key, "receipts-" + key, "issued");
     await using var outbound = new RabbitMqTransport<Receipt>(factory, endpoint);
@@ -106,14 +109,14 @@ public sealed record Purchase(string Number, int Amount);
 public sealed record Order(int Amount);
 public sealed record Receipt(string Number);
 
-internal sealed class Sink(string expected, Guid receiptId) : IMessageConsumer<Receipt>
+internal sealed class Sink(string expected, string expectedHeader, Guid receiptId) : IMessageConsumer<Receipt>
 {
     public int Count { get; private set; }
 
     public Task ConsumeAsync(MessageDelivery<Receipt> delivery, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (delivery.MessageId != receiptId || delivery.Metadata.CorrelationId != expected || delivery.Metadata.Headers["region"] != "west" ||
+        if (delivery.MessageId != receiptId || delivery.Metadata.CorrelationId != expected || delivery.Metadata.Headers["boundary"] != expectedHeader ||
             delivery.Message.Number != "order-1") throw new InvalidOperationException("Receipt contract changed.");
         Count++;
         return Task.CompletedTask;

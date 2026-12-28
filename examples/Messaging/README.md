@@ -4,6 +4,12 @@ From the repository root run `dotnet run --project examples/Messaging`. The defa
 
 For RabbitMQ, provision a disposable local broker with a dedicated empty `astraflow-demo` virtual host and one account limited to it. Inject `RABBITMQ_USER` and `RABBITMQ_PASSWORD` into the process and run `dotnet run --project examples/Messaging -- --rabbitmq`. Use one instance. Remove the disposable host after testing. This demo ignores unrelated IDs and is unsafe on shared queues. Review transport versions and licensing before adoption.
 
+## Check delivery on .NET 8, 9 and 10
+
+With Docker, Bash, Python 3, OpenSSL, the .NET 10 SDK and all three runtimes installed, run `CHECKOUT_MATRIX=true bash scripts/verify-rabbitmq-docker.sh` from the repository root. CI runs this command. Without the flag the launcher uses .NET 10.
+
+Each runtime sends an order with a 255-byte correlation ID and a 1,024-byte header. Both end in a four-byte Unicode character. After a scoped retry and a durable workflow transition, the receipt consumer checks the exact values on a second RabbitMQ connection. The launcher permits patch updates within each runtime. Broker restart and worker recovery run on .NET 10.
+
 ## Run all live probes on Windows
 
 Install a local RabbitMQ server distribution and matching Erlang runtime. From PowerShell 7 with the .NET 10 SDK installed, provide both installation directories. The launcher starts a disposable loopback node with new credentials, ports and a dedicated data directory. It never targets an existing service.
