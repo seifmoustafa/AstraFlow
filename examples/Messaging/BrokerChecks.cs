@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using AstraFlow.Messaging;
 using AstraFlow.Transport;
 using RabbitMQ.Client;
@@ -6,6 +7,63 @@ using RabbitMQ.Client.Exceptions;
 
 internal static class BrokerChecks
 {
+    [JsonPolymorphic(TypeDiscriminatorPropertyName = "kind")]
+    [JsonDerivedType(typeof(ReferenceRemoved), "removed")]
+    [JsonDerivedType(typeof(ReferenceAssigned), "assigned")]
+    private abstract record ReferenceChange(Guid Target);
+    private sealed record ReferenceRemoved(Guid Target, string Reason) : ReferenceChange(Target);
+    private sealed record ReferenceAssigned(Guid Target, Guid Owner) : ReferenceChange(Target);
+
+    private sealed class ChangeConsumer : IMessageConsumer<ReferenceChange>
+    {
+        internal readonly ConcurrentDictionary<Guid, ReferenceChange> Received = new();
+
+        public Task ConsumeAsync(MessageDelivery<ReferenceChange> delivery, CancellationToken cancellationToken)
+        {
+            Received.TryAdd(delivery.MessageId, delivery.Message);
+            return Task.CompletedTask;
+        }
+    }
+
+    private static async Task VerifyDerivedContractsAsync(ConnectionFactory factory, IChannel inspector, string name,
+        CancellationToken token)
+    {
+        var endpoint = new RabbitMqEndpoint(name + "-changes", name + "-references", "change")
+        {
+            ContractName = "reference-change.v1"
+        };
+        var consumer = new ChangeConsumer();
+        await using var transport = new RabbitMqTransport<ReferenceChange>(factory, endpoint);
+        await transport.StartAsync(consumer, token);
+
+        async Task RoundTripAsync(ReferenceChange change)
+        {
+            var id = Guid.NewGuid();
+            await transport.PublishAsync(new(id, change), token);
+            while (!consumer.Received.ContainsKey(id)) await Task.Delay(50, token);
+            if (consumer.Received[id] != change) throw new InvalidDataException("Derived event lost data.");
+        }
+
+        var target = Guid.NewGuid();
+        await RoundTripAsync(new ReferenceAssigned(target, Guid.NewGuid()));
+        var unknown = Guid.NewGuid();
+        var properties = new BasicProperties
+        {
+            Type = endpoint.ContractName, MessageId = unknown.ToString(), ContentType = "application/json"
+        };
+        var body = "{\"kind\":\"unregistered\"}"u8.ToArray();
+        await inspector.BasicPublishAsync(name + "-changes", endpoint.RoutingKey, true, properties, body, token);
+        BasicGetResult? rejected;
+        while ((rejected = await inspector.BasicGetAsync(endpoint.DeadLetterQueue, true, token)) is null)
+            await Task.Delay(50, token);
+        if (rejected.BasicProperties.MessageId != properties.MessageId || !rejected.Body.Span.SequenceEqual(body))
+            throw new InvalidDataException("Unknown event was not preserved in quarantine.");
+        await RoundTripAsync(new ReferenceRemoved(target, "expired"));
+        if (consumer.Received.Count != 2 || consumer.Received.ContainsKey(unknown))
+            throw new InvalidDataException("An unregistered event reached the consumer.");
+        Console.WriteLine("Two registered derived events retained their fields around an unknown discriminator in quarantine.");
+    }
+
     private sealed record Example(string Value);
     private sealed class Consumer(Func<MessageDelivery<Example>, CancellationToken, Task> handle) : IMessageConsumer<Example>
     {
@@ -113,6 +171,7 @@ internal static class BrokerChecks
         await using var connection = await factory.CreateConnectionAsync(token);
         await using var inspector = await connection.CreateChannelAsync(cancellationToken: token);
         await VerifyRoutingAsync(factory, inspector, name, token);
+        await VerifyDerivedContractsAsync(factory, inspector, name, token);
         var counts = new ConcurrentDictionary<Guid, int>();
         var received = new ConcurrentDictionary<Guid, MessageMetadata>();
         var concurrent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
