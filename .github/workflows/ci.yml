@@ -164,6 +164,7 @@ jobs:
           FINAL_270: ${{ inputs.final_270 }}
         run: |
           ./scripts/get-release-evidence.ps1 -Commit $env:GITHUB_SHA -CheckBuild -RequireDatedEntry:($env:FINAL_270 -eq 'true')
+          ./scripts/tests/release-metadata.Tests.ps1
           ./scripts/tests/release-sbom.Tests.ps1
 
       - name: Verify worker delivery in memory

@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <PackageId>AstraFlow.Transport</PackageId>
+    <Title>AstraFlow Transport</Title>
     <Description>RabbitMQ transport for AstraFlow with confirmed publishing, durable queues and manual acknowledgements.</Description>
     <PackageTags>astraflow;messaging;rabbitmq;amqp</PackageTags>
   </PropertyGroup>

@@ -11,6 +11,11 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 [xml]$props = Get-Content (Join-Path $root "Directory.Build.props") -Raw
 $version = $props.Project.PropertyGroup.Version
+$notes = [string]$props.Project.PropertyGroup.PackageReleaseNotes
+if ($notes -notmatch "^AstraFlow $([regex]::Escape($version))(?=[\s:])") {
+    throw "Update the shared package release notes for $version."
+}
+$titles = @{}
 $tag = if ($version -eq "2.7.0") { "v2.7.0-final" } else { "v$version" }
 if ($Commit -notmatch '^[0-9a-f]{40}$' -or $version -notmatch '^\d+\.\d+\.\d+$') {
     throw "Expected a full commit SHA and a stable version."
@@ -30,6 +35,8 @@ foreach ($project in $projects) {
     if (!$id -or $id -cne $project.BaseName -or $id -cne $project.Directory.Name) {
         throw "Package identity does not match the project under src: $project"
     }
+    $titles[$id] = [string]$metadata.Project.PropertyGroup.Title
+    if ([string]::IsNullOrWhiteSpace($titles[$id])) { throw "Missing package title for $id." }
     $expected += "$id.$version.nupkg"
     if ($metadata.Project.PropertyGroup.IncludeSymbols -ne 'false') {
         $expected += "$id.$version.snupkg"
@@ -67,6 +74,10 @@ foreach ($file in $actual) {
             throw "Package identity, version or source commit mismatch in $($file.Name)."
         }
         if ($file.Extension -eq '.nupkg') {
+            if ($meta.title -cne $titles[$id]) { throw "Missing or stale package title in $id." }
+            if (([string]$meta.releaseNotes).ReplaceLineEndings() -cne $notes.ReplaceLineEndings()) {
+                throw "Missing or stale release notes in $id."
+            }
             $reader = [IO.StreamReader]::new($archive.GetEntry('CHANGELOG.md').Open())
             try {
                 if ($reader.ReadToEnd().ReplaceLineEndings() -cne $changelog) {
