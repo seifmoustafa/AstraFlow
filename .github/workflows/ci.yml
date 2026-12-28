@@ -317,7 +317,7 @@ jobs:
 
   release-evidence:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
-    needs: [build-test-pack, compiler-consumers]
+    needs: [build-test-pack, compiler-consumers, native-rabbitmq, native-quorum]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -427,10 +427,14 @@ jobs:
           GITSIGN_TOKEN_PROVIDER: github-actions
           GITSIGN_CONNECTOR_ID: https://github.com/login/oauth
         run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/astraflow-signing"
           go install github.com/sigstore/gitsign@v0.17.1
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          signer="$GOBIN/gitsign"
+          test -x "$signer"
           tag='${{ steps.version.outputs.tag }}'
-          if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
+          remote_tag="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [[ -n "$remote_tag" ]]; then
             git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
             tag_commit="$(git rev-parse "$tag^{commit}")"
             if [ "$tag_commit" != "$(git rev-parse HEAD)" ]; then
@@ -438,14 +442,16 @@ jobs:
               exit 1
             fi
           else
-            git config --local gpg.x509.program gitsign
+            git config --local gpg.x509.program "$signer"
             git config --local gpg.format x509
             git config --local user.name "$GITHUB_ACTOR"
             git config --local user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
             git tag -s "$tag" -m "AstraFlow ${{ steps.version.outputs.version }}"
-            git push origin "$tag"
           fi
-          gitsign verify-tag --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}" --certificate-oidc-issuer="https://token.actions.githubusercontent.com" "$tag"
+          "$signer" verify-tag --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}" --certificate-oidc-issuer="https://token.actions.githubusercontent.com" "$tag"
+          if [[ -z "$remote_tag" ]]; then
+            git push origin "refs/tags/$tag:refs/tags/$tag"
+          fi
 
       - name: Create GitHub release with generated notes and evidence
         if: steps.release_exists.outputs.exists == 'false'

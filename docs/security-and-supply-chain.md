@@ -22,7 +22,8 @@ The release workflow verifies the following evidence:
 - Symbol packages contain SourceLink data; on a release build, the SourceLink tool retrieves the commit-pinned source files and validates their checksums.
 - SPDX SBOMs describe the packaged release artifacts.
 - GitHub OIDC/Sigstore attestations bind package and SBOM digests to the workflow run. Consumers can verify them with `gh attestation verify`.
-- Release tags are signed with keyless Sigstore/gitsign identity and checked against the expected GitHub Actions workflow identity and OIDC issuer before the GitHub Release is created.
+- Release evidence requires successful package, compiler consumer, RabbitMQ restart and quorum jobs. A failed or skipped prerequisite prevents signing.
+- The workflow verifies the keyless Sigstore/gitsign signature against the expected GitHub Actions workflow identity and OIDC issuer before pushing a new tag. An existing tag must point to the checked-out commit and pass the same verification before release creation.
 - After NuGet publishing, the workflow downloads each exact package version from NuGet.org and runs `dotnet nuget verify --all`.
 
 NuGet.org repository-signs accepted package uploads. AstraFlow does not author-sign packages and does not hold a package-signing private key. NuGet signatures and GitHub artifact attestations establish different claims and must be checked independently. Gitsign signatures are verifiable through Sigstore/Rekor; GitHub may not show them as its own **Verified** GPG badge.
