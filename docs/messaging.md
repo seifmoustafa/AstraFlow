@@ -109,6 +109,8 @@ When the broker cancels a subscription, for example after queue deletion, `Rabbi
 
 Use `FileMessageStore<T>` on one host or `EfMessageStore<TContext, T>` with `AddAstraFlowMessageStore()` for small workflow partitions. Use a separate trusted partition for each tenant and contract. Each operation reads the whole snapshot and checks receipt counts against workflow versions and pending content against the recorded delivery fingerprints. Bound the backlog and monitor retained history as both affect read latency. For large queues, consider the row-based relational outbox below.
 
+Allow enough lease time for storage, deserialization and broker confirmation. If the lease has expired when deserialization finishes, dispatch returns `LeaseLost` without starting publication. Expiry during a publish cannot retract a message already sent. Keep consumers idempotent and use synchronized clocks across workers.
+
 If a partition fails validation, stop dispatch for that partition, preserve the snapshot and investigate before restoring a known-good backup. Reconcile external effects before replaying. Deleting a damaged snapshot also deletes deduplication history. These consistency checks cannot detect every form of data loss. Protect storage access and maintain backups.
 
 ## Commit business changes and outgoing messages together

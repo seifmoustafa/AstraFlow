@@ -120,6 +120,9 @@ public class DurableMessageStore<T> : IMessageStore<T> where T : class
         var payload = JsonSerializer.Deserialize<T>(claim.Message)
             ?? throw new InvalidDataException("Missing outgoing message.");
         var delivery = new MessageDelivery<T>(claim.Id, payload, claim.Metadata);
+        // Payload constructors and converters can outlast the claim while another worker recovers it.
+        cancellationToken.ThrowIfCancellationRequested();
+        if (claim.VisibleAt <= clock.GetUtcNow().UtcTicks) return DispatchOutcome.LeaseLost;
         await MessageTelemetry.PublishAsync(token => publisher.PublishAsync(delivery, token), cancellationToken)
             .ConfigureAwait(false);
         return await UpdateAsync<DispatchOutcome>(data =>

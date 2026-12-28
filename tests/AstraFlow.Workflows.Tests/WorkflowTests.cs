@@ -253,6 +253,58 @@ public sealed class WorkflowTests : IDbContextFactory<WorkflowTests.Database>, I
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExpiredWorkerDoesNotPublishAfterSlowDeserialization(bool relational)
+    {
+        IMessageStore<SlowPayload> OpenWorker() => relational
+            ? new EfMessageStore<Database, SlowPayload>(this, "partition", clock)
+            : new FileMessageStore<SlowPayload>(PathName, clock);
+        var first = OpenWorker();
+        var second = OpenWorker();
+        var id = Guid.NewGuid();
+        await first.EnqueueAsync(new(id, new SlowPayload("pending")));
+        var sink = new RecordingSink();
+        var decoding = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var resume = new ManualResetEventSlim();
+        var stale = Task.Run(async () =>
+        {
+            SlowPayload.OnRead.Value = () =>
+            {
+                decoding.SetResult();
+                if (!resume.Wait(TimeSpan.FromSeconds(20))) throw new TimeoutException();
+            };
+            return await first.DispatchAsync(sink, Lease);
+        });
+        try
+        {
+            await decoding.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            clock.Now += Lease;
+            Assert.Equal(DispatchOutcome.Published, await second.DispatchAsync(sink, Lease));
+        }
+        finally { resume.Set(); }
+        Assert.Equal(DispatchOutcome.LeaseLost, await stale);
+        Assert.Equal(id, Assert.Single(sink.Published));
+        Assert.Equal(DispatchOutcome.Idle, await second.DispatchAsync(sink, Lease));
+    }
+
+    private sealed record SlowPayload(string Value) : System.Text.Json.Serialization.IJsonOnDeserialized
+    {
+        internal static readonly AsyncLocal<Action?> OnRead = new();
+        public void OnDeserialized() => OnRead.Value?.Invoke();
+    }
+
+    private sealed class RecordingSink : IMessagePublisher<SlowPayload>
+    {
+        public List<Guid> Published { get; } = [];
+        public Task PublishAsync(MessageDelivery<SlowPayload> delivery, CancellationToken cancellationToken)
+        {
+            Published.Add(delivery.MessageId);
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed record Counter(int Value);
     private sealed class Sink(Func<MessageDelivery<string>, Task> action) : IMessagePublisher<string>
     {
