@@ -43,6 +43,12 @@ The second worker must receive the original delivery **before** publishing again
 
 This exercises an abrupt worker exit and an orderly broker restart. Power loss, disk failure and cluster failover require separate tests.
 
+## Check quorum leader loss
+
+Run `bash scripts/verify-rabbitmq-quorum.sh` with Docker, Bash 4+, curl, jq, OpenSSL and the .NET 10 SDK. The launcher creates three disposable RabbitMQ nodes on an isolated network and maps their client and management ports to loopback. It confirms an order, checks the queue has three online members, kills only its elected leader and waits for a different leader with two online members. A new publisher connects to a survivor and confirms a second order. A fresh consumer verifies both IDs and payloads in sequence and checks that the work and quarantine queues have drained.
+
+This scenario checks a confirmed backlog and new writes after election. It does not check automatic client endpoint switching, loss of a majority or cross-host network partitions. The separate restart probe tests reconnecting to a restored endpoint.
+
 ## Measure delivery under load
 
 The Docker launcher includes a 1,000-order smoke run. To compare one and four publisher connections on Windows, run the following on a disposable node. The launcher supplies credentials and shuts the broker down afterwards.

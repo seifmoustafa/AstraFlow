@@ -8,6 +8,11 @@ using Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using ISender = AstraFlow.Mediator.ISender;
 
+if (args is ["--quorum", "seed" or "recover", var queue])
+{
+    await QuorumProbe.RunAsync(CreateFactory(), queue, args[1] == "seed");
+    return;
+}
 if (args is ["--load", var count, var publishers])
 {
     await BrokerLoad.RunAsync(CreateFactory(), int.Parse(count), int.Parse(publishers));
