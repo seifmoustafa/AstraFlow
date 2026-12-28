@@ -43,6 +43,23 @@ The second worker must receive the original delivery **before** publishing again
 
 This exercises an abrupt worker exit and an orderly broker restart. Power loss, disk failure and cluster failover require separate tests.
 
+## Measure delivery under load
+
+The Docker launcher includes a 1,000-order smoke run. To compare one and four publisher connections on Windows, run the following on a disposable node. The launcher supplies credentials and shuts the broker down afterwards.
+
+```powershell
+./scripts/verify-rabbitmq.ps1 -RabbitMqHome 'D:/tools/rabbitmq_server-4.4.2' -ErlangHome 'D:/tools/otp' -AdditionalChecks {
+    foreach ($publishers in 1,4) {
+        dotnet run --project examples/Messaging -c Release --no-build -- --load 20000 $publishers
+        if ($LASTEXITCODE) { throw "Load check failed with $publishers publisher(s)." }
+    }
+}
+```
+
+Use 100 to 100,000 orders per run. Sixteen producer tasks share one or four confirmed transports. The receiver allows eight concurrent callbacks with a prefetch limit of 32. Each tenth order carries 8 KiB of text, others carry 512 bytes. Every hundredth handler call by order index fails on its first attempt. The check requires exactly one successful delivery per ID, matching correlation and payload, the expected attempt counts and empty work and quarantine queues after stopping the receiver.
+
+Latency runs from just before calling PublishAsync to successful consumer processing, including publisher contention and retries. Throughput includes waiting for all confirmations and handler completions. The check measures a local broker under bounded concurrency. It does not establish capacity for remote brokers or global ordering across connections.
+
 ## Production checklist
 
 - Authenticate publishers and resolve tenant and permissions from trusted context. Validate message schema and reject malformed inputs before dispatch. Avoid logging bodies, credentials or tenant identifiers.

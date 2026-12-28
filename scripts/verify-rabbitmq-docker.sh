@@ -51,6 +51,7 @@ probe=(dotnet run --project examples/Messaging -c Release --no-build --)
 worker=(dotnet run --project examples/Messaging/Recovery -c Release --no-build --)
 "${probe[@]}" --rabbitmq
 "${probe[@]}" --verify
+"${probe[@]}" --load 1000 4
 dotnet run --project examples/NativeCheckout -c Release --no-build -- --rabbitmq
 status=0
 "${worker[@]}" crash "$work/receipts.db" || status=$?

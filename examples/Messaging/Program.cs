@@ -8,6 +8,11 @@ using Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using ISender = AstraFlow.Mediator.ISender;
 
+if (args is ["--load", var count, var publishers])
+{
+    await BrokerLoad.RunAsync(CreateFactory(), int.Parse(count), int.Parse(publishers));
+    return;
+}
 if (args is ["--verify"] or ["--reconnect", _])
 {
     await BrokerChecks.RunAsync(CreateFactory(), args.Length == 2 ? args[1] : null);

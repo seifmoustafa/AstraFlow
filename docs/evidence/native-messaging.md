@@ -43,3 +43,16 @@ The packed-feed run passed 680 Venue application, 108 Venue domain and 467 Portf
 - SQL Server schema rollback could not locate migration 20261007193640_FixVenueIssues.
 
 These cases remain open. No tests were changed to accept those outcomes. A separate RabbitMQ regression reproduced unbounded requeue on an independent consumer timeout. The corrected transport quarantines it after two configured attempts and preserves redelivery on actual shutdown.
+
+## Confirmed RabbitMQ delivery under load
+
+On a disposable Windows RabbitMQ 4.4.2 node, each configuration ran a 1,000-order smoke workload followed by a 20,000-order measurement. See [the load probe](../../examples/Messaging/README.md) for reproduction, retry injection and timing boundaries.
+
+| Publisher connections | Orders | Expected retries observed | Seconds | Orders/s | p50 ms | p95 ms | p99 ms |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 20,000 | 200 | 277.85 | 72.0 | 208.33 | 311.78 | 571.95 |
+| 4 | 20,000 | 200 | 68.98 | 290.0 | 20.29 | 183.12 | 231.02 |
+
+All 42,000 orders including smoke runs matched IDs, payloads and correlation. Every injected failure retried once. Work and quarantine queues were empty after consumer shutdown. Both runs subsequently passed the separate broker restart and durable replay checks. No interruption occurred during these timed samples.
+
+The four-connection configuration increased throughput on this node while retaining mandatory routing and confirms. It also requires more connections and permits reordering. Keep the single publisher when ordering or connection limits matter. These single samples do not characterize cluster performance or establish a service-level target.
