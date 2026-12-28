@@ -23,9 +23,9 @@ internal sealed class FileSnapshots : ISnapshotStore
     public async Task<StoreSnapshot?> LoadAsync(CancellationToken cancellationToken)
     {
         // Windows can deny an overwrite while a reader still holds the destination open,
-        // even with delete sharing. Close the reader before releasing the writer's lock.
+        // even with delete sharing. Readers may overlap but must close before replacement.
         if (!OperatingSystem.IsWindows()) return await ReadAsync(cancellationToken).ConfigureAwait(false);
-        await using var guard = await AcquireAsync(cancellationToken).ConfigureAwait(false);
+        await using var guard = await AcquireAsync(cancellationToken, shared: true).ConfigureAwait(false);
         return await ReadAsync(cancellationToken).ConfigureAwait(false);
     }
 
@@ -44,6 +44,9 @@ internal sealed class FileSnapshots : ISnapshotStore
 
     public async Task<bool> TryReplaceAsync(Guid expectedRevision, StoreSnapshot next, CancellationToken cancellationToken)
     {
+        // Signal writer intent before draining readers. Only the .lock handle protects
+        // the snapshot. A leftover hint after power loss must never block progress.
+        using var intent = OperatingSystem.IsWindows() ? SignalWriter() : null;
         await using var guard = await AcquireAsync(cancellationToken).ConfigureAwait(false);
         var previous = await ReadAsync(cancellationToken).ConfigureAwait(false);
         if ((previous?.Revision ?? Guid.Empty) != expectedRevision) return false;
@@ -66,12 +69,37 @@ internal sealed class FileSnapshots : ISnapshotStore
         }
     }
 
-    private async Task<FileStream> AcquireAsync(CancellationToken token)
+    private FileStream? SignalWriter()
+    {
+        var marker = path + ".gate";
+        try
+        {
+            return new FileStream(marker, FileMode.CreateNew, FileAccess.Write,
+                FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException error) when ((error.HResult & 0xffff) is 80 or 183)
+        {
+            // ERROR_FILE_EXISTS or ERROR_ALREADY_EXISTS. The other writer may already
+            // have closed the marker by the time this exception reaches us.
+            return null;
+        }
+    }
+
+    private async Task<FileStream> AcquireAsync(CancellationToken token, bool shared = false)
     {
         for (var attempt = 0; ; attempt++)
         {
             token.ThrowIfCancellationRequested();
-            try { return new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            try
+            {
+                if (shared && attempt < 3 && File.Exists(path + ".gate"))
+                {
+                    await Task.Delay(20, token).ConfigureAwait(false);
+                    continue;
+                }
+                return new FileStream(path + ".lock", FileMode.OpenOrCreate,
+                    shared ? FileAccess.Read : FileAccess.ReadWrite, shared ? FileShare.Read : FileShare.None);
+            }
             catch (IOException) when (attempt < 100)
             {
                 await Task.Delay(20, token).ConfigureAwait(false);

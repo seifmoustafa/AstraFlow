@@ -150,6 +150,35 @@ public sealed class WorkflowTests : IDbContextFactory<WorkflowTests.Database>, I
     }
 
     [Fact]
+    public async Task WindowsSnapshotReadersCanOverlapButReplacementWaits()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var store = Open(false);
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "scheduled");
+        Assert.True(await store.EnqueueAsync(delivery, clock.Now + Lease));
+        using (File.Open(PathName + ".lock", FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.Equal(DispatchOutcome.Idle, await store.DispatchAsync(new Sink(_ => throw new Exception()), Lease));
+            using var stop = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.CancelAsync(delivery.MessageId, stop.Token));
+            Assert.False(File.Exists(PathName + ".gate"));
+        }
+        Assert.True(await store.CancelAsync(delivery.MessageId));
+    }
+
+    [Fact]
+    public async Task LeftoverWriterHintDoesNotBlockOrGetOverwritten()
+    {
+        var marker = PathName + ".gate";
+        await File.WriteAllTextAsync(marker, "existing");
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "scheduled");
+        var store = Open(false);
+        Assert.True(await store.EnqueueAsync(delivery, clock.Now + Lease));
+        Assert.True(await store.CancelAsync(delivery.MessageId));
+        Assert.Equal("existing", await File.ReadAllTextAsync(marker));
+    }
+
+    [Fact]
     public async Task WindowsSnapshotReadHonorsCancellationWhileWriterOwnsPartition()
     {
         if (!OperatingSystem.IsWindows()) return;

@@ -76,6 +76,23 @@ The four-connection configuration increased throughput on this node while retain
 The store checks the required collections, verifies workflow versions against receipt counts and validates pending delivery IDs, deadlines and recorded content fingerprints before publishing or replacing the snapshot. The regression suite covers missing histories and inconsistent rows. A separate compatibility trial wrote a completed workflow with a pending receipt using e22242f. The candidate reopened it, published the receipt with its original multilingual headers and suppressed an identical enqueue.
 
 A local in-memory storage adapter isolated snapshot parsing from disk I/O. Each process performed 50 warmups and 100 timed duplicate reads of one state with 1 KiB string messages. Across three processes, the median of the process medians at 500 pending deliveries rose from 2.96 ms to 6.20 ms. Allocations rose from 1.11 MB to 1.41 MB per read. These samples measured the validation implementation before the final deadline and cancellation checks. The full scan trades latency for detection of inconsistent history before work is dispatched. Use bounded partitions and measure with the target storage provider.
+
+### Windows file snapshot contention
+
+Concurrent cancellation and dispatch from two processes exposed an overwrite failure on Windows at `7fa29c9`. Serializing readers with writers at `6175097` stopped that failure but delayed unrelated reads. The updated implementation lets readers share the file lock. A temporary writer hint gives existing readers a chance to finish. Deferral is bounded, and only the exclusive lock authorizes replacement. A stale hint can delay reads. The store offers no fairness guarantee.
+
+A local .NET 10 trial alternated the exclusive and shared implementations for four rounds. Each process warmed up with 40 reads, then validated 1,024 duplicate receipt reads per concurrency level on a single 1 KiB state. The table shows medians across rounds. This measures local snapshot reads, excluding broker traffic.
+
+| Readers | Exclusive reads/s | Shared reads/s | Exclusive p50 / p99 (ms) | Shared p50 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 1,524 | 1,617 | 0.58 / 1.83 | 0.56 / 1.47 |
+| 4 | 1,342 | 3,411 | 0.59 / 45.83 | 1.15 / 2.54 |
+| 8 | 1,246 | 4,467 | 0.62 / 140.60 | 1.70 / 4.32 |
+
+Under contention, typical individual reads took longer while throughput and tail latency improved. A shared-lock prototype without writer preference exhausted its retries with 32 continuous readers. With the hint, five runs each at 8 and 32 readers completed 20 enqueue/cancel operations per run. Ten separate batches of eight simultaneous writers preserved every ID.
+
+Two Windows processes also competed to cancel or dispatch 64 scheduled messages plus two ordered controls per queue type on RabbitMQ 4.4.2. With the locally packed Outbox assembly, classic and single-node quorum queues contained exactly the 102 winning dispatch IDs. The 30 cancelled deliveries stayed absent. Reopening the partitions produced no replay. The workflow tests cover overlapping reads, exclusive replacement, cancellation, stale hints and the dispatch race.
+
 ## Dependency verification
 
 Restore the solution before running `scripts/verify-native-dependencies.ps1 -Packed` against Release packages. The check covers 80 restored projects including nested broker examples, benchmarks and samples. It checks all nine native package identities, target assemblies and any additional DLLs in those archives. The template source is checked for build references. Its restored graph is checked separately by `scripts/verify-package-install.ps1` after generating an application from the packed template. The same check runs on each explicit consumer restore in that script.
