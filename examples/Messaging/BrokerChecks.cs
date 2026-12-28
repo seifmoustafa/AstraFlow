@@ -263,6 +263,27 @@ internal static class BrokerChecks
                 !rejected.Body.Span.SequenceEqual(body)) throw new InvalidOperationException("Bad envelope handling.");
         }
         Console.WriteLine("Bounded retry, poison preservation, malformed JSON and foreign contract isolation verified.");
+        // A valid body must not reach the application when its metadata is ambiguous or over budget.
+        foreach (var headers in new[]
+        {
+            new Dictionary<string, object?> { ["af-header-name"] = new byte[] { 0xff } },
+            new Dictionary<string, object?> { ["af-header-role"] = "one"u8.ToArray(), ["af-header-Role"] = "two"u8.ToArray() },
+            Enumerable.Range(0, 33).ToDictionary(i => $"af-header-k{i}", _ => (object?)"v"u8.ToArray()),
+            Enumerable.Range(0, 8).ToDictionary(i => $"af-header-k{i}", _ => (object?)new string('a', 1024))
+        })
+        {
+            var id = Guid.NewGuid();
+            var properties = new BasicProperties
+            {
+                Type = "accepted.v1", MessageId = id.ToString(), ContentType = "application/json", Headers = headers
+            };
+            var body = "{\"Value\":\"unexpected\"}"u8.ToArray();
+            await inspector.BasicPublishAsync(name, endpoint.RoutingKey, true, properties, body, token);
+            var rejected = await ReadQuarantineAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
+            if (counts.ContainsKey(id) || rejected.BasicProperties.MessageId != properties.MessageId ||
+                !rejected.Body.Span.SequenceEqual(body)) throw new InvalidDataException("Invalid header isolation failed.");
+        }
+        Console.WriteLine("Invalid UTF-8, duplicate names, excess count and aggregate header overflow quarantined.");
 
         var held = Guid.NewGuid();
         await transport.PublishAsync(new(held, new("hold")), token);
