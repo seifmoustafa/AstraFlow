@@ -41,6 +41,9 @@ function Invoke-DotNetStep {
     if ($LASTEXITCODE -ne 0) {
         throw "$Name failed with exit code $LASTEXITCODE."
     }
+    if ($Arguments[0] -eq 'restore') {
+        & "$PSScriptRoot/verify-restored-graph.ps1" -Project $Arguments[1]
+    }
 }
 
 function Copy-Package {

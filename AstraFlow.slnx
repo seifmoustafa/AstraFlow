@@ -1,6 +1,12 @@
 <Solution>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/AstraFlow.Benchmarks/AstraFlow.Benchmarks.csproj" />
+    <Project Path="benchmarks/NativeMessaging/NativeMessaging.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Messaging/Messaging.csproj" />
+    <Project Path="examples/Messaging/Recovery/Recovery.csproj" />
+    <Project Path="examples/NativeCheckout/NativeCheckout.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/AspNetCoreSample/AspNetCoreSample.csproj" />

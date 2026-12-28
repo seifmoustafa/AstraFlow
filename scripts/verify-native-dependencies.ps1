@@ -6,19 +6,17 @@ $native = 'Messaging','Bus','Transport','Delivery','Scheduling','Workflows','Out
 [xml]$props = Get-Content "$root/Directory.Build.props" -Raw
 $version = $props.Project.PropertyGroup.Version
 # Include project and build inputs that are outside the solution restore.
-$inputs = Get-ChildItem "$root/src","$root/tests","$root/examples","$root/benchmarks" -Recurse -File -Include *.csproj,*.props,*.targets |
+$inputs = Get-ChildItem "$root/src","$root/tests","$root/examples","$root/benchmarks","$root/samples" -Recurse -File -Include *.csproj,*.props,*.targets |
     Where-Object { $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' }
 $inputs += Get-ChildItem "$root/*.props","$root/*.targets" -File
 foreach ($inputFile in $inputs) {
     if ((Get-Content $inputFile.FullName -Raw) -match $forbidden) { throw "Forbidden build reference in $inputFile" }
 }
-$projects = @(Get-ChildItem "$root/src/*/*.csproj") + @(Get-ChildItem "$root/tests/*/*.csproj")
+# The template is restored from the actual package by verify-package-install.ps1.
+$template = [IO.Path]::GetFullPath("$root/src/AstraFlow.Templates/content/FeatureKit/FeatureKit.csproj")
+$projects = @($inputs | Where-Object { $_.Extension -eq '.csproj' -and $_.FullName -ne $template })
 foreach ($project in $projects) {
-    if ((Get-Content $project.FullName -Raw) -match $forbidden) { throw "Forbidden reference in $project" }
-    $assets = Join-Path $project.DirectoryName 'obj/project.assets.json'
-    if (!(Test-Path $assets)) { throw "Restore $project before auditing." }
-    $graph = Get-Content $assets -Raw | ConvertFrom-Json -AsHashtable -Depth 100
-    if ($graph.libraries.Keys -match $forbidden) { throw "Forbidden dependency in $project" }
+    & "$PSScriptRoot/verify-restored-graph.ps1" -Project $project.FullName
 }
 foreach ($name in $native) {
     $id = "AstraFlow.$name"
@@ -37,13 +35,16 @@ foreach ($name in $native) {
             throw "Unexpected package identity in $id"
         }
         foreach ($tfm in 'net8.0','net9.0','net10.0') {
-            $stream = $archive.GetEntry("lib/$tfm/$id.dll").Open()
+            if (!$archive.GetEntry("lib/$tfm/$id.dll")) { throw "Missing $id for $tfm" }
+        }
+        foreach ($entry in $archive.Entries | Where-Object { $_.Name -like '*.dll' }) {
+            $stream = $entry.Open()
             $buffer = [IO.MemoryStream]::new()
             try {
                 $stream.CopyTo($buffer)
                 # CLR type, namespace and assembly reference names are UTF-8 in the metadata heap.
                 if ([Text.Encoding]::UTF8.GetString($buffer.ToArray()) -match $forbidden) {
-                    throw "Forbidden assembly or type name in $id $tfm"
+                    throw "Forbidden assembly or type name in $id $($entry.FullName)"
                 }
             } finally { $stream.Dispose(); $buffer.Dispose() }
         }
