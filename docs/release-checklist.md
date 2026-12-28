@@ -18,7 +18,8 @@
 ## Package
 
 - `PackageId`, title, description, tags, license, repository URL, symbols, and README metadata are present.
-- Verify 26 packages and 25 symbol archives for 2.7.0. AstraFlow.Templates contains project sources and template metadata only, with no runtime assembly or symbols.
+- Verify 33 packages and 32 symbol archives for the expanded 2.7.0 candidate against `scripts/get-release-evidence.ps1`. Only AstraFlow.Templates omits symbols. Reject stale local archives, including the superseded bridge.
+- Match the candidate's commit and hashes to the [publication procedure](publishing.md). The existing GitHub stream build cannot supply the expanded suite.
 - Package contents include `README.md`, `CHANGELOG.md`, `LICENSE`, package icon, repository docs, `.nuspec`, library DLL, PDB, and XML docs.
 - The packaged README renders in NuGet's preview; image URLs use absolute HTTPS URLs from NuGet's allowed image hosts, such as `raw.githubusercontent.com`.
 - Package contents include `docs/compatibility.md`, `docs/package-selection.md`, and `docs/future-ideas.md`.

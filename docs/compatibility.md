@@ -24,7 +24,18 @@ The source package projects currently target the frameworks below. This table de
 | `AstraFlow.Analyzers` | Roslyn analyzer assets under `analyzers/dotnet/cs` |
 | `AstraFlow.Generators` | Roslyn source generator assets under `analyzers/dotnet/cs` |
 
-This means applications, shared libraries, contracts projects, security policy projects, and test projects on `net8.0`, `net9.0`, `net10.0`, and compatible `netstandard2.0` consumers can reference the contracts package, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing`. The `AstraFlow.Assertions` source in the v2.4 branch targets the same four frameworks, but it is not yet a published package. EF Core projection translation validation and ASP.NET Core helpers require a `net10.0` project. FluentValidation and OpenTelemetry integration packages support `net8.0`, `net9.0`, and `net10.0`. Analyzer and generator assets are consumed by the compiler rather than referenced as runtime libraries.
+The CLI runs on .NET 10. [Assertions 2.6.0](https://www.nuget.org/packages/AstraFlow.Assertions/2.6.0) is published for the four library targets above. The compiler host is a separate compatibility axis from the consuming application's target framework.
+
+### Additional 2.7.0 candidate assets
+
+| Optional package IDs (each prefixed with `AstraFlow.`) | Candidate targets |
+| --- | --- |
+| Features, Authorization, Caching, Resilience, Assertions.Http | .NET 8, 9 and 10 |
+| Messaging, Bus, Transport, Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
+| Testing.AspNetCore, Outbox.EntityFrameworkCore | .NET 10 |
+| Templates | SDK template producing a .NET 10 project |
+
+The candidate's two EF integrations reference `Microsoft.EntityFrameworkCore.Relational` 10.0.15. An isolated .NET 10 restore with both integrations resolved DI abstractions 10.0.15. A separate Mediator and Bus consumer built with DI abstractions 10.0.2 on .NET 8, 9 and 10. Avoid forcing that lower pin onto the EF application. The older EF version below belongs to the historical audit. See [package selection](package-selection.md) and [validation results](evidence/evolution-validation.md).
 
 ### v2.1.0 generated mapping
 

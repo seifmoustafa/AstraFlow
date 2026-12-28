@@ -154,7 +154,7 @@ Use local packing only to verify artifacts before release:
 .\scripts\verify-package-sourcelink.ps1 -Configuration Release
 ```
 
-Use the 2.6.0 published baseline. Verify all 26 packages and 25 symbol archives. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
+Use the 2.6.0 published baseline. The expanded candidate requires 33 packages and 32 symbol archives. Match the exact set to `scripts/get-release-evidence.ps1` and reject extras. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
 
 - each package should include `README.md`, `CHANGELOG.md`, `LICENSE`, the package icon, XML docs, DLLs, and `.nuspec`,
 - `AstraFlow.Contracts`, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing` must include `lib/netstandard2.0/`, `lib/net8.0/`, `lib/net9.0/`, and `lib/net10.0/`,

@@ -1,5 +1,9 @@
 # Decision Ledger
 
+## 2026-12-28 · Evolution review alongside native messaging
+
+Continue the nine-package engineering and real-consumer acceptance task on draft #132. Track the additional product strategy assignment in [the execution ledger](../../docs/strategy/evolution-execution-ledger.md) and [candidate plan](../../docs/plans/v2.7-release.md). Keep the 2.6 upgrade path and runtime dispatch. New manifest and transport decisions remain proposed. No release action follows from a green build.
+
 Durable choices for the active AstraFlow release work. Source and verification status are recorded separately from publication status.
 
 ## 2026-12-26 — Development kit planning review

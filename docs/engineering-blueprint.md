@@ -1,5 +1,7 @@
 # AstraFlow — Engineering North Star & Product Architecture Blueprint
 
+For the current release sequence and evidence required to expand these proposals, see the [evolution review](plans/astraflow-master-evolution-blueprint.md). This document preserves the earlier design rationale.
+
 > **Status: Strategic proposal for review — not a released capability or an approved API contract.** Updated 2026-10-29. This document defines the ambition, technical boundaries, engineering proof and sequence of decisions. The canonical shipped/planned release history remains in [roadmap.md](roadmap.md).
 
 ## 1. The ambition: a category-defining .NET development experience
