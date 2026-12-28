@@ -76,5 +76,35 @@ public class TransportTests
         await Assert.ThrowsAsync<ObjectDisposedException>(() => transport.StartAsync());
     }
 
+    [Theory]
+    [InlineData("order.*", null)]
+    [InlineData("order.#", null)]
+    [InlineData("order..created", null)]
+    [InlineData("order.created", "order.part*")]
+    [InlineData("order.created", "order.#more")]
+    [InlineData("order.created", "order.")]
+    public void TopicRejectsInvalidWordsBeforeConnecting(string route, string? binding)
+    {
+        var endpoint = new RabbitMqEndpoint("orders", "billing", route)
+        {
+            ExchangeKind = RabbitMqExchangeKind.Topic, BindingKey = binding
+        };
+        Assert.Throws<ArgumentException>(() => new RabbitMqTransport<TestEvent>(new(), endpoint));
+    }
+
+    [Fact]
+    public void RoutingDefaultsRemainDirectAndRejectAmbiguousConfiguration()
+    {
+        var original = new RabbitMqEndpoint("orders", "billing", "literal.*");
+        Assert.Equal(RabbitMqExchangeKind.Direct, original.ExchangeKind);
+        Assert.False(original.UseQuorumQueues);
+        Assert.Null(original.BindingKey);
+        original.Validate<TestEvent>();
+        Assert.Throws<ArgumentException>(() => new RabbitMqEndpoint("orders", "billing", "key")
+            { ExchangeKind = RabbitMqExchangeKind.Fanout, BindingKey = "ignored" }.Validate<TestEvent>());
+        Assert.Throws<ArgumentOutOfRangeException>(() => new RabbitMqEndpoint("orders", "billing", "key")
+            { ExchangeKind = (RabbitMqExchangeKind)99 }.Validate<TestEvent>());
+    }
+
     private sealed record TestEvent(string Name);
 }

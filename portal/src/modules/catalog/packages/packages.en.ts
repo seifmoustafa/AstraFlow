@@ -245,7 +245,7 @@ export const packagesEn = {
       categoryLabel: 'Native messaging',
       roleSummary: 'Publish and receive typed JSON messages on durable RabbitMQ queues.',
       capabilities: [
-        'Declare direct exchanges and routing keys',
+        'Route through direct, topic or fanout exchanges with optional quorum queues',
         'Confirm sends and isolate failed deliveries',
       ],
     },

@@ -81,6 +81,22 @@ finally
 
 Use the order contract, delivery and recorder above inside a host with a stopping token. Publish waits for broker confirmation. Consumers sharing one queue compete for messages. Use a distinct queue per subscriber for independent copies. Consumers must tolerate replay after lost acknowledgements. Configure retries at one layer to avoid multiplying attempts. A consumer timeout counts toward MaxAttempts while the transport token is active. Transport shutdown leaves unsettled work available for redelivery. Inspect failed deliveries before replaying them.
 
+The default direct exchange binds the queue to the exact publishing key. To receive a family of topics, set a separate binding pattern. This endpoint publishes `order.eu.accepted` and subscribes to accepted orders from any single region.
+
+```csharp
+var regional = new RabbitMqEndpoint("orders.topic", "billing.accepted", "order.eu.accepted")
+{
+    ContractName = "orders.accepted.v1",
+    ExchangeKind = RabbitMqExchangeKind.Topic,
+    BindingKey = "order.*.accepted",
+    UseQuorumQueues = true
+};
+```
+
+In topic bindings, `*` matches one word and `#` matches zero or more. Publish concrete keys without wildcards. Use `RabbitMqExchangeKind.Fanout` with no binding key to send a copy to every bound queue. Use distinct queues for independent subscribers and the same queue for competing workers. Keep each subscription compatible with its configured message contract.
+
+`UseQuorumQueues` explicitly requests quorum for both the work and quarantine queues. The default uses the broker configuration. A publisher also declares its endpoint topology. Existing exchanges and queues must have compatible types. Use new names and plan a traffic migration when changing types. Removing a binding from configuration does not remove a previously declared durable binding.
+
 Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Treat all inbound context as untrusted.
 
 Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The adapter owns serialization, routing and acknowledgement. Subscribe to the `AstraFlow.Messaging.Diagnostics` meter and activity source to observe bus activity. Local health does not prove broker availability.

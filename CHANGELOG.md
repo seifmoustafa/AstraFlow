@@ -13,7 +13,7 @@ All notable AstraFlow changes are tracked here.
 - Cache partitioned responses and invalidate entries with AstraFlow.Caching.
 - Apply deadlines, retries, exception handling and host-owned transaction and idempotency policies with AstraFlow.Resilience.
 - Publish typed messages with bounded headers and correlation through AstraFlow.Messaging. Register scoped consumers, middleware and retry policies through AstraFlow.Bus and AstraFlow.Delivery.
-- Route confirmed RabbitMQ publications to durable queues through AstraFlow.Transport.
+- Route confirmed RabbitMQ publications through direct, topic or fanout exchanges with optional quorum queues in AstraFlow.Transport.
 - Stage outgoing deliveries, schedule work and apply versioned state transitions using AstraFlow.Outbox, AstraFlow.Scheduling and AstraFlow.Workflows.
 - Inspect local health and metrics through AstraFlow.Messaging.Diagnostics. Inject faults and await outcomes with AstraFlow.Messaging.Testing.
 - Persist messages, deduplicate deliveries and relay pending work with AstraFlow.Outbox.EntityFrameworkCore.

@@ -2,7 +2,18 @@ using System.Text;
 
 namespace AstraFlow.Transport;
 
-/// <summary>Explicit, durable direct-exchange topology and receive limits for a single message contract.</summary>
+/// <summary>How a durable exchange selects destination queues.</summary>
+public enum RabbitMqExchangeKind
+{
+    /// <summary>Match the binding key exactly.</summary>
+    Direct,
+    /// <summary>Match dot-separated words using single-word and multi-word wildcards.</summary>
+    Topic,
+    /// <summary>Deliver to every bound queue regardless of the routing key.</summary>
+    Fanout
+}
+
+/// <summary>Explicit, durable topology and receive limits for a single message contract.</summary>
 public sealed class RabbitMqEndpoint
 {
     /// <summary>Declares one queue and binding. Use a dedicated queue and routing key per contract.</summary>
@@ -14,12 +25,18 @@ public sealed class RabbitMqEndpoint
         DeadLetterQueue = queue + ".error";
     }
 
-    /// <summary>The durable direct exchange.</summary>
+    /// <summary>The durable exchange.</summary>
     public string Exchange { get; }
     /// <summary>The durable queue. Competing workers share this name.</summary>
     public string Queue { get; }
-    /// <summary>The exact binding key for publishing and consuming.</summary>
+    /// <summary>The key used for publishing. Also the default binding for direct and topic exchanges.</summary>
     public string RoutingKey { get; }
+    /// <summary>Routing strategy. Defaults to direct matching.</summary>
+    public RabbitMqExchangeKind ExchangeKind { get; init; }
+    /// <summary>Optional subscription key. Topic bindings support * for one word and # for zero or more.</summary>
+    public string? BindingKey { get; init; }
+    /// <summary>Explicitly declare quorum work and quarantine queues. Otherwise use the broker default.</summary>
+    public bool UseQuorumQueues { get; init; }
     /// <summary>Destination for confirmed copies of failed deliveries. Defaults to the queue name plus .error.</summary>
     public string DeadLetterQueue { get; init; }
     /// <summary>Explicit wire identifier for matching contracts across applications. Defaults to the full CLR type name.</summary>
@@ -37,6 +54,18 @@ public sealed class RabbitMqEndpoint
 
     internal string Validate<T>()
     {
+        if (!Enum.IsDefined(ExchangeKind)) throw new ArgumentOutOfRangeException(nameof(ExchangeKind));
+        if (BindingKey is not null)
+        {
+            Check(BindingKey, nameof(BindingKey));
+            if (ExchangeKind == RabbitMqExchangeKind.Fanout)
+                throw new ArgumentException("Fanout exchanges do not select by binding key.", nameof(BindingKey));
+        }
+        if (ExchangeKind == RabbitMqExchangeKind.Topic)
+        {
+            ValidateTopic(RoutingKey, nameof(RoutingKey), false);
+            if (BindingKey is not null) ValidateTopic(BindingKey, nameof(BindingKey), true);
+        }
         Check(DeadLetterQueue, nameof(DeadLetterQueue));
         if (DeadLetterQueue == Queue) throw new ArgumentException("Quarantine requires a separate queue.", nameof(DeadLetterQueue));
         ArgumentOutOfRangeException.ThrowIfZero(PrefetchCount);
@@ -47,6 +76,16 @@ public sealed class RabbitMqEndpoint
         if (RetryDelay < TimeSpan.Zero || RetryDelay > TimeSpan.FromDays(1))
             throw new ArgumentOutOfRangeException(nameof(RetryDelay));
         return Check(ContractName ?? typeof(T).FullName ?? typeof(T).Name, nameof(ContractName));
+    }
+
+    private static void ValidateTopic(string value, string argument, bool allowWildcards)
+    {
+        foreach (var word in value.Split('.'))
+        {
+            if (allowWildcards && word is "*" or "#") continue;
+            if (word.Length == 0 || word.Contains('*') || word.Contains('#'))
+                throw new ArgumentException("Expected topic words separated by dots. Only bindings accept wildcard words.", argument);
+        }
     }
 
     private static string Check(string value, string argument)

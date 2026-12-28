@@ -13,6 +13,79 @@ internal static class BrokerChecks
             handle(delivery, cancellationToken);
     }
 
+    private static async Task VerifyRoutingAsync(ConnectionFactory factory, IChannel inspector, string name,
+        CancellationToken token)
+    {
+        RabbitMqTransport<Example> Topic(string queue, string route, string binding) =>
+            new(factory, new RabbitMqEndpoint(name + "-topic", queue, route)
+            {
+                ExchangeKind = RabbitMqExchangeKind.Topic, BindingKey = binding
+            });
+
+        var single = name + "-single";
+        var many = name + "-many";
+        await using var exact = Topic(single, "order.created", "order.*");
+        await using var deep = Topic(many, "order.eu.created", "order.#");
+        await using var root = Topic(many, "order", "order.#");
+        await using var unrelated = Topic(many, "payment.created", "order.#");
+        foreach (var transport in new[] { exact, deep, root, unrelated })
+            await transport.StartAsync(cancellationToken: token);
+        var created = await SendAsync(exact);
+        var regional = await SendAsync(deep);
+        var parent = await SendAsync(root);
+        try
+        {
+            await SendAsync(unrelated);
+            throw new InvalidDataException("An unmatched topic was accepted.");
+        }
+        catch (PublishException error) when (error.IsReturn) { }
+        await ExpectAsync(single, created);
+        await ExpectAsync(many, created, regional, parent);
+        Console.WriteLine("Topic bindings matched one, many and zero suffix words and returned an unmatched key.");
+
+        var broadcast = name + "-fanout";
+        RabbitMqTransport<Example> Subscriber(string queue, string key) =>
+            new(factory, new RabbitMqEndpoint(broadcast, queue, key)
+            {
+                ExchangeKind = RabbitMqExchangeKind.Fanout, UseQuorumQueues = true
+            });
+
+        var first = name + "-first";
+        var second = name + "-second";
+        await using var a = Subscriber(first, "a");
+        await using var b = Subscriber(second, "b");
+        await a.StartAsync(cancellationToken: token);
+        await b.StartAsync(cancellationToken: token);
+        var quorum = new Dictionary<string, object?> { ["x-queue-type"] = "quorum" };
+        foreach (var queue in new[] { first, second, first + ".error", second + ".error" })
+            await inspector.QueueDeclareAsync(queue, true, false, false, quorum, cancellationToken: token);
+        var left = await SendAsync(a);
+        var right = await SendAsync(b);
+        await ExpectAsync(first, left, right);
+        await ExpectAsync(second, left, right);
+        Console.WriteLine("Fanout delivered both publications to both quorum queues regardless of routing key.");
+
+        async Task<Guid> SendAsync(RabbitMqTransport<Example> transport)
+        {
+            var id = Guid.NewGuid();
+            await transport.PublishAsync(new(id, new("topology")), token);
+            return id;
+        }
+
+        async Task ExpectAsync(string queue, params Guid[] expected)
+        {
+            var pending = expected.ToHashSet();
+            while (pending.Count > 0)
+            {
+                var item = await inspector.BasicGetAsync(queue, true, token);
+                if (item is null || !Guid.TryParse(item.BasicProperties.MessageId, out var id) || !pending.Remove(id))
+                    throw new InvalidDataException("Missing, duplicate or unexpected routed delivery.");
+            }
+            if (await inspector.BasicGetAsync(queue, true, token) is not null)
+                throw new InvalidDataException("Unexpected extra message in the routed queue.");
+        }
+    }
+
     internal static async Task RunAsync(ConnectionFactory factory, string? restartMarker)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
@@ -39,6 +112,7 @@ internal static class BrokerChecks
 
         await using var connection = await factory.CreateConnectionAsync(token);
         await using var inspector = await connection.CreateChannelAsync(cancellationToken: token);
+        await VerifyRoutingAsync(factory, inspector, name, token);
         var counts = new ConcurrentDictionary<Guid, int>();
         var received = new ConcurrentDictionary<Guid, MessageMetadata>();
         var concurrent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

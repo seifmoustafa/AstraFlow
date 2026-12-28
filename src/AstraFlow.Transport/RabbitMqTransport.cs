@@ -50,13 +50,24 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
                 var channel = await connection.CreateChannelAsync(new CreateChannelOptions(true, true), cancellationToken)
                     .ConfigureAwait(false);
                 session.Publisher = channel;
-                await channel.ExchangeDeclareAsync(endpoint.Exchange, ExchangeType.Direct, durable: true,
+                var exchangeType = endpoint.ExchangeKind switch
+                {
+                    RabbitMqExchangeKind.Direct => ExchangeType.Direct,
+                    RabbitMqExchangeKind.Topic => ExchangeType.Topic,
+                    RabbitMqExchangeKind.Fanout => ExchangeType.Fanout,
+                    _ => throw new InvalidOperationException("Unsupported exchange kind.")
+                };
+                var binding = endpoint.ExchangeKind == RabbitMqExchangeKind.Fanout
+                    ? string.Empty : endpoint.BindingKey ?? endpoint.RoutingKey;
+                var arguments = endpoint.UseQuorumQueues
+                    ? new Dictionary<string, object?> { ["x-queue-type"] = "quorum" } : null;
+                await channel.ExchangeDeclareAsync(endpoint.Exchange, exchangeType, durable: true,
                     autoDelete: false, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await channel.QueueDeclareAsync(endpoint.Queue, durable: true, exclusive: false, autoDelete: false,
-                    cancellationToken: cancellationToken).ConfigureAwait(false);
+                    arguments: arguments, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await channel.QueueDeclareAsync(endpoint.DeadLetterQueue, durable: true, exclusive: false, autoDelete: false,
-                    cancellationToken: cancellationToken).ConfigureAwait(false);
-                await channel.QueueBindAsync(endpoint.Queue, endpoint.Exchange, endpoint.RoutingKey,
+                    arguments: arguments, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await channel.QueueBindAsync(endpoint.Queue, endpoint.Exchange, binding,
                     cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (consumer is not null)
                 {
