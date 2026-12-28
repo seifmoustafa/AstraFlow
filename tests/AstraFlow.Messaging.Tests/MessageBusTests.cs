@@ -7,6 +7,26 @@ namespace AstraFlow.Messaging.Tests;
 public sealed class MessageBusTests
 {
     [Fact]
+    public void MetadataRejectsUnpairedSurrogatesAndCountsWholeUnicodeScalars()
+    {
+        static MessageMetadata Header(string value) =>
+            new(headers: new Dictionary<string, string> { ["name"] = value });
+
+        foreach (var invalid in new[] { "x\uD800", "\uDC00x", "\uD800x\uDC00" })
+        {
+            Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(invalid));
+            Assert.Throws<ArgumentException>("headers", () => Header(invalid));
+        }
+
+        var id = new string('a', 251) + "\U0001F600";
+        var header = new string('b', 1020) + "\U0001F600";
+        Assert.Equal(id, new MessageMetadata(id).CorrelationId);
+        Assert.Equal(header, Header(header).Headers["name"]);
+        Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(id + "x"));
+        Assert.Throws<ArgumentException>("headers", () => Header(header + "x"));
+    }
+
+    [Fact]
     public async Task DeliveryPreservesOrderAndDoesNotHideReplays()
     {
         List<int> calls = [];

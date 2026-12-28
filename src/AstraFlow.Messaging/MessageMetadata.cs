@@ -7,6 +7,8 @@ namespace AstraFlow.Messaging;
 /// <summary>Bounded transport metadata. Values are never copied into diagnostic tags.</summary>
 public sealed class MessageMetadata
 {
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+
     /// <summary>Shared empty context for deliveries without headers.</summary>
     public static MessageMetadata Empty { get; } = new();
 
@@ -15,7 +17,7 @@ public sealed class MessageMetadata
     public MessageMetadata(string? correlationId = null, IReadOnlyDictionary<string, string>? headers = null,
         string? traceParent = null)
     {
-        if (correlationId is not null && !ValidValue(correlationId, 255))
+        if (correlationId is not null && !ValidValue(correlationId, 255, out _))
             throw new ArgumentException("Invalid correlation identifier.", nameof(correlationId));
         if (traceParent is not null && (traceParent.Length != 55 || !ActivityContext.TryParse(traceParent, null, out _)))
             throw new ArgumentException("Expected a W3C trace parent.", nameof(traceParent));
@@ -29,9 +31,9 @@ public sealed class MessageMetadata
             {
                 if (copy.Count >= 32 || string.IsNullOrEmpty(key) || key.Length > 64 ||
                     key.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.') ||
-                    !ValidValue(value, 1024) || !copy.TryAdd(key, value))
+                    !ValidValue(value, 1024, out var bytes) || !copy.TryAdd(key, value))
                     throw new ArgumentException("Invalid, duplicate or excessive message headers.", nameof(headers));
-                remaining -= key.Length + Encoding.UTF8.GetByteCount(value);
+                remaining -= key.Length + bytes;
                 if (remaining < 0)
                     throw new ArgumentException("Message headers exceed the byte limit.", nameof(headers));
             }
@@ -39,9 +41,21 @@ public sealed class MessageMetadata
         Headers = new ReadOnlyDictionary<string, string>(copy);
     }
 
-    private static bool ValidValue(string value, int limit) =>
-        !string.IsNullOrWhiteSpace(value) && value.Length <= limit && !value.Any(char.IsControl) &&
-        Encoding.UTF8.GetByteCount(value) <= limit;
+    private static bool ValidValue(string value, int limit, out int bytes)
+    {
+        bytes = 0;
+        if (string.IsNullOrWhiteSpace(value) || value.Length > limit || value.Any(char.IsControl))
+            return false;
+        try
+        {
+            bytes = Utf8.GetByteCount(value);
+            return bytes <= limit;
+        }
+        catch (EncoderFallbackException)
+        {
+            return false;
+        }
+    }
 
     /// <summary>Optional application correlation identifier. Never use for authorization.</summary>
     public string? CorrelationId { get; }

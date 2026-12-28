@@ -7,6 +7,17 @@ namespace AstraFlow.Transport.Tests;
 
 public class TransportTests
 {
+    [Fact]
+    public void EndpointRejectsMalformedNamesBeforeDeclaringTopology()
+    {
+        Assert.Throws<ArgumentException>("exchange", () => new RabbitMqEndpoint("ex\uD800", "q", "key"));
+        Assert.Throws<ArgumentException>("queue", () => new RabbitMqEndpoint("ex", "\uDC00q", "key"));
+        Assert.Throws<ArgumentException>("routingKey", () => new RabbitMqEndpoint("ex", "q", "\uD800x\uDC00"));
+        var name = new string('a', 251) + "\U0001F600";
+        Assert.Equal(name, new RabbitMqEndpoint(name, "q", "key").Exchange);
+        Assert.Throws<ArgumentException>("exchange", () => new RabbitMqEndpoint(name + "x", "q", "key"));
+    }
+
     private static readonly RabbitMqWire<TestEvent> Wire = new("event.v1", 128, new JsonSerializerOptions());
     private static readonly MessageDelivery<TestEvent> Delivery = new(Guid.NewGuid(), new TestEvent("example"),
         new MessageMetadata("id", new Dictionary<string, string> { ["traceparent"] = "مرحبا", ["x-death"] = "test" },

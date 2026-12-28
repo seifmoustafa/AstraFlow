@@ -99,7 +99,7 @@ In topic bindings, `*` matches one word and `#` matches zero or more. Publish co
 
 `UseQuorumQueues` explicitly requests quorum for both the work and quarantine queues. The default uses the broker configuration. A publisher also declares its endpoint topology. Existing exchanges and queues must have compatible types. Use new names and plan a traffic migration when changing types. Removing a binding from configuration does not remove a previously declared durable binding.
 
-Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Treat all inbound context as untrusted.
+Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Correlation IDs (up to 255 UTF-8 bytes), header values and RabbitMQ names must contain well-formed Unicode. AstraFlow rejects unpaired surrogates before sending or storing the message. Treat all inbound context as untrusted.
 
 Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The adapter owns serialization, routing and acknowledgement. Subscribe to the `AstraFlow.Messaging.Diagnostics` meter and activity source to observe bus activity. Local health does not prove broker availability.
 

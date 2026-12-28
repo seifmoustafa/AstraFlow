@@ -16,6 +16,8 @@ public enum RabbitMqExchangeKind
 /// <summary>Explicit, durable topology and receive limits for a single message contract.</summary>
 public sealed class RabbitMqEndpoint
 {
+    private static readonly UTF8Encoding Utf8 = new(false, true);
+
     /// <summary>Declares one queue and binding. Use a dedicated queue and routing key per contract.</summary>
     public RabbitMqEndpoint(string exchange, string queue, string routingKey)
     {
@@ -91,9 +93,16 @@ public sealed class RabbitMqEndpoint
     private static string Check(string value, string argument)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(value, argument);
-        if (value.StartsWith("amq.", StringComparison.OrdinalIgnoreCase) || value.Any(char.IsControl) ||
-            Encoding.UTF8.GetByteCount(value) > 255)
-            throw new ArgumentException("Use an unreserved AMQP name of at most 255 UTF-8 bytes.", argument);
-        return value;
+        try
+        {
+            if (value.Length <= 255 && !value.StartsWith("amq.", StringComparison.OrdinalIgnoreCase) &&
+                !value.Any(char.IsControl) && Utf8.GetByteCount(value) <= 255)
+                return value;
+        }
+        catch (EncoderFallbackException)
+        {
+            throw new ArgumentException("Use well-formed Unicode for AMQP names.", argument);
+        }
+        throw new ArgumentException("Use an unreserved AMQP name of at most 255 UTF-8 bytes.", argument);
     }
 }
