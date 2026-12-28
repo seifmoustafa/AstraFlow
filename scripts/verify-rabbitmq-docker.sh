@@ -19,7 +19,7 @@ broker=$(docker run -d -p "127.0.0.1:$RABBITMQ_PORT:5672" -e RABBITMQ_DEFAULT_US
     -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASSWORD" -e RABBITMQ_DEFAULT_VHOST=astraflow-demo rabbitmq:4.4.2)
 cleanup() {
     docker rm -fv "$broker" >/dev/null
-    rm -f "$work"/{ready,checkout-ready,checkout-ready.offline,receipts.db,receipts.db-shm,receipts.db-wal}
+    rm -f "$work"/{ready,checkout-ready,checkout-ready.offline} "$work"/*.db{,-shm,-wal,-journal}
     rmdir "$work"
 }
 trap cleanup EXIT
@@ -53,9 +53,12 @@ worker=(dotnet run --project examples/Messaging/Recovery -c Release --no-build -
 "${probe[@]}" --verify
 "${probe[@]}" --load 1000 4
 dotnet run --project examples/NativeCheckout -c Release --no-build -- --rabbitmq
-status=0
-"${worker[@]}" crash "$work/receipts.db" || status=$?
-[[ $status == 73 ]]
+scenarios=(cancel before-delete after-delete)
+for scenario in "${scenarios[@]}"; do
+    status=0
+    "${worker[@]}" crash "$work/$scenario.db" "$scenario" || status=$?
+    [[ $status == 73 ]] || { echo "Unexpected $scenario worker exit $status" >&2; exit 1; }
+done
 "${probe[@]}" --reconnect "$work/ready" &
 client=$!
 dotnet run --project examples/NativeCheckout -c Release --no-build -- --restart "$work/checkout-ready" &
@@ -78,4 +81,6 @@ docker start "$broker"
 wait_for_broker
 wait "$client"
 wait "$purchase"
-"${worker[@]}" recover "$work/receipts.db"
+for scenario in "${scenarios[@]}"; do
+    "${worker[@]}" recover "$work/$scenario.db" "$scenario"
+done

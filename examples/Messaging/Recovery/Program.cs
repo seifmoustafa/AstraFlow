@@ -6,16 +6,18 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Recovery;
 
-if (args is not ["crash" or "recover", _])
-    throw new ArgumentException("Use crash or recover followed by the path of a disposable SQLite database.");
+if (args is not ["crash" or "recover", _] and not ["crash" or "recover", _, "cancel" or "before-delete" or "after-delete"])
+    throw new ArgumentException("Use crash or recover, a disposable SQLite path and optionally cancel, before-delete or after-delete.");
 
 var crash = args[0] == "crash";
+var scenario = args.Length == 3 ? args[2] : "cancel";
 var path = Path.GetFullPath(args[1]);
 if (crash == File.Exists(path))
     throw new InvalidOperationException("Use a new database for crash and the same existing file for recover.");
 
 var connection = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ConnectionString;
-var factory = new StoreFactory(connection);
+var boundary = new SettlementBoundary(scenario);
+var factory = new StoreFactory(connection, boundary);
 using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 var token = timeout.Token;
 Run run;
@@ -33,10 +35,11 @@ await using (var db = factory.CreateDbContext())
     {
         run = await db.Set<Run>().SingleAsync(token);
         await VerifyEffect(db, run, token);
+        await VerifyRows(db, scenario == "after-delete" ? 0 : 1, token);
     }
 }
 
-var probe = new Probe(run, crash);
+var probe = new Probe(run, crash, boundary);
 var factorySettings = new ConnectionFactory
 {
     HostName = "127.0.0.1",
@@ -47,7 +50,8 @@ var factorySettings = new ConnectionFactory
 };
 var endpoint = new RabbitMqEndpoint("af-recovery", $"af-recovery-{run.Id:N}", run.Id.ToString("N"))
 {
-    PrefetchCount = 1
+    PrefetchCount = 1,
+    UseQuorumQueues = scenario != "cancel"
 };
 await using var bus = new RabbitMqTransport<Attempt>(factorySettings, endpoint);
 await bus.StartAsync(new Receiver(new TransactionalInbox<Store>(factory), probe), token);
@@ -55,6 +59,11 @@ try
 {
     var relay = new OutboxRelay<Store>(factory, new Forwarder(bus, probe),
         new RelayOptions { LeaseDuration = TimeSpan.FromSeconds(5), MaxFailures = 1 });
+    if (crash && scenario != "cancel")
+    {
+        await relay.DispatchAsync(token);
+        throw new InvalidOperationException("Missed the expected settlement boundary.");
+    }
     if (crash)
     {
         try
@@ -73,6 +82,16 @@ try
     // No new publish can mask a lost original delivery.
     await probe.First.Task.WaitAsync(token);
     Console.WriteLine("Original unacknowledged delivery returned and matched the durable receipt.");
+    if (scenario == "after-delete")
+    {
+        if (await relay.DispatchAsync(token) != RelayOutcome.Idle)
+            throw new InvalidOperationException("A settled delivery was republished.");
+        await using var settled = factory.CreateDbContext();
+        await VerifyRows(settled, 0, token);
+        await VerifyEffect(settled, run, token);
+        Console.WriteLine("Settled outbox remained empty. One durable effect.");
+        return;
+    }
     RelayOutcome result;
     while ((result = await relay.DispatchAsync(token)) == RelayOutcome.Idle)
         await Task.Delay(100, token);
@@ -83,6 +102,7 @@ try
         throw new InvalidOperationException("The recovered outbox did not drain.");
     await using var db = factory.CreateDbContext();
     await VerifyEffect(db, run, token);
+    await VerifyRows(db, 0, token);
     Console.WriteLine("Recovered lease and republished. Both duplicates suppressed. One durable effect.");
 }
 finally
@@ -93,6 +113,14 @@ finally
 
 static string Required(string name) =>
     Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException($"Set {name}.");
+
+static async Task VerifyRows(Store db, int pending, CancellationToken token)
+{
+    var receipts = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM AstraFlowInbox").SingleAsync(token);
+    var remaining = await db.Database.SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM AstraFlowOutbox").SingleAsync(token);
+    if (receipts != 1 || remaining != pending)
+        throw new InvalidOperationException($"Expected one inbox receipt and {pending} pending messages.");
+}
 
 static async Task VerifyEffect(Store db, Run run, CancellationToken token)
 {
@@ -106,9 +134,10 @@ namespace Recovery
     internal sealed record Run(Guid Id, Guid EventId);
     internal sealed record Effect(Guid Id, Guid EventId);
 
-    internal sealed class StoreFactory(string connection) : IDbContextFactory<Store>
+    internal sealed class StoreFactory(string connection, SettlementBoundary boundary) : IDbContextFactory<Store>
     {
-        public Store CreateDbContext() => new(new DbContextOptionsBuilder<Store>().UseSqlite(connection).Options);
+        public Store CreateDbContext() => new(new DbContextOptionsBuilder<Store>()
+            .UseSqlite(connection).AddInterceptors(boundary).Options);
     }
 
     internal sealed class Store(DbContextOptions<Store> options) : DbContext(options)
@@ -121,7 +150,7 @@ namespace Recovery
         }
     }
 
-    internal sealed record Probe(Run Run, bool Crash)
+    internal sealed record Probe(Run Run, bool Crash, SettlementBoundary Boundary)
     {
         public TaskCompletionSource First { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Replay { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -137,8 +166,9 @@ namespace Recovery
             await publisher.PublishAsync(new(delivery.MessageId, attempt), cancellationToken);
             if (!probe.Crash) return;
             await probe.First.Task.WaitAsync(cancellationToken);
-            // Model an ambiguous publish outcome after the broker already accepted the message.
-            throw new OperationCanceledException(new CancellationToken(canceled: true));
+            probe.Boundary.Confirmed = true;
+            if (probe.Boundary.Scenario == "cancel")
+                throw new OperationCanceledException(new CancellationToken(canceled: true));
         }
     }
 

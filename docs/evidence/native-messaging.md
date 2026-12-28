@@ -34,6 +34,18 @@ Run `dotnet run -c Release --project benchmarks/NativeMessaging`. One local run 
 
 The scoped paths include DI lifecycle and instrumentation. These figures do not measure RabbitMQ throughput or support a speedup claim. Run isolated, randomized trials with representative payloads and tail latency before setting performance budgets.
 
+## Worker exit during outbox settlement
+
+Both broker launchers run [Recovery](../../examples/Messaging/Recovery/Program.cs) with a fresh SQLite database for each scenario. Each worker waits for publisher confirmation and a committed inbox effect. The receiver withholds its acknowledgement. The launchers require exit code 73 for each worker, restart the broker, then start fresh processes. Recovery waits for the original delivery before attempting any new publication.
+
+| Exit point | Queue | Pending rows at restart | Expected recovery |
+| --- | --- | ---: | --- |
+| Independent cancellation after confirmation | Classic | 1 | Recover the lease and republish |
+| Immediately before the relay deletes the row | Quorum | 1 | Recover the lease and republish |
+| Immediately after the delete reports one affected row | Quorum | 0 | Verify the relay stays idle |
+
+The [EF interceptor](../../examples/Messaging/Recovery/SettlementBoundary.cs) runs only in the example. Each case must finish with one inbox receipt, one matching business effect and zero pending rows. A separate local trial against the packages from [CI run 52348101108](https://github.com/seifmoustafa/AstraFlow/actions/runs/52348101108) used PostgreSQL 18 and SQL Server LocalDB 17 with provider retries. Both delete boundaries passed on both classic and single-node quorum queues for each provider. These eight provider cases used isolated fixtures outside CI. The tests demonstrate deduplication for this transaction and event identity. They do not establish exactly-once delivery or power-loss tolerance.
+
 ## Quarantine route interruption
 
 The live broker check removes only the probe's empty quarantine queue, exhausts the two configured handler attempts and restores the queue after 1.2 seconds. It requires the original body, message ID and correlation ID in quarantine without a third handler call.

@@ -78,9 +78,11 @@ try {
     dotnet $app --verify
     if ($LASTEXITCODE) { throw 'Transport checks failed.' }
     if ($AdditionalChecks) { & $AdditionalChecks }
-    $database = "$work/receipts.db"
-    dotnet $recovery crash $database
-    if ($LASTEXITCODE -ne 73) { throw 'Worker failed before the intended abrupt exit.' }
+    $scenarios = 'cancel', 'before-delete', 'after-delete'
+    foreach ($scenario in $scenarios) {
+        dotnet $recovery crash "$work/$scenario.db" $scenario
+        if ($LASTEXITCODE -ne 73) { throw "Unexpected $scenario worker exit $LASTEXITCODE." }
+    }
     $checkoutReady = "$work/checkout-ready"
     $purchase = Start-Process dotnet -ArgumentList @("`"$checkout`"", "--restart", "`"$checkoutReady`"") -WindowStyle Hidden -PassThru -RedirectStandardOutput "$work/checkout.log" -RedirectStandardError "$work/checkout.err"
     $ready = "$work/ready"
@@ -101,8 +103,10 @@ try {
     Get-Content "$work/reconnect.log"
     if (!$purchase.WaitForExit(120000) -or $purchase.ExitCode -ne 0) { throw "Checkout recovery failed. Inspect $work." }
     Get-Content "$work/checkout.log"
-    dotnet $recovery recover $database
-    if ($LASTEXITCODE) { throw 'Delivery recovery failed.' }
+    foreach ($scenario in $scenarios) {
+        dotnet $recovery recover "$work/$scenario.db" $scenario
+        if ($LASTEXITCODE) { throw "Delivery recovery failed for $scenario." }
+    }
 }
 finally {
     try { Stop-ProbeBroker }
