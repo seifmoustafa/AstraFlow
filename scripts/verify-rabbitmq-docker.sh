@@ -8,7 +8,14 @@ export RABBITMQ_USER=astra_probe
 RABBITMQ_PASSWORD=$(openssl rand -hex 24)
 export RABBITMQ_PASSWORD
 work=$(mktemp -d)
-broker=$(docker run -d -p 127.0.0.1::5672 -e RABBITMQ_DEFAULT_USER="$RABBITMQ_USER" \
+# Docker can allocate a new ephemeral host port when restarting a container.
+# Bind explicitly so the already-running client reconnects to the same address.
+RABBITMQ_PORT=$(python3 -c 'import socket
+with socket.socket() as s:
+    s.bind(("127.0.0.1", 0))
+    print(s.getsockname()[1])')
+export RABBITMQ_PORT
+broker=$(docker run -d -p "127.0.0.1:$RABBITMQ_PORT:5672" -e RABBITMQ_DEFAULT_USER="$RABBITMQ_USER" \
     -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASSWORD" -e RABBITMQ_DEFAULT_VHOST=astraflow-demo rabbitmq:4.4.2)
 cleanup() {
     docker rm -fv "$broker" >/dev/null
@@ -16,8 +23,7 @@ cleanup() {
     rmdir "$work"
 }
 trap cleanup EXIT
-RABBITMQ_PORT=$(docker port "$broker" 5672/tcp | cut -d: -f2)
-export RABBITMQ_PORT
+
 wait_for_broker() {
     for i in {1..60}; do
         if python3 - "$RABBITMQ_PORT" <<'PY'
