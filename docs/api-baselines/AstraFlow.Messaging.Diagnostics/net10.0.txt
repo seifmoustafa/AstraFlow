@@ -1,0 +1,24 @@
+# Public XML documentation member IDs for AstraFlow.Messaging.Diagnostics (net10.0).
+F:AstraFlow.Messaging.Diagnostics.BusState.Draining
+F:AstraFlow.Messaging.Diagnostics.BusState.Running
+F:AstraFlow.Messaging.Diagnostics.BusState.Stopped
+F:AstraFlow.Messaging.Diagnostics.MessageDiagnostics.SourceName
+F:AstraFlow.Messaging.Diagnostics.MessageOperation.Consume
+F:AstraFlow.Messaging.Diagnostics.MessageOperation.Publish
+F:AstraFlow.Messaging.Diagnostics.MessageOperation.Send
+M:AstraFlow.Messaging.Diagnostics.BusHealth.#ctor(AstraFlow.Messaging.Diagnostics.BusState,System.Int32,System.Int32,System.Int64,System.Int64,System.Int64,System.Int64,System.Int64)
+M:AstraFlow.Messaging.Diagnostics.MessageDiagnostics.ObserveAsync(AstraFlow.Messaging.Diagnostics.MessageOperation,System.Func{System.Threading.CancellationToken,System.Threading.Tasks.Task},System.String,System.Threading.CancellationToken)
+M:AstraFlow.Messaging.Diagnostics.MessageDiagnostics.RecordRetry
+M:AstraFlow.Messaging.Diagnostics.MessageDiagnostics.RecordRoutedFailure
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Cancelled
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Completed
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Failed
+P:AstraFlow.Messaging.Diagnostics.BusHealth.InFlight
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Retries
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Routed
+P:AstraFlow.Messaging.Diagnostics.BusHealth.State
+P:AstraFlow.Messaging.Diagnostics.BusHealth.Waiting
+T:AstraFlow.Messaging.Diagnostics.BusHealth
+T:AstraFlow.Messaging.Diagnostics.BusState
+T:AstraFlow.Messaging.Diagnostics.MessageDiagnostics
+T:AstraFlow.Messaging.Diagnostics.MessageOperation

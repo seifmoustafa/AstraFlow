@@ -1,10 +1,9 @@
 using AstraFlow.Messaging;
-using AstraFlow.Messaging.MassTransit;
+using AstraFlow.Transport;
 using AstraFlow.Outbox.EntityFrameworkCore;
-using MassTransit;
+using RabbitMQ.Client;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Recovery;
 
 if (args is not ["crash" or "recover", _])
@@ -38,40 +37,23 @@ await using (var db = factory.CreateDbContext())
 }
 
 var probe = new Probe(run, crash);
-var services = new ServiceCollection();
-services.AddSingleton(probe);
-services.AddSingleton(new TransactionalInbox<Store>(factory));
-services.AddScoped<IMessageConsumer<Attempt>, Receiver>();
-services.AddScoped<IMessagePublisher<Attempt>, MassTransitMessagePublisher<Attempt>>();
-services.AddMassTransit(bus =>
+var factorySettings = new ConnectionFactory
 {
-    bus.AddConsumer<MassTransitMessageConsumer<Attempt>>();
-    bus.UsingRabbitMq((context, cfg) =>
-    {
-        var port = ushort.Parse(Environment.GetEnvironmentVariable("RABBITMQ_PORT") ?? "5672");
-        cfg.Host("127.0.0.1", port, "astraflow-demo", host =>
-        {
-            host.Username(Required("RABBITMQ_USER"));
-            host.Password(Required("RABBITMQ_PASSWORD"));
-        });
-        cfg.ReceiveEndpoint($"af-recovery-{run.Id:N}", endpoint =>
-        {
-            endpoint.Durable = true;
-            endpoint.AutoDelete = false;
-            endpoint.PrefetchCount = 1;
-            endpoint.ConfigureConsumer<MassTransitMessageConsumer<Attempt>>(context);
-        });
-    });
-});
-
-await using var provider = services.BuildServiceProvider(validateScopes: true);
-var bus = provider.GetRequiredService<IBusControl>();
-await bus.StartAsync(token);
+    HostName = "127.0.0.1",
+    Port = int.Parse(Environment.GetEnvironmentVariable("RABBITMQ_PORT") ?? "5672"),
+    VirtualHost = "astraflow-demo",
+    UserName = Required("RABBITMQ_USER"),
+    Password = Required("RABBITMQ_PASSWORD")
+};
+var endpoint = new RabbitMqEndpoint("af-recovery", $"af-recovery-{run.Id:N}", run.Id.ToString("N"))
+{
+    PrefetchCount = 1
+};
+await using var bus = new RabbitMqTransport<Attempt>(factorySettings, endpoint);
+await bus.StartAsync(new Receiver(new TransactionalInbox<Store>(factory), probe), token);
 try
 {
-    await using var scope = provider.CreateAsyncScope();
-    var publisher = scope.ServiceProvider.GetRequiredService<IMessagePublisher<Attempt>>();
-    var relay = new OutboxRelay<Store>(factory, new Forwarder(publisher, probe),
+    var relay = new OutboxRelay<Store>(factory, new Forwarder(bus, probe),
         new RelayOptions { LeaseDuration = TimeSpan.FromSeconds(5), MaxFailures = 1 });
     if (crash)
     {

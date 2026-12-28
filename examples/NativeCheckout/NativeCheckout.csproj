@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(AstraFlowDependencyInjectionVersion)" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Bus/AstraFlow.Bus.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Workflows/AstraFlow.Workflows.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Scheduling/AstraFlow.Scheduling.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Outbox/AstraFlow.Outbox.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Testing/AstraFlow.Messaging.Testing.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Diagnostics/AstraFlow.Messaging.Diagnostics.csproj" />
+  </ItemGroup>
+</Project>

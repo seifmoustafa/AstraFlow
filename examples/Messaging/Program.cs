@@ -2,50 +2,42 @@ using System.Collections.Concurrent;
 using AstraFlow;
 using AstraFlow.Mediator;
 using AstraFlow.Messaging;
-using AstraFlow.Messaging.MassTransit;
-using MassTransit;
+using AstraFlow.Transport;
+using RabbitMQ.Client;
 using Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using ISender = AstraFlow.Mediator.ISender;
 
+if (args is ["--verify"] or ["--reconnect", _])
+{
+    await BrokerChecks.RunAsync(CreateFactory(), args.Length == 2 ? args[1] : null);
+    return;
+}
 if (args.Length > 0 && args is not ["--rabbitmq"])
     throw new ArgumentException("Use --rabbitmq for an isolated local broker or omit for in-memory.");
 
 var services = new ServiceCollection();
 services.AddAstraFlow(validateRequestCoverage: true, assemblyMarkerTypes: typeof(ReceiptHandler));
 services.AddSingleton<Receipts>();
-services.AddScoped<IMessagePublisher<OrderAccepted>, MassTransitMessagePublisher<OrderAccepted>>();
-services.AddScoped<IMessageConsumer<OrderAccepted>, OrderConsumer>();
-services.AddMassTransit(bus =>
-{
-    bus.AddConsumer<MassTransitMessageConsumer<OrderAccepted>>();
-    if (args.Length == 0)
-    {
-        bus.UsingInMemory((context, cfg) => cfg.ConfigureEndpoints(context));
-        return;
-    }
-
-    bus.UsingRabbitMq((context, cfg) =>
-    {
-        cfg.Host("localhost", "astraflow-demo", host =>
-        {
-            host.Username(Required("RABBITMQ_USER"));
-            host.Password(Required("RABBITMQ_PASSWORD"));
-        });
-        cfg.ConfigureEndpoints(context);
-    });
-});
-
 await using var provider = services.BuildServiceProvider(validateScopes: true);
-var transport = provider.GetRequiredService<IBusControl>();
-using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-await transport.StartAsync(timeout.Token);
-try
+var receipts = provider.GetRequiredService<Receipts>();
+var receiver = new OrderConsumer(provider.GetRequiredService<IServiceScopeFactory>(), receipts);
+using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+if (args.Length == 0)
 {
-    var receipts = provider.GetRequiredService<Receipts>();
+    await ExerciseAsync(new InMemoryMessageBus<OrderAccepted>([receiver]));
+}
+else
+{
+    var key = receipts.Expected.ToString("N");
+    await using var transport = new RabbitMqTransport<OrderAccepted>(CreateFactory(), new("orders", "orders-" + key, key));
+    await transport.StartAsync(receiver, timeout.Token);
+    await ExerciseAsync(transport);
+}
+
+async Task ExerciseAsync(IMessagePublisher<OrderAccepted> publisher)
+{
     var message = new OrderAccepted(receipts.Expected);
-    await using var scope = provider.CreateAsyncScope();
-    var publisher = scope.ServiceProvider.GetRequiredService<IMessagePublisher<OrderAccepted>>();
     await publisher.PublishAsync(new(receipts.First, message), timeout.Token);
     await publisher.PublishAsync(new(receipts.Second, message), timeout.Token);
     await receipts.Both.Task.WaitAsync(timeout.Token);
@@ -53,24 +45,31 @@ try
         throw new InvalidOperationException("Expected one insertion and one duplicate.");
     Console.WriteLine("Two distinct message IDs, one in-memory receipt, one duplicate.");
 }
-finally
+
+static ConnectionFactory CreateFactory() => new()
 {
-    using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-    await transport.StopAsync(stop.Token);
-}
+    HostName = "127.0.0.1",
+    Port = int.Parse(Environment.GetEnvironmentVariable("RABBITMQ_PORT") ?? "5672"),
+    VirtualHost = "astraflow-demo",
+    UserName = Required("RABBITMQ_USER"),
+    Password = Required("RABBITMQ_PASSWORD"),
+    NetworkRecoveryInterval = TimeSpan.FromSeconds(1)
+};
 
 static string Required(string name) =>
     Environment.GetEnvironmentVariable(name) ?? throw new InvalidOperationException($"Set {name}.");
 
 public sealed record RecordReceipt(Guid EventId) : AstraFlow.Mediator.IRequest<bool>;
 
-public sealed class OrderConsumer(ISender sender, Receipts receipts) : IMessageConsumer<OrderAccepted>
+public sealed class OrderConsumer(IServiceScopeFactory scopes, Receipts receipts) : IMessageConsumer<OrderAccepted>
 {
     public async Task ConsumeAsync(MessageDelivery<OrderAccepted> delivery, CancellationToken cancellationToken)
     {
         var id = delivery.MessageId;
         if ((id != receipts.First && id != receipts.Second) || delivery.Message.EventId != receipts.Expected)
             return;
+        await using var scope = scopes.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
         var added = await sender.Send(new RecordReceipt(delivery.Message.EventId), cancellationToken);
         receipts.Results.TryAdd(id, added);
         if (receipts.Results.Count == 2) receipts.Both.TrySetResult();

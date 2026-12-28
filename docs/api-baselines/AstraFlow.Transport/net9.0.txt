@@ -1,0 +1,20 @@
+# Public XML documentation member IDs for AstraFlow.Transport (net9.0).
+M:AstraFlow.Transport.RabbitMqEndpoint.#ctor(System.String,System.String,System.String)
+M:AstraFlow.Transport.RabbitMqTransport`1.#ctor(RabbitMQ.Client.ConnectionFactory,AstraFlow.Transport.RabbitMqEndpoint,System.Text.Json.JsonSerializerOptions)
+M:AstraFlow.Transport.RabbitMqTransport`1.DisposeAsync
+M:AstraFlow.Transport.RabbitMqTransport`1.PublishAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Transport.RabbitMqTransport`1.StartAsync(AstraFlow.Messaging.IMessageConsumer{`0},System.Threading.CancellationToken)
+M:AstraFlow.Transport.RabbitMqTransport`1.StopAsync(System.Threading.CancellationToken)
+P:AstraFlow.Transport.RabbitMqEndpoint.Concurrency
+P:AstraFlow.Transport.RabbitMqEndpoint.ContractName
+P:AstraFlow.Transport.RabbitMqEndpoint.DeadLetterQueue
+P:AstraFlow.Transport.RabbitMqEndpoint.Exchange
+P:AstraFlow.Transport.RabbitMqEndpoint.MaxAttempts
+P:AstraFlow.Transport.RabbitMqEndpoint.MaxBodyBytes
+P:AstraFlow.Transport.RabbitMqEndpoint.PrefetchCount
+P:AstraFlow.Transport.RabbitMqEndpoint.Queue
+P:AstraFlow.Transport.RabbitMqEndpoint.RetryDelay
+P:AstraFlow.Transport.RabbitMqEndpoint.RoutingKey
+P:AstraFlow.Transport.RabbitMqTransport`1.IsReady
+T:AstraFlow.Transport.RabbitMqEndpoint
+T:AstraFlow.Transport.RabbitMqTransport`1

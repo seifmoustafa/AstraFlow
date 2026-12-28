@@ -34,7 +34,14 @@ export const PACKAGE_RELEASES: readonly PackageReleaseEntry[] = [
   { packageId: 'AstraFlow.Assertions.Http', release: { availability: 'planned', targetVersion: '2.7.0' } },
   { packageId: 'AstraFlow.Testing.AspNetCore', release: { availability: 'planned', targetVersion: '2.7.0' } },
   { packageId: 'AstraFlow.Messaging', release: { availability: 'planned', targetVersion: '2.7.0' } },
-  { packageId: 'AstraFlow.Messaging.MassTransit', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Bus', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Transport', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Delivery', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Workflows', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Scheduling', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Outbox', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Messaging.Testing', release: { availability: 'planned', targetVersion: '2.7.0' } },
+  { packageId: 'AstraFlow.Messaging.Diagnostics', release: { availability: 'planned', targetVersion: '2.7.0' } },
   { packageId: 'AstraFlow.Outbox.EntityFrameworkCore', release: { availability: 'planned', targetVersion: '2.7.0' } },
 ];
 

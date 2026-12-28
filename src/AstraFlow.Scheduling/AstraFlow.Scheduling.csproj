@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Scheduling</PackageId>
+    <Title>AstraFlow Scheduling</Title>
+    <Description>Delayed delivery, durable cancellation and time-controlled workers.</Description>
+    <PackageTags>astraflow;scheduling;messaging;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Outbox/AstraFlow.Outbox.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

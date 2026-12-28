@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Messaging.Testing</PackageId>
+    <Description>Bounded delivery observations, deterministic fault injection and asynchronous consumer checks.</Description>
+    <PackageTags>astraflow;messaging;testing;consumers</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

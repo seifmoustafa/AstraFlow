@@ -1,0 +1,15 @@
+# Public XML documentation member IDs for AstraFlow.Delivery (net8.0).
+M:AstraFlow.Delivery.DeliveryPolicy.ExecuteAsync``1(AstraFlow.Messaging.MessageDelivery{``0},System.Type,System.Func{System.Int32,System.Threading.CancellationToken,System.Threading.Tasks.Task},System.Func{AstraFlow.Delivery.DeliveryFailure{``0},System.Threading.CancellationToken,System.Threading.Tasks.Task{System.Boolean}},System.Threading.CancellationToken)
+M:AstraFlow.Delivery.DeliveryPolicy.Validate
+M:AstraFlow.Delivery.IDeliveryFailureHandler`1.HandleAsync(AstraFlow.Delivery.DeliveryFailure{`0},System.Threading.CancellationToken)
+P:AstraFlow.Delivery.DeliveryFailure`1.Attempts
+P:AstraFlow.Delivery.DeliveryFailure`1.ConsumerType
+P:AstraFlow.Delivery.DeliveryFailure`1.Delivery
+P:AstraFlow.Delivery.DeliveryFailure`1.Error
+P:AstraFlow.Delivery.DeliveryPolicy.Clock
+P:AstraFlow.Delivery.DeliveryPolicy.MaxAttempts
+P:AstraFlow.Delivery.DeliveryPolicy.RetryDelay
+P:AstraFlow.Delivery.DeliveryPolicy.ShouldRetry
+T:AstraFlow.Delivery.DeliveryFailure`1
+T:AstraFlow.Delivery.DeliveryPolicy
+T:AstraFlow.Delivery.IDeliveryFailureHandler`1

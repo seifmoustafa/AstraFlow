@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AstraFlow.Outbox.EntityFrameworkCore;
 
 /// <summary>Commits one receipt and its relational effects in the same transaction.</summary>
-public sealed class TransactionalInbox<TContext> where TContext : DbContext
+public sealed class TransactionalInbox<TContext> : ITransactionalInbox<TContext> where TContext : DbContext
 {
     private readonly IDbContextFactory<TContext> factory;
 

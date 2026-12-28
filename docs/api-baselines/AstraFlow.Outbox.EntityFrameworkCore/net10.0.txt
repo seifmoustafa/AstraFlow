@@ -4,6 +4,8 @@ F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Idle
 F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.LeaseLost
 F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Published
 F:AstraFlow.Outbox.EntityFrameworkCore.RelayOutcome.Quarantined
+M:AstraFlow.Outbox.EntityFrameworkCore.EfMessageStore`2.#ctor(Microsoft.EntityFrameworkCore.IDbContextFactory{`0},System.String,System.TimeProvider)
+M:AstraFlow.Outbox.EntityFrameworkCore.MessageStoreModel.AddAstraFlowMessageStore(Microsoft.EntityFrameworkCore.ModelBuilder)
 M:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel.AddAstraFlowOutbox(Microsoft.EntityFrameworkCore.ModelBuilder)
 M:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel.EnqueueMessage(Microsoft.EntityFrameworkCore.DbContext,System.Guid,System.String,System.Byte[])
 M:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1.#ctor(Microsoft.EntityFrameworkCore.IDbContextFactory{`0},AstraFlow.Messaging.IMessagePublisher{AstraFlow.Outbox.EntityFrameworkCore.StoredMessage},AstraFlow.Outbox.EntityFrameworkCore.RelayOptions,System.TimeProvider)
@@ -18,6 +20,8 @@ P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.MaxFailures
 P:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions.RetryDelay
 P:AstraFlow.Outbox.EntityFrameworkCore.StoredMessage.Kind
 P:AstraFlow.Outbox.EntityFrameworkCore.StoredMessage.Payload
+T:AstraFlow.Outbox.EntityFrameworkCore.EfMessageStore`2
+T:AstraFlow.Outbox.EntityFrameworkCore.MessageStoreModel
 T:AstraFlow.Outbox.EntityFrameworkCore.OutboxModel
 T:AstraFlow.Outbox.EntityFrameworkCore.OutboxRelay`1
 T:AstraFlow.Outbox.EntityFrameworkCore.RelayOptions

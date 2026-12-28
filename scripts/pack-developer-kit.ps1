@@ -9,7 +9,14 @@ $projects = @(
     "AstraFlow.Caching"
     "AstraFlow.Resilience"
     "AstraFlow.Messaging"
-    "AstraFlow.Messaging.MassTransit"
+    "AstraFlow.Bus"
+    "AstraFlow.Transport"
+    "AstraFlow.Delivery"
+    "AstraFlow.Workflows"
+    "AstraFlow.Scheduling"
+    "AstraFlow.Outbox"
+    "AstraFlow.Messaging.Testing"
+    "AstraFlow.Messaging.Diagnostics"
     "AstraFlow.Outbox.EntityFrameworkCore"
 )
 foreach ($name in $projects) {
@@ -17,3 +24,4 @@ foreach ($name in $projects) {
     dotnet pack $project -c $Configuration --no-build --no-restore /m:1 /p:UseSharedCompilation=false
     if ($LASTEXITCODE) { throw "Could not pack $name." }
 }
+& "$PSScriptRoot/verify-native-dependencies.ps1" -Configuration $Configuration -Packed

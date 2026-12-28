@@ -10,7 +10,7 @@ Choose the smallest set of AstraFlow packages that covers your application bound
 | [Apply request policies](/docs/request-policies) | `AstraFlow.Authorization`, `AstraFlow.Caching`, `AstraFlow.Resilience` |
 | [Map immutable commands and partial updates](/docs/mapping-upgrades) | `AstraFlow.Mapper`, `AstraFlow.Generators`, `AstraFlow.Mapper.Conventions` |
 | [Test an API](/docs/http-testing) | `AstraFlow.Assertions.Http`, `AstraFlow.Testing.AspNetCore` |
-| [Deliver messages](/docs/messaging) | `AstraFlow.Messaging`, `AstraFlow.Messaging.MassTransit`, `AstraFlow.Outbox.EntityFrameworkCore` |
+| [Deliver messages](/docs/messaging) | `AstraFlow.Messaging`, `AstraFlow.Bus`, `AstraFlow.Transport`, `AstraFlow.Outbox.EntityFrameworkCore` |
 
 ## Quick Selection Command
 

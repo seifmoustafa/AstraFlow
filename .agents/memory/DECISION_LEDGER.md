@@ -54,3 +54,7 @@ Durable choices for the active AstraFlow release work. Source and verification s
 
 - Review the full capability portfolio for each minor release. Combine complementary work into a measurable app scenario. See DEC-22. Later release numbers remain proposals.
 - Restored compiler compatibility in the tested SDK matrix. The two real app unit suites establish compatibility, while adoption pilots still need separate evidence.
+
+## 2.7.0 native messaging candidate
+
+Keep typed contracts independent of the broker. Bus owns scoped dispatch. Transport owns AMQP connections and confirmations. Workflows and Scheduling use Outbox for persisted state, claims and replay. The existing EF integration remains optional. Hosts authorize tenant partitions before processing inbound messages. See docs/evidence/native-messaging.md for delivery limits and verification.

@@ -8,7 +8,7 @@ This guide explains which AstraFlow package to install.
 | --- | --- |
 | [Build an editable feature](feature-kit.md) | AstraFlow.Features for scoped operations and AstraFlow.Templates for the SDK template |
 | [Apply request policies](request-policies.md) | AstraFlow.Authorization, AstraFlow.Caching and AstraFlow.Resilience can each run independently |
-| [Connect a worker](messaging.md) | AstraFlow.Messaging plus optional AstraFlow.Messaging.MassTransit and AstraFlow.Outbox.EntityFrameworkCore |
+| [Connect a worker](messaging.md) | AstraFlow.Messaging plus optional AstraFlow.Bus, AstraFlow.Transport and AstraFlow.Outbox.EntityFrameworkCore |
 | [Test an endpoint](http-testing.md) | AstraFlow.Assertions.Http and AstraFlow.Testing.AspNetCore belong in test projects |
 
 The core meta-package does not install these additions. The template, ASP.NET Core test host and relational outbox target .NET 10. The other seven additions support .NET 8, 9 and 10.

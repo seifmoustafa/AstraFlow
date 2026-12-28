@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Outbox</PackageId>
+    <Title>AstraFlow Outbox</Title>
+    <Description>Durable inbox, transactional state and leased delivery for typed messages.</Description>
+    <PackageTags>astraflow;outbox;messaging;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

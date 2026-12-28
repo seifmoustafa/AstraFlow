@@ -5,7 +5,14 @@ The 2.7.0 candidate separates typed delivery, broker integration and relational 
 | Install | Purpose | Target |
 | --- | --- | --- |
 | `AstraFlow.Messaging` | Typed messages, consumer contracts, tracing and a test bus | .NET 8, 9 and 10 |
-| `AstraFlow.Messaging.MassTransit` | Adapt scoped publish endpoints and receive contexts using MassTransit 8.5.13 | .NET 8, 9 and 10 |
+| `AstraFlow.Bus` | Dispatch messages to scoped consumers with ordered middleware. | .NET 8, 9 and 10 |
+| `AstraFlow.Transport` | Publish and receive typed JSON messages on durable RabbitMQ queues. | .NET 8, 9 and 10 |
+| `AstraFlow.Delivery` | Classify transient failures and limit retries. | .NET 8, 9 and 10 |
+| `AstraFlow.Workflows` | Correlate incoming events with durable state transitions. | .NET 8, 9 and 10 |
+| `AstraFlow.Scheduling` | Schedule, cancel and dispatch deferred messages. | .NET 8, 9 and 10 |
+| `AstraFlow.Outbox` | Store pending deliveries and coordinate replay. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Testing` | Observe test deliveries without retaining their payloads. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Diagnostics` | Observe bus lifecycle, latency and retries. | .NET 8, 9 and 10 |
 | `AstraFlow.Outbox.EntityFrameworkCore` | Stage messages and coordinate relational receipts with EF Core 10 | .NET 10 |
 
 ## Test a consumer without a broker
@@ -34,29 +41,49 @@ public sealed class Recorder : IMessageConsumer<OrderAccepted>
 
 The in-memory bus invokes its registered consumers sequentially per publish and stops on failure. It keeps completed IDs for the lifetime of the bus, so use a fresh instance for each test. Parallel publishes may overlap. Treat payloads as immutable. The caller owns consumer lifetimes. The bus provides no storage, automatic retries or duplicate suppression.
 
-## Connect an existing MassTransit host
+## Connect a RabbitMQ worker
 
-Register the two adapters in the host that already owns the bus. Add the consumer inside its existing MassTransit configuration.
+Reference AstraFlow.Transport and AstraFlow.Bus. Supply a RabbitMQ.Client connection factory from host configuration. Use TLS and broker permissions appropriate to the deployment. Keep credentials out of application logs. Register a single outbound publisher and the consumer types in the application service collection.
 
 ```csharp
+using AstraFlow.Bus;
 using AstraFlow.Messaging;
-using AstraFlow.Messaging.MassTransit;
-using MassTransit;
+using AstraFlow.Transport;
+using Microsoft.Extensions.DependencyInjection;
 
-services.AddScoped<IMessagePublisher<OrderAccepted>, MassTransitMessagePublisher<OrderAccepted>>();
-services.AddScoped<IMessageConsumer<OrderAccepted>, Recorder>();
-services.AddMassTransit(bus =>
+var endpoint = new RabbitMqEndpoint("orders", "billing.orders", "accepted")
 {
-    bus.AddConsumer<MassTransitMessageConsumer<OrderAccepted>>();
-    bus.UsingInMemory((context, transport) => transport.ConfigureEndpoints(context));
-});
+    ContractName = "orders.accepted.v1",
+    PrefetchCount = 16,
+    Concurrency = 4
+};
+await using var transport = new RabbitMqTransport<OrderAccepted>(factory, endpoint);
+var services = new ServiceCollection();
+services.AddSingleton<IMessagePublisher<OrderAccepted>>(transport);
+services.AddAstraFlowBus<OrderAccepted>();
+services.AddAstraFlowConsumer<OrderAccepted, Recorder>();
+await using var root = services.BuildServiceProvider(validateScopes: true);
+var worker = root.GetRequiredService<IMessageBus<OrderAccepted>>();
+await transport.StartAsync(worker, stoppingToken);
+try
+{
+    await worker.PublishAsync(delivery, stoppingToken);
+    await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+}
+catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+finally
+{
+    using var drain = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    await transport.StopAsync(drain.Token);
+    await worker.StopAsync(drain.Token);
+}
 ```
 
-The adapter preserves the transport ID, rejects a missing or empty ID and forwards cancellation and exceptions. Configure topology, transport authentication, receive endpoints, dead lettering and retry policy with MassTransit. Check endpoint names for collisions when registering multiple closed generic consumers. Use explicit distinct receive endpoints when needed. Add `AstraFlow.Messaging` and `AstraFlow.Outbox` to the host's activity source subscriptions. Enable the transport's own instrumentation and propagation for cross-process traces. AstraFlow records operation names and outcomes without payloads, event IDs or exception descriptions.
+Use the order contract, delivery and recorder above inside a host with a stopping token. Publish waits for broker confirmation. Consumers sharing one queue compete for messages. Use a distinct queue per subscriber for independent copies. Consumers must tolerate replay after lost acknowledgements. Configure retries at one layer to avoid multiplying attempts. Inspect failed deliveries before replaying them.
 
-Run the [standalone sample](../examples/Messaging/README.md) to exercise an in-memory transport or a local RabbitMQ broker. Two separate transport messages share one business event ID. The in-memory receipt resets on restart.
+Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Treat all inbound context as untrusted.
 
-The [recovery probe](../examples/Messaging/README.md#exercise-a-worker-crash-and-broker-restart) uses a disposable RabbitMQ instance and SQLite. It injects cancellation after publication and stops the worker after the inbox commits but before acknowledgement. After restarting the broker, verify redelivery before allowing the relay to reclaim the lease. The original delivery and the retry must leave one durable business effect.
+Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The adapter owns serialization, routing and acknowledgement. Subscribe to the `AstraFlow.Messaging.Diagnostics` meter and activity source to observe bus activity. Local health does not prove broker availability.
 
 ## Commit business changes and outgoing messages together
 

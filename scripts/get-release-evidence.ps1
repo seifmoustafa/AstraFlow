@@ -21,7 +21,7 @@ if ((!$CheckBuild -or $RequireDatedEntry) -and $changelog -notmatch "(?m)^## \[$
 }
 $expected = @()
 $projects = @(Get-ChildItem "$root/src/*/*.csproj")
-if (!$projects.Count -or ($version -eq '2.7.0' -and $projects.Count -ne 26)) {
+if (!$projects.Count -or ($version -eq '2.7.0' -and $projects.Count -ne 33)) {
     throw "Unexpected package project count for $version."
 }
 foreach ($project in $projects) {

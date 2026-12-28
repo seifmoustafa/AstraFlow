@@ -1,0 +1,35 @@
+# Native messaging 2.7.0 verification
+
+The comparison uses [MassTransit v8.5.13](https://github.com/MassTransit/MassTransit/tree/v8.5.13/src) at 42e2867. The NuGet commit 74a143b differs in workflow files. See the [dependency audit](native-dependencies.md). The previous AstraFlow candidate had typed contracts, a fixed in-memory consumer list, an external publisher adapter and a relational inbox and outbox. This candidate replaces the adapter with native delivery. No wire compatibility with the reference envelope is assumed.
+
+| Reference capability | AstraFlow implementation | Difference and work for broader parity | Evidence |
+|---|---|---|---|
+| Send and publish endpoints | Bus sends to one local handler, consumes in registration order and publishes through one configured publisher | No endpoint address resolver. Bind one Transport per destination. | BusTests, BrokerChecks |
+| Receive pipeline, filters, DI | Scoped consumer attempts, ordered middleware, concurrency limits, draining | Host starts the bus and transport explicitly. Hosted lifecycle integration remains open. | BusTests, NativeCheckout |
+| SystemTextJsonMessageSerializer and headers | Messaging contracts, immutable metadata, bounded JSON transport, IDs and trace propagation | Use an explicit contract name across deployments. Legacy and polymorphic envelopes require separate converters. | TransportTests, BrokerChecks |
+| RabbitMQ topology and channel lifecycle | Durable direct exchange, queue, binding, persistent mandatory publishes with confirms, manual settlement and automatic recovery | Fanout uses separate bound queues. Topic topology, cluster failover and quorum policies need independent tests. | BrokerChecks, Recovery |
+| RetryFilter, delayed redelivery and fault routing | Delivery classifies failures. Transport retries locally and confirms quarantine before acknowledging poison messages. Shutdown leaves unsettled deliveries for redelivery. | Avoid multiplying retry budgets across layers. Deferred retries require explicit scheduling. No automatic fault event contract. | BusTests, BrokerChecks |
+| Scheduling and cancellation | Scheduling uses persisted due times and claims | Host polls due work. Recurring calendars and broker plugins are outside one-shot scheduling. | WorkflowTests |
+| Saga correlation and persistence | Workflows commits correlated versioned state, receipts and outgoing work together | No saga DSL or compensation engine. Application owns compensation and authorization of correlation keys. | WorkflowTests, NativeCheckout |
+| Transactional inbox and outbox | Outbox supports leases, stale-owner rejection and replay. EF integration supports transactional receipts. | At-least-once delivery. Consumers must make external effects idempotent. File snapshots suit bounded single-host workloads. Measure contention and retention before scaling. | WorkflowTests, Recovery |
+| Observers, health and diagnostics | Messaging.Diagnostics exposes activities, counters, durations and bus state. Transport exposes readiness. | Host exports metrics and logs. No default payload logging or automatic health endpoint. | BusTests, BrokerChecks |
+| Test harness | Messaging.Testing captures delivery evidence without payloads | Use real broker probes for persistence, topology and restarts. | ProbeTests, NativeCheckout |
+| Custom transports and other riders | Implement IMessagePublisher and IMessageConsumer for host integrations | Only RabbitMQ has a native network adapter. Other providers require independent protocol and recovery suites. | InMemoryMessageBus, BrokerChecks |
+| Request clients, routing slips, job consumers and batch orchestration | No general implementation | Separate design needed for deadlines, cancellation, compensation, persistence and backpressure. A local send has no remote response guarantee. | Open |
+
+## Reproduction and limits
+
+Run `bash scripts/verify-rabbitmq-docker.sh` on a Docker host or use `scripts/verify-rabbitmq.ps1` with local Windows broker and Erlang distributions. Use a disposable broker. The Windows run verified two subscribers, concurrency, poison preservation, cancellation, return of unsettled work, reconnection after broker restart, lease recovery and one durable effect across duplicates. The checkout example combines all nine packages.
+
+Two additional isolated .NET hosts loaded the Venue court lookup and Portfolio published-site lookup handlers with packed 2.7.0 libraries. Each exercised separate producer and consumer connections, two successful reads, a SQLite failure, one retry and three DI scopes. These private fixtures exercise real handlers in test hosts. Full production application startup, sustained traffic, network partitions, and independent developer feedback remain separate gates.
+
+Run `dotnet run -c Release --project benchmarks/NativeMessaging`. One local run used a single no-op consumer, a fixed small envelope, 10,000 warmups and seven rounds of 50,000 operations. Medians include process allocations. Other builds were active.
+
+| Operation | ns/op | B/op |
+|---|---:|---:|
+| Existing in-memory test publisher with ID recording | 790 | 216 |
+| Scoped consumption | 1,628 | 888 |
+| Scoped send | 857 | 880 |
+| JSON envelope round trip | 5,360 | 1,496 |
+
+The scoped paths include DI lifecycle and instrumentation. These figures do not measure RabbitMQ throughput or support a speedup claim. Run isolated, randomized trials with representative payloads and tail latency before setting performance budgets.

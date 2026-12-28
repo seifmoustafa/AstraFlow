@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Delivery</PackageId>
+    <Title>AstraFlow Delivery</Title>
+    <Description>Explicit retry and failure routing for typed message deliveries.</Description>
+    <PackageTags>astraflow;messaging;retry;delivery;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

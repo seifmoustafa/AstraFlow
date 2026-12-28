@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Messaging.Diagnostics</PackageId>
+    <Title>AstraFlow Messaging Diagnostics</Title>
+    <Description>Payload-free message traces, operation metrics and health snapshots.</Description>
+    <PackageTags>astraflow;messaging;metrics;tracing;diagnostics;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

@@ -1,8 +1,20 @@
 # Deliver a message to an AstraFlow handler
 
-From the repository root run `dotnet run --project examples/Messaging`. The default bus stays in memory. Two publishes share a business event ID but use distinct transport IDs. The [MassTransit bridge](../../docs/messaging.md) dispatches both to a scoped consumer and mediator handler. Expect one insertion and one duplicate. A redelivery of the first message alone cannot satisfy the check. The optional bridge uses MassTransit 8.5.13. Only this sample selects the RabbitMQ transport.
+From the repository root run `dotnet run --project examples/Messaging`. The default bus stays in memory. Two publishes share a business event ID but use distinct transport IDs. The [native messaging contracts](../../docs/messaging.md) deliver both to a consumer that creates a scope for the mediator handler. Expect one insertion and one duplicate. A redelivery of the first message alone cannot satisfy the check. AstraFlow.Transport uses RabbitMQ.Client for its network connection.
 
 For RabbitMQ, provision a disposable local broker with a dedicated empty `astraflow-demo` virtual host and one account limited to it. Inject `RABBITMQ_USER` and `RABBITMQ_PASSWORD` into the process and run `dotnet run --project examples/Messaging -- --rabbitmq`. Use one instance. Remove the disposable host after testing. This demo ignores unrelated IDs and is unsafe on shared queues. Review transport versions and licensing before adoption.
+
+## Run all live probes on Windows
+
+Install a local RabbitMQ server distribution and matching Erlang runtime. From PowerShell 7 with the .NET 10 SDK installed, provide both installation directories. The launcher starts a disposable loopback node with new credentials, ports and a dedicated data directory. It never targets an existing service.
+
+```powershell
+./scripts/verify-rabbitmq.ps1 -RabbitMqHome 'D:/tools/rabbitmq_server-4.4.2' -ErlangHome 'D:/tools/otp'
+```
+
+The probe verifies mandatory confirmed publication, durable direct bindings, concurrent dispatch, independent subscribers, header and correlation round trips, local retries, invalid JSON and wrong contract quarantine, cancellation and redelivery. It then starts a second worker, restarts the broker with the same data, and verifies automatic reconnection and durable inbox behavior. Set `-WorkRoot` to choose where diagnostic files and snapshots are retained. Use a private writable directory. The launcher removes the temporary credential file on exit. Use `-AdditionalChecks` to run an application against this test node before the restart. The script block must throw if a check fails.
+
+For a disposable broker you manage yourself, run `dotnet run --project examples/Messaging -- --verify` with the same environment settings. This command exercises delivery and quarantine. Use the two-stage probe below to test restart recovery.
 
 ## Exercise a worker crash and broker restart
 

@@ -1,0 +1,13 @@
+# Public XML documentation member IDs for AstraFlow.Messaging.Testing (net8.0).
+F:AstraFlow.Messaging.Testing.DeliveryOutcome.Cancelled
+F:AstraFlow.Messaging.Testing.DeliveryOutcome.Completed
+F:AstraFlow.Messaging.Testing.DeliveryOutcome.Failed
+M:AstraFlow.Messaging.Testing.DeliveryObservation.#ctor(System.Guid,System.Int64,AstraFlow.Messaging.Testing.DeliveryOutcome)
+M:AstraFlow.Messaging.Testing.DeliveryProbe`1.#ctor(AstraFlow.Messaging.IMessageConsumer{`0},System.Int32,System.Func{System.Int64,System.Exception})
+M:AstraFlow.Messaging.Testing.DeliveryProbe`1.ConsumeAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.Testing.DeliveryProbe`1.PublishAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Messaging.Testing.DeliveryProbe`1.WaitAsync(System.Guid,AstraFlow.Messaging.Testing.DeliveryOutcome,System.TimeSpan,System.Threading.CancellationToken)
+P:AstraFlow.Messaging.Testing.DeliveryProbe`1.Observations
+T:AstraFlow.Messaging.Testing.DeliveryObservation
+T:AstraFlow.Messaging.Testing.DeliveryOutcome
+T:AstraFlow.Messaging.Testing.DeliveryProbe`1
