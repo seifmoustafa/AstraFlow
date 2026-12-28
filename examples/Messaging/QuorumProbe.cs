@@ -1,3 +1,5 @@
+using AstraFlow.Outbox;
+using AstraFlow.Workflows;
 using AstraFlow.Messaging;
 using AstraFlow.Transport;
 using RabbitMQ.Client;
@@ -127,22 +129,39 @@ internal sealed class QuorumProbe : IMessageConsumer<QuorumProbe.Order>
         }
         await SignalAsync("unconfirmed");
         await WaitAsync("restored");
+        await publisher.PublishAsync(new(uncertain, new("uncertain")), token);
         await publisher.PublishAsync(new(recovered, new("recovered")), token);
         await using var connection = await factory.CreateConnectionAsync(token);
         await using var inspector = await connection.CreateChannelAsync(cancellationToken: token);
         var actual = new List<(Guid, string)>();
-        while (await inspector.BasicGetAsync(queue, true, token) is { } item)
+        var path = Path.Combine(directory, "quorum-receipts.json");
+        var effects = 0;
+        while (await inspector.BasicGetAsync(queue, false, token) is { } item)
         {
             var order = System.Text.Json.JsonSerializer.Deserialize<Order>(item.Body.Span)
                 ?? throw new InvalidDataException("Missing quorum order.");
-            actual.Add((Guid.Parse(item.BasicProperties.MessageId!), order.Phase));
-            if (actual.Count > 3) throw new InvalidDataException("Unexpected extra delivery.");
+            var id = Guid.Parse(item.BasicProperties.MessageId!);
+            actual.Add((id, order.Phase));
+            if (actual.Count > 4) throw new InvalidDataException("Unexpected extra delivery.");
+            // Reopen on each delivery so duplicate suppression depends on durable receipts.
+            var workflow = new Workflow<Order, Order, Order>(new FileMessageStore<Order>(path),
+                message => message.Phase, (_, input) => new(input.Message, true));
+            if (await workflow.ApplyAsync(new(id, order), token)) effects++;
+            await inspector.BasicAckAsync(item.DeliveryTag, false, token);
         }
-        if (actual.Count < 2 || actual[0] != (committed, "committed") || actual[^1] != (recovered, "recovered") ||
-            (actual.Count == 3 && actual[1] != (uncertain, "uncertain")) ||
-            await inspector.MessageCountAsync(endpoint.DeadLetterQueue, token) != 0)
-            throw new InvalidDataException("Confirmed quorum orders were lost, reordered or duplicated.");
-        Console.WriteLine($"Both confirmed orders survived majority loss. Unconfirmed order present: {actual.Count == 3}.");
+        if (actual.Count < 3 || actual[0] != (committed, "committed") || actual[^1] != (recovered, "recovered") ||
+            actual.Skip(1).SkipLast(1).Any(item => item != (uncertain, "uncertain")) ||
+            effects != 3 || await inspector.MessageCountAsync(endpoint.DeadLetterQueue, token) != 0)
+            throw new InvalidDataException("Unexpected order or number of durable transitions after recovery.");
+        foreach (var phase in actual.Select(item => item.Item2).Distinct())
+        {
+            var store = new FileMessageStore<Order>(path);
+            var state = await store.ReadAsync<Order>(phase, Guid.NewGuid(), "inspection", token);
+            if (!state.Completed || state.Version != 1 || state.State?.Phase != phase)
+                throw new InvalidDataException("Expected one completed workflow per order.");
+        }
+        Console.WriteLine($"Both confirmed orders survived majority loss. Unconfirmed order present: {actual.Count == 4}.");
+        Console.WriteLine($"Verified {actual.Count} deliveries, three durable transitions and one effect for the retried ID.");
 
         Task SignalAsync(string name) => File.WriteAllTextAsync(Path.Combine(directory, name), name, token);
         async Task WaitAsync(string name)

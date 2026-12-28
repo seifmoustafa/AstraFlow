@@ -12,7 +12,7 @@ declare -A containers
 work=$(mktemp -d)
 cleanup() {
     for id in "${containers[@]}"; do docker rm -fv "$id" >/dev/null || true; done
-    rm -f "$work"/{ready,elected,delivered,verified,committed,minority,unconfirmed,restored}
+    rm -f "$work"/{ready,elected,delivered,verified,committed,minority,unconfirmed,restored,quorum-receipts.json,quorum-receipts.json.lock,quorum-receipts.json.new}
     rmdir "$work"
     docker network rm "$network" >/dev/null
 }

@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Remove="Recovery/**/*.cs" />
     <ProjectReference Include="../../src/AstraFlow/AstraFlow.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Workflows/AstraFlow.Workflows.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.2" />
   </ItemGroup>
