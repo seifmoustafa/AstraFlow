@@ -10,13 +10,14 @@ using AstraFlow.Workflows;
 using Microsoft.Extensions.DependencyInjection;
 using RabbitMQ.Client;
 
-if (args is not ["--rabbitmq"]) throw new ArgumentException("Use --rabbitmq with a disposable broker.");
-using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+if (args is not (["--rabbitmq"] or ["--restart", _])) throw new ArgumentException("Use --rabbitmq with a disposable broker.");
+using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
 var token = timeout.Token;
 var directory = Directory.CreateTempSubdirectory("astraflow-checkout-");
 var key = Guid.NewGuid().ToString("N");
 var factory = new ConnectionFactory
 {
+    NetworkRecoveryInterval = TimeSpan.FromSeconds(1),
     HostName = "127.0.0.1", VirtualHost = "astraflow-demo",
     Port = int.Parse(Required("RABBITMQ_PORT")),
     UserName = Required("RABBITMQ_USER"), Password = Required("RABBITMQ_PASSWORD")
@@ -56,11 +57,43 @@ try
     if (attempts != 2 || bus.Health.InFlight != 0) throw new InvalidOperationException("Retry or drain failed.");
     await workflow.ConsumeAsync(order, token);
     var scheduler = new MessageScheduler<Receipt>(new FileMessageStore<Receipt>(path));
-    var sink = new Sink(key);
+    var sink = new Sink(key, receiptId);
+    var tracker = new DeliveryProbe<Receipt>(sink);
+    var endpoint = new RabbitMqEndpoint("af-receipts-" + key, "receipts-" + key, "issued");
+    await using var outbound = new RabbitMqTransport<Receipt>(factory, endpoint);
+    await using var inbox = new RabbitMqTransport<Receipt>(factory, endpoint);
+    await inbox.StartAsync(tracker, token);
+    await outbound.StartAsync(cancellationToken: token);
     var lease = TimeSpan.FromSeconds(10);
-    if (await scheduler.DispatchAsync(sink, lease, token) != DispatchOutcome.Published ||
-        await scheduler.DispatchAsync(sink, lease, token) != DispatchOutcome.Idle || sink.Count != 1)
+    if (args is ["--restart", var marker])
+    {
+        await File.WriteAllTextAsync(marker, "ready", token);
+        while (outbound.IsReady || inbox.IsReady) await Task.Delay(50, token);
+        try
+        {
+            await scheduler.DispatchAsync(outbound, lease, token);
+            throw new InvalidDataException("Offline dispatch unexpectedly succeeded.");
+        }
+        catch (InvalidOperationException) when (!outbound.IsReady)
+        {
+            Console.WriteLine("Broker unavailable during receipt dispatch. Reopening the durable store.");
+        }
+        scheduler = new MessageScheduler<Receipt>(new FileMessageStore<Receipt>(path));
+        await File.WriteAllTextAsync(marker + ".offline", "failed dispatch", token);
+        while (!outbound.IsReady || !inbox.IsReady) await Task.Delay(50, token);
+    }
+    DispatchOutcome outcome;
+    do
+    {
+        outcome = await scheduler.DispatchAsync(outbound, lease, token);
+        if (outcome == DispatchOutcome.Idle) await Task.Delay(100, token);
+    } while (outcome == DispatchOutcome.Idle && args.Length == 2);
+    if (outcome != DispatchOutcome.Published ||
+        await scheduler.DispatchAsync(outbound, lease, token) != DispatchOutcome.Idle)
         throw new InvalidOperationException("Expected exactly one staged receipt.");
+    await tracker.WaitAsync(receiptId, DeliveryOutcome.Completed, TimeSpan.FromSeconds(20), token);
+    if (sink.Count != 1) throw new InvalidOperationException("Unexpected receipt count.");
+    Console.WriteLine("Confirmed receipt arrived on a separate RabbitMQ connection.");
     Console.WriteLine("Nine packages passed broker publication, scoped retry, atomic transition, replay, receipt and drain.");
 }
 finally
@@ -73,14 +106,14 @@ public sealed record Purchase(string Number, int Amount);
 public sealed record Order(int Amount);
 public sealed record Receipt(string Number);
 
-internal sealed class Sink(string expected) : IMessagePublisher<Receipt>
+internal sealed class Sink(string expected, Guid receiptId) : IMessageConsumer<Receipt>
 {
     public int Count { get; private set; }
 
-    public Task PublishAsync(MessageDelivery<Receipt> delivery, CancellationToken cancellationToken = default)
+    public Task ConsumeAsync(MessageDelivery<Receipt> delivery, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (delivery.Metadata.CorrelationId != expected || delivery.Metadata.Headers["region"] != "west" ||
+        if (delivery.MessageId != receiptId || delivery.Metadata.CorrelationId != expected || delivery.Metadata.Headers["region"] != "west" ||
             delivery.Message.Number != "order-1") throw new InvalidOperationException("Receipt contract changed.");
         Count++;
         return Task.CompletedTask;

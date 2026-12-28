@@ -19,7 +19,7 @@ broker=$(docker run -d -p "127.0.0.1:$RABBITMQ_PORT:5672" -e RABBITMQ_DEFAULT_US
     -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_PASSWORD" -e RABBITMQ_DEFAULT_VHOST=astraflow-demo rabbitmq:4.4.2)
 cleanup() {
     docker rm -fv "$broker" >/dev/null
-    rm -f "$work"/{ready,receipts.db,receipts.db-shm,receipts.db-wal}
+    rm -f "$work"/{ready,checkout-ready,checkout-ready.offline,receipts.db,receipts.db-shm,receipts.db-wal}
     rmdir "$work"
 }
 trap cleanup EXIT
@@ -58,13 +58,24 @@ status=0
 [[ $status == 73 ]]
 "${probe[@]}" --reconnect "$work/ready" &
 client=$!
+dotnet run --project examples/NativeCheckout -c Release --no-build -- --restart "$work/checkout-ready" &
+purchase=$!
 for i in {1..60}; do
-    [[ -f "$work/ready" ]] && break
+    [[ -f "$work/ready" && -f "$work/checkout-ready" ]] && break
     kill -0 "$client"
+    kill -0 "$purchase"
     sleep 1
 done
-[[ -f "$work/ready" ]]
-docker restart "$broker"
+[[ -f "$work/ready" && -f "$work/checkout-ready" ]]
+docker stop "$broker"
+for i in {1..60}; do
+    [[ -f "$work/checkout-ready.offline" ]] && break
+    kill -0 "$purchase"
+    sleep 1
+done
+[[ -f "$work/checkout-ready.offline" ]]
+docker start "$broker"
 wait_for_broker
 wait "$client"
+wait "$purchase"
 "${worker[@]}" recover "$work/receipts.db"

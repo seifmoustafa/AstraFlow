@@ -18,12 +18,14 @@ $envNames = @('ERLANG_HOME','RABBITMQ_BASE','RABBITMQ_CONFIG_FILE','RABBITMQ_NOD
 $original = @{}
 foreach ($name in $envNames) { $original[$name] = [Environment]::GetEnvironmentVariable($name) }
 if (-not $IsWindows) { throw 'This launcher requires Windows.' }
+$checkoutRoot = Join-Path $PSScriptRoot "../examples/NativeCheckout"
 if (!$NoBuild) {
-    foreach ($project in $ProbeRoot,"$ProbeRoot/Recovery") {
+    foreach ($project in $ProbeRoot,"$ProbeRoot/Recovery",$checkoutRoot) {
         dotnet build $project -c Release
         if ($LASTEXITCODE) { throw 'Probe build failed.' }
     }
 }
+$checkout = (Resolve-Path "$checkoutRoot/bin/Release/net10.0/NativeCheckout.dll").Path
 $app = (Resolve-Path "$ProbeRoot/bin/Release/net10.0/Messaging.dll").Path
 $recovery = (Resolve-Path "$ProbeRoot/Recovery/bin/Release/net10.0/Recovery.dll").Path
 $work = (New-Item -ItemType Directory (Join-Path $WorkRoot ('afmq' + [Guid]::NewGuid().ToString('N').Substring(0,12)))).FullName
@@ -79,17 +81,26 @@ try {
     $database = "$work/receipts.db"
     dotnet $recovery crash $database
     if ($LASTEXITCODE -ne 73) { throw 'Worker failed before the intended abrupt exit.' }
+    $checkoutReady = "$work/checkout-ready"
+    $purchase = Start-Process dotnet -ArgumentList @("`"$checkout`"", "--restart", "`"$checkoutReady`"") -WindowStyle Hidden -PassThru -RedirectStandardOutput "$work/checkout.log" -RedirectStandardError "$work/checkout.err"
     $ready = "$work/ready"
     $client = Start-Process dotnet -ArgumentList @("`"$app`"", '--reconnect', "`"$ready`"") -WindowStyle Hidden -PassThru -RedirectStandardOutput "$work/reconnect.log" -RedirectStandardError "$work/reconnect.err"
     $deadline = [DateTime]::UtcNow.AddSeconds(60)
-    while (!(Test-Path -LiteralPath $ready)) {
-        if ($client.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Reconnect probe failed to start. Inspect $work." }
+    while (!(Test-Path -LiteralPath $ready) -or !(Test-Path -LiteralPath $checkoutReady)) {
+        if ($purchase.HasExited -or $client.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Reconnect probe failed to start. Inspect $work." }
         Start-Sleep -Milliseconds 250
     }
     Stop-ProbeBroker
+    $deadline = [DateTime]::UtcNow.AddSeconds(60)
+    while (!(Test-Path -LiteralPath "$checkoutReady.offline")) {
+        if ($purchase.HasExited -or [DateTime]::UtcNow -gt $deadline) { throw "Offline checkout dispatch failed. Inspect $work." }
+        Start-Sleep -Milliseconds 250
+    }
     Start-ProbeBroker
     if (!$client.WaitForExit(120000) -or $client.ExitCode -ne 0) { throw "Reconnect failed. Inspect $work." }
     Get-Content "$work/reconnect.log"
+    if (!$purchase.WaitForExit(120000) -or $purchase.ExitCode -ne 0) { throw "Checkout recovery failed. Inspect $work." }
+    Get-Content "$work/checkout.log"
     dotnet $recovery recover $database
     if ($LASTEXITCODE) { throw 'Delivery recovery failed.' }
 }
