@@ -18,7 +18,8 @@ $projects = @($inputs | Where-Object { $_.Extension -eq '.csproj' -and $_.FullNa
 foreach ($project in $projects) {
     & "$PSScriptRoot/verify-restored-graph.ps1" -Project $project.FullName
 }
-foreach ($name in $native) {
+$integration = 'Outbox.EntityFrameworkCore'
+foreach ($name in ($native + $integration)) {
     $id = "AstraFlow.$name"
     $folder = "$root/src/$id"
     if (!(Test-Path "$folder/$id.csproj")) { throw "Missing $id" }
@@ -34,8 +35,18 @@ foreach ($name in $native) {
         if ($metadata.package.metadata.id -cne $id -or $metadata.package.metadata.version -ne $version) {
             throw "Unexpected package identity in $id"
         }
-        foreach ($tfm in 'net8.0','net9.0','net10.0') {
+        $frameworks = if ($name -eq $integration) { 'net10.0' } else { 'net8.0','net9.0','net10.0' }
+        foreach ($tfm in $frameworks) {
             if (!$archive.GetEntry("lib/$tfm/$id.dll")) { throw "Missing $id for $tfm" }
+        }
+        # Generated MSBuild assets need not exist in the source project or its restore graph.
+        foreach ($entry in $archive.Entries | Where-Object { $_.Name -match '\.(props|targets)$' }) {
+            $reader = [IO.StreamReader]::new($entry.Open())
+            try {
+                if ($reader.ReadToEnd() -match $forbidden) {
+                    throw "Forbidden build reference in $id $($entry.FullName)"
+                }
+            } finally { $reader.Dispose() }
         }
         foreach ($entry in $archive.Entries | Where-Object { $_.Name -like '*.dll' }) {
             $stream = $entry.Open()
@@ -50,4 +61,4 @@ foreach ($name in $native) {
         }
     } finally { $archive.Dispose() }
 }
-Write-Host "Verified $($projects.Count) dependency graphs and $($native.Count) native identities. Packed checks: $Packed."
+Write-Host "Verified $($projects.Count) dependency graphs, $($native.Count) native identities and the EF outbox integration. Packed checks: $Packed."
