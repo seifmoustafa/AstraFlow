@@ -58,6 +58,7 @@
 - Dependency Review passes for the PR and its status check is configured as a required check in GitHub branch protection.
 - GitHub's Dependency graph is enabled under repository **Settings → Code security and analysis** so Dependency Review can run.
 - The GitHub Release includes an SPDX SBOM and OIDC attestations for packages and SBOM.
+- Check the SPDX 2.3 inventory against the shipped NuGet archives. Each package has a SHA-256 checksum and declared dependency relationships by framework. External version constraints come from the manifests. Use the consuming application's restore graph for resolved transitive versions. Symbol archives have separate attestations.
 - The release workflow identity-verifies a Sigstore/gitsign signed annotated tag before creating the GitHub Release.
 - Private vulnerability reporting is enabled in GitHub repository settings.
 - `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `LICENSE` are present.

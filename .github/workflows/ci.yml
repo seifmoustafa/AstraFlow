@@ -164,6 +164,7 @@ jobs:
           FINAL_270: ${{ inputs.final_270 }}
         run: |
           ./scripts/get-release-evidence.ps1 -Commit $env:GITHUB_SHA -CheckBuild -RequireDatedEntry:($env:FINAL_270 -eq 'true')
+          ./scripts/tests/release-sbom.Tests.ps1
 
       - name: Verify worker delivery in memory
         run: dotnet run --project examples/Messaging -c Release
@@ -387,12 +388,12 @@ jobs:
 
       - name: Generate SPDX SBOM
         if: steps.release_exists.outputs.exists == 'false'
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          path: ./release-artifacts
-          format: spdx-json
-          output-file: ./release-artifacts/astraflow-${{ steps.version.outputs.version }}.spdx.json
-          upload-artifact: false
+        shell: pwsh
+        run: |
+          $archives = Get-ChildItem release-artifacts -Recurse -File -Filter '*.nupkg'
+          $path = 'release-artifacts/astraflow-${{ steps.version.outputs.version }}.spdx.json'
+          ./scripts/release-sbom.ps1 -Archives $archives -Path $path
+          ./scripts/release-sbom.ps1 -Archives $archives -Path $path -Verify
 
       - name: Attest packages and SBOM
         if: steps.release_exists.outputs.exists == 'false'

@@ -76,4 +76,7 @@ foreach ($file in $actual) {
         }
     } finally { $archive.Dispose() }
 }
+if (!$CheckBuild) {
+    & "$PSScriptRoot/release-sbom.ps1" -Archives $actual -Path "$Destination/astraflow-$version.spdx.json" -Verify
+}
 Write-Host "Validated $($actual.Count) assets for $version from $Commit."
