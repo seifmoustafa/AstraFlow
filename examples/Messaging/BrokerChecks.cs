@@ -58,6 +58,8 @@ internal static class BrokerChecks
                 case "hold":
                     redelivered.TrySetResult();
                     break;
+                case "timeout":
+                    throw new TaskCanceledException("Independent consumer deadline.");
                 case "retry" when count == 1:
                 case "poison":
                     throw new InvalidOperationException("Deliberate consumer failure.");
@@ -104,6 +106,12 @@ internal static class BrokerChecks
         await transport.PublishAsync(new(retry, new("retry")), token);
         while (!received.ContainsKey(retry)) await Task.Delay(50, token);
         if (counts[retry] != 2) throw new InvalidOperationException("Retry count mismatch.");
+        var expired = Guid.NewGuid();
+        await transport.PublishAsync(new(expired, new("timeout")), token);
+        var timedOut = await ReadQuarantineAsync().WaitAsync(TimeSpan.FromSeconds(15), token);
+        if (counts[expired] != endpoint.MaxAttempts || timedOut.BasicProperties.MessageId != expired.ToString())
+            throw new InvalidOperationException("Consumer timeout bypassed retry limits.");
+        Console.WriteLine("Independent consumer timeout quarantined within retry budget.");
         var failed = Guid.NewGuid();
         await transport.PublishAsync(new(failed, new("poison"), meta), token);
         var dead = await ReadQuarantineAsync();

@@ -147,7 +147,7 @@ public sealed class RabbitMqTransport<T> : IMessagePublisher<T>, IAsyncDisposabl
                 await MessageTelemetry.ConsumeAsync(ct => consumer.ConsumeAsync(delivery, ct), token).ConfigureAwait(false);
                 return true;
             }
-            catch (OperationCanceledException) { throw; }
+            // Only transport shutdown bypasses the budget. A consumer deadline can also throw cancellation.
             catch when (!token.IsCancellationRequested)
             {
                 if (attempt == endpoint.MaxAttempts) return false;

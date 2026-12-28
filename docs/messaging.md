@@ -79,7 +79,7 @@ finally
 }
 ```
 
-Use the order contract, delivery and recorder above inside a host with a stopping token. Publish waits for broker confirmation. Consumers sharing one queue compete for messages. Use a distinct queue per subscriber for independent copies. Consumers must tolerate replay after lost acknowledgements. Configure retries at one layer to avoid multiplying attempts. Inspect failed deliveries before replaying them.
+Use the order contract, delivery and recorder above inside a host with a stopping token. Publish waits for broker confirmation. Consumers sharing one queue compete for messages. Use a distinct queue per subscriber for independent copies. Consumers must tolerate replay after lost acknowledgements. Configure retries at one layer to avoid multiplying attempts. A consumer timeout counts toward MaxAttempts while the transport token is active. Transport shutdown leaves unsettled work available for redelivery. Inspect failed deliveries before replaying them.
 
 Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Treat all inbound context as untrusted.
 

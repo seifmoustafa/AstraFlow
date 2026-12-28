@@ -5,6 +5,13 @@ $forbidden = '(?i)MassTransit'
 $native = 'Messaging','Bus','Transport','Delivery','Scheduling','Workflows','Outbox','Messaging.Diagnostics','Messaging.Testing'
 [xml]$props = Get-Content "$root/Directory.Build.props" -Raw
 $version = $props.Project.PropertyGroup.Version
+# Include project and build inputs that are outside the solution restore.
+$inputs = Get-ChildItem "$root/src","$root/tests","$root/examples","$root/benchmarks" -Recurse -File -Include *.csproj,*.props,*.targets |
+    Where-Object { $_.FullName -notmatch '[\\/](bin|obj|node_modules)[\\/]' }
+$inputs += Get-ChildItem "$root/*.props","$root/*.targets" -File
+foreach ($inputFile in $inputs) {
+    if ((Get-Content $inputFile.FullName -Raw) -match $forbidden) { throw "Forbidden build reference in $inputFile" }
+}
 $projects = @(Get-ChildItem "$root/src/*/*.csproj") + @(Get-ChildItem "$root/tests/*/*.csproj")
 foreach ($project in $projects) {
     if ((Get-Content $project.FullName -Raw) -match $forbidden) { throw "Forbidden reference in $project" }

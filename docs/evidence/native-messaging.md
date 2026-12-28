@@ -33,3 +33,13 @@ Run `dotnet run -c Release --project benchmarks/NativeMessaging`. One local run 
 | JSON envelope round trip | 5,360 | 1,496 |
 
 The scoped paths include DI lifecycle and instrumentation. These figures do not measure RabbitMQ throughput or support a speedup claim. Run isolated, randomized trials with representative payloads and tail latency before setting performance budgets.
+
+## Application regression evidence
+
+The packed-feed run passed 680 Venue application, 108 Venue domain and 467 Portfolio unit tests. All 28 opt-in database cases were then executed separately against disposable PostgreSQL and SQL Server LocalDB instances. Of these, 25 passed. The same three failures appear in the saved 2.6.0 control logs.
+
+- PostgreSQL rescheduling rejected a missing idempotency key.
+- SQL Server concurrent draft creation failed assertions for both calls.
+- SQL Server schema rollback could not locate migration 20261007193640_FixVenueIssues.
+
+These cases remain open. No tests were changed to accept those outcomes. A separate RabbitMQ regression reproduced unbounded requeue on an independent consumer timeout. The corrected transport quarantines it after two configured attempts and preserves redelivery on actual shutdown.
