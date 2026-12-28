@@ -20,9 +20,24 @@ RABBITMQ_PORT=$(docker port "$broker" 5672/tcp | cut -d: -f2)
 export RABBITMQ_PORT
 wait_for_broker() {
     for i in {1..60}; do
-        if docker exec "$broker" rabbitmq-diagnostics -q check_port_connectivity >/dev/null 2>&1; then return; fi
+        if python3 - "$RABBITMQ_PORT" <<'PY'
+import socket
+import sys
+
+try:
+    with socket.create_connection(("127.0.0.1", int(sys.argv[1])), timeout=2) as client:
+        client.sendall(b"AMQP\x00\x00\x09\x01")
+        # AMQP 0-9-1 connection.start method frame on channel zero.
+        frame = client.recv(11, socket.MSG_WAITALL)
+        sys.exit(0 if frame[:3] == b"\x01\x00\x00" and frame[7:] == b"\x00\x0a\x00\x0a" else 1)
+except OSError:
+    sys.exit(1)
+PY
+        then return 0; fi
+        if [[ $(docker inspect -f '{{.State.Running}}' "$broker") != true ]]; then break; fi
         sleep 1
     done
+    docker logs --tail 50 "$broker" 2>&1 | sed "s/$RABBITMQ_PASSWORD/[redacted]/g"
     return 1
 }
 wait_for_broker
