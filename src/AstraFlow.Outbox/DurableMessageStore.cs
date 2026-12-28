@@ -1,5 +1,7 @@
+using System.Buffers;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AstraFlow.Messaging;
 
 namespace AstraFlow.Outbox;
@@ -136,10 +138,12 @@ public class DurableMessageStore<T> : IMessageStore<T> where T : class
             dueAt?.UtcTicks, dueAt?.UtcTicks ?? clock.GetUtcNow().UtcTicks, Guid.Empty);
     }
 
+    private static object FingerprintFields(Row message) =>
+        new { message.Message, message.Metadata, message.DueAt };
+
     private static bool Add(Partition data, Row message)
     {
-        var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
-            new { message.Message, message.Metadata, message.DueAt })));
+        var hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(FingerprintFields(message))));
         if (data.Deliveries.TryGetValue(message.Id, out var existing))
         {
             if (!string.Equals(existing, hash, StringComparison.Ordinal))
@@ -191,21 +195,81 @@ public class DurableMessageStore<T> : IMessageStore<T> where T : class
         token.ThrowIfCancellationRequested();
         var snapshot = await storage.LoadAsync(token).ConfigureAwait(false);
         if (snapshot is null) return (Guid.Empty, new Partition { Contract = typeof(T).FullName! });
-        var data = JsonSerializer.Deserialize<Partition>(snapshot.Content);
-        if (snapshot.Revision == Guid.Empty || data is null || data.Contract != typeof(T).FullName)
-            throw new InvalidDataException("Invalid partition revision or message contract.");
+        if (snapshot.Revision == Guid.Empty || snapshot.Content is null)
+            throw new InvalidDataException("Invalid partition snapshot.");
+        Partition? data;
+        try
+        {
+            data = JsonSerializer.Deserialize<Partition>(snapshot.Content);
+        }
+        catch (Exception error) when (error is JsonException or ArgumentException)
+        {
+            throw new InvalidDataException("Unreadable partition snapshot.", error);
+        }
+        if (data is null || data.Contract != typeof(T).FullName ||
+            data.States is null || data.Receipts is null || data.Pending is null || data.Deliveries is null)
+            throw new InvalidDataException("Invalid partition structure or message contract.");
+        ValidateHistory(data, token);
         return (snapshot.Revision, data);
     }
 
+    private static void ValidateHistory(Partition data, CancellationToken token)
+    {
+        // Every committed transition adds exactly one receipt, including the terminal one.
+        var versions = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var (id, receipt) in data.Receipts)
+        {
+            token.ThrowIfCancellationRequested();
+            if (id == Guid.Empty || receipt is null || string.IsNullOrWhiteSpace(receipt.Key) ||
+                string.IsNullOrWhiteSpace(receipt.Fingerprint) || !data.States.ContainsKey(receipt.Key))
+                throw new InvalidDataException("Invalid workflow receipt.");
+            versions[receipt.Key] = versions.GetValueOrDefault(receipt.Key) + 1;
+        }
+        foreach (var (key, state) in data.States)
+        {
+            if (state is null || string.IsNullOrWhiteSpace(state.Type) || state.Json is not { Length: > 0 } ||
+                !versions.TryGetValue(key, out var version) || version != state.Version)
+                throw new InvalidDataException("Inconsistent workflow state history.");
+        }
+        if (data.Pending.Count == 0) return;
+        // Keep one serialization buffer for this validation pass, even on a large backlog.
+        var buffer = new ArrayBufferWriter<byte>();
+        using var writer = new Utf8JsonWriter(buffer);
+        Span<byte> digest = stackalloc byte[32];
+
+        foreach (var (id, row) in data.Pending)
+        {
+            token.ThrowIfCancellationRequested();
+            if (id == Guid.Empty || row is null || row.Id != id || row.Message is null || row.Metadata is null ||
+                row.VisibleAt < 0 || row.VisibleAt > DateTimeOffset.MaxValue.UtcTicks ||
+                (row.DueAt is long due && (due < 0 || due > row.VisibleAt ||
+                    (row.Lease == Guid.Empty && due != row.VisibleAt))) ||
+                !data.Deliveries.TryGetValue(id, out var original))
+                throw new InvalidDataException("Inconsistent pending delivery.");
+            buffer.Clear();
+            writer.Reset(buffer);
+            JsonSerializer.Serialize(writer, FingerprintFields(row));
+            SHA256.HashData(buffer.WrittenSpan, digest);
+            if (original != Convert.ToHexString(digest))
+                throw new InvalidDataException("Inconsistent pending delivery fingerprint.");
+        }
+    }
+
     private sealed record Receipt(string Key, string Fingerprint);
-    private sealed record State(long Version, string Type, byte[] Json, bool Completed);
-    private sealed record Row(Guid Id, byte[] Message, MessageMetadata Metadata, long? DueAt, long VisibleAt, Guid Lease);
+    private sealed record State(long Version, string Type, byte[] Json, [property: JsonRequired] bool Completed);
+    private sealed record Row(Guid Id, byte[] Message, MessageMetadata Metadata, long? DueAt,
+        [property: JsonRequired] long VisibleAt, [property: JsonRequired] Guid Lease);
+
     private sealed class Partition
     {
         public required string Contract { get; init; }
+        [JsonRequired]
         public Dictionary<string, State> States { get; init; } = new();
+        [JsonRequired]
         public Dictionary<Guid, Receipt> Receipts { get; init; } = new();
+        [JsonRequired]
         public Dictionary<Guid, Row> Pending { get; init; } = new();
+        [JsonRequired]
         public Dictionary<Guid, string> Deliveries { get; init; } = new();
     }
 }

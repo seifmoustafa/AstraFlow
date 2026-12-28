@@ -87,6 +87,10 @@ Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The 
 
 When the broker cancels a subscription, for example after queue deletion, `RabbitMqTransport<T>.IsReady` becomes false once the notification arrives. A transport that also publishes rejects new publishes while it is unavailable. Check why the queue was removed before calling `StopAsync` and `StartAsync` to redeclare the topology and resubscribe. Recreating a deleted queue cannot recover its previous contents. A publisher-only transport has no consumer notifications. Always handle failed publish confirmations.
 
+Use `FileMessageStore<T>` on one host or `EfMessageStore<TContext, T>` with `AddAstraFlowMessageStore()` for small workflow partitions. Use a separate trusted partition for each tenant and contract. Each operation reads the whole snapshot and checks receipt counts against workflow versions and pending content against the recorded delivery fingerprints. Bound the backlog and monitor retained history as both affect read latency. For large queues, consider the row-based relational outbox below.
+
+If a partition fails validation, stop dispatch for that partition, preserve the snapshot and investigate before restoring a known-good backup. Reconcile external effects before replaying. Deleting a damaged snapshot also deletes deduplication history. These consistency checks cannot detect every form of data loss. Protect storage access and maintain backups.
+
 ## Commit business changes and outgoing messages together
 
 In the application context, call `modelBuilder.AddAstraFlowOutbox()` inside `OnModelCreating`. Import `AstraFlow.Outbox.EntityFrameworkCore`, create and review migrations, then deploy both tables. The host controls the schema, payload protection and retention. Choose one outbox owner per business operation.

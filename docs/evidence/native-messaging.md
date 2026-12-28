@@ -56,3 +56,9 @@ On a disposable Windows RabbitMQ 4.4.2 node, each configuration ran a 1,000-orde
 All 42,000 orders including smoke runs matched IDs, payloads and correlation. Every injected failure retried once. Work and quarantine queues were empty after consumer shutdown. Both runs subsequently passed the separate broker restart and durable replay checks. No interruption occurred during these timed samples.
 
 The four-connection configuration increased throughput on this node while retaining mandatory routing and confirms. It also requires more connections and permits reordering. Keep the single publisher when ordering or connection limits matter. These single samples do not characterize cluster performance or establish a service-level target.
+
+## Durable partition consistency
+
+The store checks the required collections, verifies workflow versions against receipt counts and validates pending delivery IDs, deadlines and recorded content fingerprints before publishing or replacing the snapshot. The regression suite covers missing histories and inconsistent rows. A separate compatibility trial wrote a completed workflow with a pending receipt using e22242f. The candidate reopened it, published the receipt with its original multilingual headers and suppressed an identical enqueue.
+
+A local in-memory storage adapter isolated snapshot parsing from disk I/O. Each process performed 50 warmups and 100 timed duplicate reads of one state with 1 KiB string messages. Across three processes, the median of the process medians at 500 pending deliveries rose from 2.96 ms to 6.20 ms. Allocations rose from 1.11 MB to 1.41 MB per read. These samples measured the validation implementation before the final deadline and cancellation checks. The full scan trades latency for detection of inconsistent history before work is dispatched. Use bounded partitions and measure with the target storage provider.

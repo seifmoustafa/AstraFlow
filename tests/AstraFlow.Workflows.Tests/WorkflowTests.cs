@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using AstraFlow.Messaging;
 using AstraFlow.Outbox;
 using AstraFlow.Outbox.EntityFrameworkCore;
@@ -145,6 +147,88 @@ public sealed class WorkflowTests : IDbContextFactory<WorkflowTests.Database>, I
         using var stop = new CancellationTokenSource();
         stop.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scheduler.DelayAsync(delivery, Lease, stop.Token));
+    }
+
+    [Theory]
+    [InlineData("States")]
+    [InlineData("Receipts")]
+    [InlineData("Pending")]
+    [InlineData("Deliveries")]
+    [InlineData("null-history")]
+    [InlineData("missing-receipt-state")]
+    [InlineData("missing-fingerprint")]
+    [InlineData("changed-body")]
+    [InlineData("changed-metadata")]
+    [InlineData("changed-id")]
+    [InlineData("missing-visible-at")]
+    [InlineData("early-delivery")]
+    [InlineData("missing-lease")]
+    [InlineData("missing-receipts-for-state")]
+    public async Task DamagedSnapshotCannotPublishOrReplaceHistory(string damage)
+    {
+        var id = Guid.NewGuid();
+        var incoming = Guid.NewGuid();
+        await Open(false).CommitAsync("order", incoming, "event", 0, new Counter(1), false,
+            [new PendingMessage<string>(new(id, "original", new MessageMetadata("original")), clock.Now)]);
+        var snapshot = JsonSerializer.Deserialize<StoreSnapshot>(await File.ReadAllBytesAsync(PathName))!;
+        var data = JsonNode.Parse(snapshot.Content)!.AsObject();
+        var row = data["Pending"]![id.ToString()]!.AsObject();
+        switch (damage)
+        {
+            case "null-history": data["Receipts"] = null; break;
+            case "missing-receipt-state": data["States"]!.AsObject().Clear(); break;
+            case "missing-fingerprint": data["Deliveries"]!.AsObject().Clear(); break;
+            case "changed-body": row["Message"] = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes("changed")); break;
+            case "changed-metadata": row["Metadata"]!["CorrelationId"] = "changed"; break;
+            case "changed-id": row["Id"] = Guid.NewGuid(); break;
+            case "early-delivery": row["VisibleAt"] = clock.Now.UtcTicks - 1; break;
+            case "missing-lease": row.Remove("Lease"); break;
+            case "missing-receipts-for-state": data["Receipts"]!.AsObject().Clear(); break;
+            case "missing-visible-at": row.Remove("VisibleAt"); break;
+            default: Assert.True(data.Remove(damage)); break;
+        }
+        var damaged = JsonSerializer.SerializeToUtf8Bytes(snapshot with { Content = JsonSerializer.SerializeToUtf8Bytes(data) });
+        await File.WriteAllBytesAsync(PathName, damaged);
+        var calls = 0;
+        var sink = new Sink(_ => { calls++; return Task.CompletedTask; });
+        await Assert.ThrowsAsync<InvalidDataException>(() => Open(false).DispatchAsync(sink, Lease));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Open(false).EnqueueAsync(new(Guid.NewGuid(), "new")));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Open(false).ReadAsync<Counter>("order", incoming, "event"));
+        Assert.Equal(0, calls);
+        Assert.Equal(damaged, await File.ReadAllBytesAsync(PathName));
+    }
+
+    [Fact]
+    public async Task RelationalSnapshotWithMissingHistoryRejectsNewWork()
+    {
+        await Open(true).EnqueueAsync(new(Guid.NewGuid(), "original"));
+        await using var db = CreateDbContext();
+        var damaged = JsonSerializer.SerializeToUtf8Bytes(new { Contract = typeof(string).FullName });
+        Assert.Equal(1, await db.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE AstraFlowMessageStore SET Content = {damaged} WHERE Partition = {"partition"}"));
+        await Assert.ThrowsAsync<InvalidDataException>(() => Open(true).EnqueueAsync(new(Guid.NewGuid(), "new")));
+        await Assert.ThrowsAsync<InvalidDataException>(() =>
+            Open(true).DispatchAsync(new Sink(_ => throw new Exception()), Lease));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MultiplePendingMessagesPreserveOriginalFingerprintFormat(bool relational)
+    {
+        var first = new MessageDelivery<string>(Guid.NewGuid(), "large", new("correlation",
+            new Dictionary<string, string> { ["region"] = "west", ["lang"] = "العربية" }));
+        var second = new MessageDelivery<string>(Guid.NewGuid(), "short");
+        await Open(relational).EnqueueAsync(first);
+        await Open(relational).EnqueueAsync(second);
+        var seen = new HashSet<Guid>();
+        var sink = new Sink(item => { Assert.True(seen.Add(item.MessageId)); return Task.CompletedTask; });
+        Assert.Equal(DispatchOutcome.Published, await Open(relational).DispatchAsync(sink, Lease));
+        Assert.Equal(DispatchOutcome.Published, await Open(relational).DispatchAsync(sink, Lease));
+        Assert.Equal(2, seen.Count);
+        Assert.False(await Open(relational).EnqueueAsync(first));
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Open(relational).EnqueueAsync(new(first.MessageId, "changed", first.Metadata)));
     }
 
     [Fact]
