@@ -136,7 +136,9 @@ var relay = new OutboxRelay<OrdersContext>(factory, publisher, new RelayOptions
 await relay.RunAsync(TimeSpan.FromSeconds(1), outcome => Console.WriteLine(outcome), stoppingToken);
 ```
 
-Await this loop from a background service or call `DispatchAsync` once per iteration. Each dispatch attempts one row. Conditional updates use a unique lease token. A stalled publisher can outlive its lease and publish twice, but cannot acknowledge a replacement worker's claim. Use synchronized clocks, bounded broker calls and a lease longer than the expected publish time. Avoid holding an ambient database transaction around the relay. There is no global ordering guarantee.
+Await this loop from a background service or call `DispatchAsync` once per iteration. Each dispatch attempts one row. Use synchronized clocks and a lease longer than the expected claim and publish time. Avoid holding an ambient database transaction around the relay. There is no global ordering guarantee.
+
+The relay checks its clock after claiming and again before settling a row. If it observes expiry, it returns `RelayOutcome.LeaseLost` without deleting, delaying or quarantining the row. The expired attempt does not consume the retry budget. Conditional database writes also check the lease token and deadline so a replacement worker keeps its claim. A broker may already have accepted the message. Keep consumers idempotent and investigate repeated lease losses.
 
 The relay selects the earliest eligible UTC timestamp, breaking ties by message ID. New messages use the staging time and manual replays use the requeue time. This lets due retries and expired leases compete with incoming traffic. Keep producer and relay clocks synchronized.
 

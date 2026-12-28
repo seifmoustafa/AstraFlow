@@ -42,6 +42,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Fixed
 
+- The EF outbox relay now returns `LeaseLost` when it observes an expired claim before publication or settlement, preserving the row and its failure budget for recovery.
 - Keep ordinary and parameterized projection lookups separate so a missing ordinary projection returns false from `TryGet` instead of throwing an invalid cast.
 - Keep converted constructor values when a writable property has the same name.
 - Reject slice names that would collide with generated C# types before writing files.
