@@ -9,8 +9,11 @@ export RABBITMQ_PASSWORD
 cookie=$(openssl rand -hex 24)
 network=$(docker network create "af-quorum-$(openssl rand -hex 8)")
 declare -A containers
+work=$(mktemp -d)
 cleanup() {
     for id in "${containers[@]}"; do docker rm -fv "$id" >/dev/null || true; done
+    rm -f "$work"/{ready,elected,delivered,verified}
+    rmdir "$work"
     docker network rm "$network" >/dev/null
 }
 trap cleanup EXIT
@@ -61,9 +64,47 @@ case "$leader" in
     rabbit@af2|rabbit@af3) survivor=af1 ;;
     *) exit 1 ;;
 esac
+wait_for_marker() {
+    for i in {1..90}; do
+        [[ -f "$work/$1" ]] && return 0
+        kill -0 "$client"
+        sleep 1
+    done
+    echo "No $1 signal from the live client." >&2
+    return 1
+}
+verify_connections() {
+    local node=$1
+    for i in {1..45}; do
+        if api "$node" connections | jq -e --arg node "rabbit@$node" '
+            [.[] | select(.client_properties.connection_name == "astraflow-live-switch") | .node]
+            == [$node, $node]' >/dev/null &&
+            api "$node" queues/astraflow-demo/live-switch | jq -e '
+                .consumers == 1 and .messages_ready == 0 and .messages_unacknowledged == 0 and
+                .messages == 0' >/dev/null; then
+            echo "Verified two live connections on rabbit@$node and one active consumer with settled work."
+            return 0
+        fi
+        sleep 1
+    done
+    api "$node" connections | jq '[.[] | select(.client_properties.connection_name == "astraflow-live-switch") | .node]'
+    api "$node" queues/astraflow-demo/live-switch | jq '{consumers, messages, messages_ready, messages_unacknowledged}'
+    echo "Could not verify live connections and settlement on rabbit@$node." >&2
+    return 1
+}
+RABBITMQ_PORT=$(port "${leader#rabbit@}" 5672)
+dotnet examples/Messaging/bin/Release/net10.0/Messaging.dll --switch "$(port "$survivor" 5672)" "$work" &
+client=$!
+wait_for_marker ready
+verify_connections "${leader#rabbit@}"
 echo "Stopping confirmed quorum leader $leader with all three replicas online."
 docker kill "${containers[${leader#rabbit@}]}" >/dev/null
 replacement=$(wait_for_leader "$survivor" "$leader" 2)
 echo "Elected $replacement with two replicas online."
+touch "$work/elected"
+wait_for_marker delivered
+verify_connections "$survivor"
+touch "$work/verified"
+wait "$client"
 RABBITMQ_PORT=$(port "$survivor" 5672)
 "${probe[@]}" recover af-quorum

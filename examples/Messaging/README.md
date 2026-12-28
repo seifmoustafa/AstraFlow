@@ -47,7 +47,7 @@ This exercises an abrupt worker exit and an orderly broker restart. Power loss, 
 
 Run `bash scripts/verify-rabbitmq-quorum.sh` with Docker, Bash 4+, curl, jq, OpenSSL and the .NET 10 SDK. The launcher creates three disposable RabbitMQ nodes on an isolated network and maps their client and management ports to loopback. It confirms an order, checks the queue has three online members, kills only its elected leader and waits for a different leader with two online members. A new publisher connects to a survivor and confirms a second order. A fresh consumer verifies both IDs and payloads in sequence and checks that the work and quarantine queues have drained.
 
-This scenario checks a confirmed backlog and new writes after election. It does not check automatic client endpoint switching, loss of a majority or cross-host network partitions. The separate restart probe tests reconnecting to a restored endpoint.
+The launcher also keeps a publisher and a consumer running on a second quorum queue. Both start on the node about to be stopped. The probe supplies an ordered endpoint resolver to the host-owned connection factory with automatic connection and topology recovery enabled. The launcher verifies both named connections on the original node and then on a survivor, with a delivery on each side of the outage. See `QuorumProbe.SwitchAsync` for the loopback test configuration. For production, use trusted broker addresses with TLS settings appropriate to each endpoint. A single configured endpoint cannot switch nodes on its own. Loss of a majority and cross-host network partitions are outside this test. The separate restart probe tests reconnecting to a restored endpoint.
 
 ## Measure delivery under load
 

@@ -20,8 +20,48 @@ internal sealed class QuorumProbe : IMessageConsumer<QuorumProbe.Order>
             received.TrySetException(new InvalidDataException("Unexpected delivery identity or order."));
             throw new InvalidDataException("Unexpected quorum delivery.");
         }
+        if (position == 1) firstReceived.TrySetResult();
         if (position == 2) received.TrySetResult();
         return Task.CompletedTask;
+    }
+
+    private sealed class OrderedEndpoints(AmqpTcpEndpoint primary, AmqpTcpEndpoint fallback) : IEndpointResolver
+    {
+        public IEnumerable<AmqpTcpEndpoint> All() => [primary, fallback];
+    }
+
+    private readonly TaskCompletionSource firstReceived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    internal static async Task SwitchAsync(ConnectionFactory factory, int fallbackPort, string directory)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var token = timeout.Token;
+        var primary = factory.Endpoint;
+        var fallback = new AmqpTcpEndpoint(primary.HostName, fallbackPort, primary.Ssl);
+        factory.EndpointResolverFactory = _ => new OrderedEndpoints(primary, fallback);
+        factory.AutomaticRecoveryEnabled = true;
+        factory.TopologyRecoveryEnabled = true;
+        factory.ClientProvidedName = "astraflow-live-switch";
+        var endpoint = new RabbitMqEndpoint("live-switch.exchange", "live-switch", "accepted")
+        {
+            UseQuorumQueues = true, PrefetchCount = 1, ContractName = "probe.order.v1"
+        };
+        var consumer = new QuorumProbe();
+        await using var producer = new RabbitMqTransport<Order>(factory, endpoint);
+        await using var receiver = new RabbitMqTransport<Order>(factory, endpoint);
+        await receiver.StartAsync(consumer, token);
+        await producer.StartAsync(cancellationToken: token);
+        await producer.PublishAsync(new(Before, new("before")), token);
+        await consumer.firstReceived.Task.WaitAsync(token);
+        await File.WriteAllTextAsync(Path.Combine(directory, "ready"), "ready", token);
+        while (!File.Exists(Path.Combine(directory, "elected")) || !producer.IsReady || !receiver.IsReady)
+            await Task.Delay(100, token);
+        await producer.PublishAsync(new(After, new("after")), token);
+        await consumer.received.Task.WaitAsync(token);
+        await File.WriteAllTextAsync(Path.Combine(directory, "delivered"), "delivered", token);
+        while (!File.Exists(Path.Combine(directory, "verified"))) await Task.Delay(100, token);
+        if (consumer.count != 2) throw new InvalidDataException("Unexpected delivery across client recovery.");
+        Console.WriteLine("Original publisher and consumer delivered before and after endpoint loss.");
     }
 
     internal static async Task RunAsync(ConnectionFactory factory, string queue, bool seed)

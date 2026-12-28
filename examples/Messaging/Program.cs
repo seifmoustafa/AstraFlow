@@ -8,6 +8,11 @@ using Messaging.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using ISender = AstraFlow.Mediator.ISender;
 
+if (args is ["--switch", var fallback, var directory])
+{
+    await QuorumProbe.SwitchAsync(CreateFactory(), int.Parse(fallback), directory);
+    return;
+}
 if (args is ["--quorum", "seed" or "recover", var queue])
 {
     await QuorumProbe.RunAsync(CreateFactory(), queue, args[1] == "seed");
