@@ -149,6 +149,63 @@ public sealed class WorkflowTests : IDbContextFactory<WorkflowTests.Database>, I
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => scheduler.DelayAsync(delivery, Lease, stop.Token));
     }
 
+    [Fact]
+    public async Task WindowsSnapshotReadHonorsCancellationWhileWriterOwnsPartition()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var store = Open(false);
+        var delivery = new MessageDelivery<string>(Guid.NewGuid(), "scheduled");
+        Assert.True(await store.EnqueueAsync(delivery, clock.Now + Lease));
+        using (File.Open(PathName + ".lock", FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            using var stop = new CancellationTokenSource();
+            var read = store.DispatchAsync(new Sink(_ => throw new Exception()), Lease, stop.Token);
+            stop.CancelAfter(TimeSpan.FromMilliseconds(200));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => read);
+        }
+        Assert.True(await store.CancelAsync(delivery.MessageId));
+    }
+
+    [Fact]
+    public async Task FileCancellationRacingDispatchHasOnlyOneWinnerAfterReopening()
+    {
+        var writer = new MessageScheduler<string>(Open(false), clock);
+        var reader = new MessageScheduler<string>(Open(false), clock);
+        for (var index = 0; index < 32; index++)
+        {
+            var delivery = new MessageDelivery<string>(Guid.NewGuid(), "due");
+            Assert.True(await writer.ScheduleAsync(delivery, clock.Now));
+            var calls = 0;
+            var sink = new Sink(item =>
+            {
+                Assert.Equal(delivery.MessageId, item.MessageId);
+                calls++;
+                return Task.CompletedTask;
+            });
+            var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            async Task<bool> Cancel()
+            {
+                await start.Task;
+                return await writer.CancelAsync(delivery.MessageId);
+            }
+            async Task<DispatchOutcome> Dispatch()
+            {
+                await start.Task;
+                return await reader.DispatchAsync(sink, Lease);
+            }
+            var cancel = Cancel();
+            var dispatch = Dispatch();
+            start.SetResult();
+            await Task.WhenAll(cancel, dispatch);
+            var cancelled = await cancel;
+            Assert.Equal(cancelled ? DispatchOutcome.Idle : DispatchOutcome.Published, await dispatch);
+            var reopened = Open(false);
+            Assert.False(await reopened.EnqueueAsync(delivery, clock.Now));
+            Assert.Equal(DispatchOutcome.Idle, await reopened.DispatchAsync(sink, Lease));
+            Assert.Equal(cancelled ? 0 : 1, calls);
+        }
+    }
+
     [Theory]
     [InlineData("States")]
     [InlineData("Receipts")]

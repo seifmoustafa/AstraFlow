@@ -22,6 +22,15 @@ internal sealed class FileSnapshots : ISnapshotStore
 
     public async Task<StoreSnapshot?> LoadAsync(CancellationToken cancellationToken)
     {
+        // Windows can deny an overwrite while a reader still holds the destination open,
+        // even with delete sharing. Close the reader before releasing the writer's lock.
+        if (!OperatingSystem.IsWindows()) return await ReadAsync(cancellationToken).ConfigureAwait(false);
+        await using var guard = await AcquireAsync(cancellationToken).ConfigureAwait(false);
+        return await ReadAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<StoreSnapshot?> ReadAsync(CancellationToken cancellationToken)
+    {
         cancellationToken.ThrowIfCancellationRequested();
         try
         {
@@ -36,7 +45,7 @@ internal sealed class FileSnapshots : ISnapshotStore
     public async Task<bool> TryReplaceAsync(Guid expectedRevision, StoreSnapshot next, CancellationToken cancellationToken)
     {
         await using var guard = await AcquireAsync(cancellationToken).ConfigureAwait(false);
-        var previous = await LoadAsync(cancellationToken).ConfigureAwait(false);
+        var previous = await ReadAsync(cancellationToken).ConfigureAwait(false);
         if ((previous?.Revision ?? Guid.Empty) != expectedRevision) return false;
         var temp = path + ".new";
         try
