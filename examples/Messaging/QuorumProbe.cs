@@ -88,6 +88,69 @@ internal sealed class QuorumProbe : IMessageConsumer<QuorumProbe.Order>
         Console.WriteLine("Original publisher and consumer delivered before and after endpoint loss.");
     }
 
+    internal static async Task MajorityAsync(ConnectionFactory factory, string directory)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        var token = timeout.Token;
+        const string queue = "af-quorum";
+        var endpoint = new RabbitMqEndpoint(queue + ".exchange", queue, "accepted")
+        {
+            UseQuorumQueues = true, ContractName = "probe.order.v1"
+        };
+        // Keep the same publisher connected to the leader throughout the loss of its last follower.
+        await using var publisher = new RabbitMqTransport<Order>(factory, endpoint);
+        await publisher.StartAsync(cancellationToken: token);
+        var committed = Guid.NewGuid();
+        var uncertain = Guid.NewGuid();
+        var recovered = Guid.NewGuid();
+        await publisher.PublishAsync(new(committed, new("committed")), token);
+        await SignalAsync("committed");
+        await WaitAsync("minority");
+        if (!publisher.IsReady) throw new InvalidOperationException("The client lost its connection before the probe.");
+        using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(token))
+        {
+            deadline.CancelAfter(TimeSpan.FromSeconds(8));
+            try
+            {
+                await publisher.PublishAsync(new(uncertain, new("uncertain")), deadline.Token)
+                    .WaitAsync(TimeSpan.FromSeconds(15), token);
+                throw new InvalidDataException("A minority confirmed a quorum write.");
+            }
+            catch (OperationCanceledException) when (deadline.IsCancellationRequested && !token.IsCancellationRequested)
+            {
+                Console.WriteLine("Minority publication reached its deadline without a confirmation.");
+            }
+            catch (RabbitMQ.Client.Exceptions.PublishException error) when (!error.IsReturn)
+            {
+                Console.WriteLine("Minority publication was negatively acknowledged.");
+            }
+        }
+        await SignalAsync("unconfirmed");
+        await WaitAsync("restored");
+        await publisher.PublishAsync(new(recovered, new("recovered")), token);
+        await using var connection = await factory.CreateConnectionAsync(token);
+        await using var inspector = await connection.CreateChannelAsync(cancellationToken: token);
+        var actual = new List<(Guid, string)>();
+        while (await inspector.BasicGetAsync(queue, true, token) is { } item)
+        {
+            var order = System.Text.Json.JsonSerializer.Deserialize<Order>(item.Body.Span)
+                ?? throw new InvalidDataException("Missing quorum order.");
+            actual.Add((Guid.Parse(item.BasicProperties.MessageId!), order.Phase));
+            if (actual.Count > 3) throw new InvalidDataException("Unexpected extra delivery.");
+        }
+        if (actual.Count < 2 || actual[0] != (committed, "committed") || actual[^1] != (recovered, "recovered") ||
+            (actual.Count == 3 && actual[1] != (uncertain, "uncertain")) ||
+            await inspector.MessageCountAsync(endpoint.DeadLetterQueue, token) != 0)
+            throw new InvalidDataException("Confirmed quorum orders were lost, reordered or duplicated.");
+        Console.WriteLine($"Both confirmed orders survived majority loss. Unconfirmed order present: {actual.Count == 3}.");
+
+        Task SignalAsync(string name) => File.WriteAllTextAsync(Path.Combine(directory, name), name, token);
+        async Task WaitAsync(string name)
+        {
+            while (!File.Exists(Path.Combine(directory, name))) await Task.Delay(100, token);
+        }
+    }
+
     internal static async Task RunAsync(ConnectionFactory factory, string queue, bool seed)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));

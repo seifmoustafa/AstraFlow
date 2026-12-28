@@ -12,7 +12,7 @@ declare -A containers
 work=$(mktemp -d)
 cleanup() {
     for id in "${containers[@]}"; do docker rm -fv "$id" >/dev/null || true; done
-    rm -f "$work"/{ready,elected,delivered,verified}
+    rm -f "$work"/{ready,elected,delivered,verified,committed,minority,unconfirmed,restored}
     rmdir "$work"
     docker network rm "$network" >/dev/null
 }
@@ -108,3 +108,27 @@ touch "$work/verified"
 wait "$client"
 RABBITMQ_PORT=$(port "$survivor" 5672)
 "${probe[@]}" recover af-quorum
+
+# Hold one connection on the elected node, remove its only remaining voting peer,
+# then restore that same peer with its on-disk state intact.
+remaining=${replacement#rabbit@}
+for node in af1 af2 af3; do
+    if [[ rabbit@$node != "$leader" && $node != "$remaining" ]]; then follower=$node; fi
+done
+RABBITMQ_PORT=$(port "$remaining" 5672)
+dotnet examples/Messaging/bin/Release/net10.0/Messaging.dll --majority "$work" &
+client=$!
+wait_for_marker committed
+echo "Stopping rabbit@$follower after confirmation on $replacement."
+docker kill "${containers[$follower]}" >/dev/null
+for node in af1 af2 af3; do
+    state=$(docker inspect -f '{{.State.Running}}' "${containers[$node]}")
+    if [[ $node == "$remaining" ]]; then [[ $state == true ]]; else [[ $state == false ]]; fi
+done
+touch "$work/minority"
+wait_for_marker unconfirmed
+docker start "${containers[$follower]}" >/dev/null
+restored=$(wait_for_leader "$remaining" "$leader" 2)
+echo "Restored majority with leader $restored."
+touch "$work/restored"
+wait "$client"
