@@ -39,6 +39,9 @@ internal sealed class QuorumProbe : IMessageConsumer<QuorumProbe.Order>
         var primary = factory.Endpoint;
         var fallback = new AmqpTcpEndpoint(primary.HostName, fallbackPort, primary.Ssl);
         factory.EndpointResolverFactory = _ => new OrderedEndpoints(primary, fallback);
+        // Bound failure detection and connect attempts on this isolated loopback network.
+        factory.RequestedHeartbeat = TimeSpan.FromSeconds(10);
+        factory.RequestedConnectionTimeout = TimeSpan.FromSeconds(5);
         factory.AutomaticRecoveryEnabled = true;
         factory.TopologyRecoveryEnabled = true;
         factory.ClientProvidedName = "astraflow-live-switch";
@@ -54,10 +57,31 @@ internal sealed class QuorumProbe : IMessageConsumer<QuorumProbe.Order>
         await producer.PublishAsync(new(Before, new("before")), token);
         await consumer.firstReceived.Task.WaitAsync(token);
         await File.WriteAllTextAsync(Path.Combine(directory, "ready"), "ready", token);
-        while (!File.Exists(Path.Combine(directory, "elected")) || !producer.IsReady || !receiver.IsReady)
-            await Task.Delay(100, token);
+        var publisherDown = false;
+        var receiverDown = false;
+        while (true)
+        {
+            var publishing = producer.IsReady;
+            var receiving = receiver.IsReady;
+            if (!publishing && !publisherDown)
+            {
+                publisherDown = true;
+                Console.WriteLine("Publisher detected endpoint loss.");
+            }
+            if (!receiving && !receiverDown)
+            {
+                receiverDown = true;
+                Console.WriteLine("Consumer detected endpoint loss.");
+            }
+            if (publisherDown && receiverDown && publishing && receiving &&
+                File.Exists(Path.Combine(directory, "elected"))) break;
+            await Task.Delay(50, token);
+        }
+        Console.WriteLine("Both original transports report ready after election.");
         await producer.PublishAsync(new(After, new("after")), token);
+        Console.WriteLine("Surviving node confirmed the post-election publication.");
         await consumer.received.Task.WaitAsync(token);
+        Console.WriteLine("Consumer processed the post-election order.");
         await File.WriteAllTextAsync(Path.Combine(directory, "delivered"), "delivered", token);
         while (!File.Exists(Path.Combine(directory, "verified"))) await Task.Delay(100, token);
         if (consumer.count != 2) throw new InvalidDataException("Unexpected delivery across client recovery.");
