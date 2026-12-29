@@ -30,7 +30,7 @@ public sealed class MessageMetadata
             foreach (var (key, value) in headers)
             {
                 if (copy.Count >= 32 || string.IsNullOrEmpty(key) || key.Length > 64 ||
-                    key.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.') ||
+                    !ValidName(key) ||
                     !ValidValue(value, 1024, out var bytes) || !copy.TryAdd(key, value))
                     throw new ArgumentException("Invalid, duplicate or excessive message headers.", nameof(headers));
                 remaining -= key.Length + bytes;
@@ -41,11 +41,22 @@ public sealed class MessageMetadata
         Headers = new ReadOnlyDictionary<string, string>(copy);
     }
 
+    private static bool ValidName(string key)
+    {
+        foreach (var c in key)
+            if (!char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_' and not '.')
+                return false;
+        return true;
+    }
+
     private static bool ValidValue(string value, int limit, out int bytes)
     {
         bytes = 0;
-        if (string.IsNullOrWhiteSpace(value) || value.Length > limit || value.Any(char.IsControl))
+        if (string.IsNullOrWhiteSpace(value) || value.Length > limit)
             return false;
+        foreach (var c in value)
+            if (char.IsControl(c))
+                return false;
         try
         {
             bytes = Utf8.GetByteCount(value);

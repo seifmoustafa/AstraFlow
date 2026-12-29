@@ -7,6 +7,23 @@ namespace AstraFlow.Messaging.Tests;
 public sealed class MessageBusTests
 {
     [Fact]
+    public void MetadataAllowsAsciiTokenNamesAndRejectsControlsAnywhereInValues()
+    {
+        static MessageMetadata Header(string key, string value) =>
+            new(headers: new Dictionary<string, string> { [key] = value });
+
+        Assert.Equal("東京", Header("A-z_0.9", "東京").Headers["a-Z_0.9"]);
+        foreach (var key in new[] { "a b", "x:", "é", "ok\n" })
+            Assert.Throws<ArgumentException>("headers", () => Header(key, "valid"));
+
+        foreach (var value in new[] { "\0start", "mid\r\nline", "end\u0085", "x\u007F" })
+        {
+            Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(value));
+            Assert.Throws<ArgumentException>("headers", () => Header("name", value));
+        }
+    }
+
+    [Fact]
     public void MetadataRejectsUnpairedSurrogatesAndCountsWholeUnicodeScalars()
     {
         static MessageMetadata Header(string value) =>

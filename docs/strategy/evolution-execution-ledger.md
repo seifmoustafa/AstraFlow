@@ -1,13 +1,19 @@
 # Evolution execution ledger
 
-**Checkpoint · 28 December 2026 UTC.** Continue native messaging recovery and compatibility testing on [draft #132](https://github.com/seifmoustafa/AstraFlow/pull/132) while evaluating future investments against the [roadmap](../roadmap.md). This is an engineering snapshot, not an installation guide. Recheck [NuGet](https://www.nuget.org/packages/AstraFlow), the [open PR](https://github.com/seifmoustafa/AstraFlow/pull/132/checks) and [publishing procedure](../publishing.md) before changing release status.
+**Checkpoint · 29 December 2026 UTC.** Review native messaging recovery and compatibility evidence on [PR #132](https://github.com/seifmoustafa/AstraFlow/pull/132) while evaluating future investments against the [roadmap](../roadmap.md). This is an engineering snapshot, not an installation guide. Recheck [NuGet](https://www.nuget.org/packages/AstraFlow), the [open PR](https://github.com/seifmoustafa/AstraFlow/pull/132/checks) and [publishing procedure](../publishing.md) before changing release status.
 
-## Work in progress
+## Candidate verification
+
+[CI run 52402302192](https://github.com/seifmoustafa/AstraFlow/actions/runs/52402302192) covered head `10163e8`. PR #132 was open for review with nine passing checks. The release evidence job was skipped. The build recorded 907 solution tests and six installation tests passing, including 93 Mapper tests in the solution. The 2.6.0 API comparison passed for 15 package APIs. The dependency guard checked 80 graphs, including the nine native identities and optional EF integration. See the [broker results](../evidence/native-messaging.md#reproduction-and-limits).
+
+[Artifact 18095820925](https://github.com/seifmoustafa/AstraFlow/actions/runs/52402302192/artifacts/18095820925) had SHA-256 `e34ab38516cab491e402c40ebc5df4159b1928ab5898c8e3d6d1b6091b0e17a8`. Its 33 packages and 32 symbol archives identify the test merge `8d2329c`. Local inspection checked 119 managed assets, 91 PDBs and 1,086 source checksums. Repeat verification against the approved release commit before signing. Independent review and human adoption feedback remain pending.
+
+## Earlier checkpoint · 28 December
 
 - **Delivery.** Branch `feature/2-7-native-messaging`, origin `seifmoustafa/AstraFlow`, [ded110dcfecd48cec0bcd6c9018bb0be55fe0199](https://github.com/seifmoustafa/AstraFlow/commit/ded110dcfecd48cec0bcd6c9018bb0be55fe0199). At handoff the worktree was clean. The head was pushed, the PR was open and draft, and review was required. No newer PR appeared in the latest four. Keep [the Mapper baseline](../../src/AstraFlow.Mapper) and its tests unchanged on this lane. The comparison with main showed no Mapper source or test changes.
 - **Strategy.** Audit released behavior, merged changes and candidate gaps alongside delivery. Preserve the [decision history](decision-log.md), [evidence levels](evidence-and-gates.md) and [gates](validation-matrix.md). Owners below are responsibilities, not named assignees or evidence of approval.
 - **Scope already integrated.** [dffea3d](https://github.com/seifmoustafa/AstraFlow/commit/dffea3d) widened dependency checks to restored examples, benchmarks, samples and generated consumers. [ded110d](../../examples/Messaging/BrokerChecks.cs) added a live RabbitMQ discriminator and quarantine check. A separate isolated API trial verified database effects across outage and replay. Keep private application code outside the public package set.
-- **Next action.** Inspect the [candidate run](https://github.com/seifmoustafa/AstraFlow/actions/runs/52303151180) and all subsequent head checks before review. Require reproducible consumer evidence for the exact release tree. Keep human adoption feedback pending. January 1, 2027 is a target only.
+- **Action at that checkpoint.** Inspect the [candidate run](https://github.com/seifmoustafa/AstraFlow/actions/runs/52303151180) and all subsequent head checks before review. Require reproducible consumer evidence for the exact release tree. Keep human adoption feedback pending. January 1, 2027 is a target only.
 
 ## Channel evidence
 

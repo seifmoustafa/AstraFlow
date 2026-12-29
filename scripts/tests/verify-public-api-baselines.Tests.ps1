@@ -81,7 +81,36 @@ try {
     try { & $changelogVerifier -RepositoryRoot $tempRoot } catch { $detectedMissingCategories = $true }
     if (-not $detectedMissingCategories) { throw "The changelog verifier did not reject missing categories." }
 
-    Write-Host "Public API baseline, obsolete guidance, and changelog script tests passed."
+    # A renamed candidate must never serve as its own published baseline.
+    $scripts = New-Item -ItemType Directory -Force "$tempRoot/scripts"
+    $comparison = Copy-Item "$PSScriptRoot/../verify-api-compatibility.ps1" $scripts.FullName -PassThru
+    $previous = New-Item -ItemType Directory -Force "$tempRoot/previous"
+    $current = New-Item -ItemType Directory -Force "$tempRoot/src/AstraFlow.Contracts/bin/Release"
+    function Write-ComparisonArchive([string]$Path, [string]$Id, [string]$Version) {
+        $zip = [IO.Compression.ZipFile]::Open($Path, 'Create')
+        try {
+            $writer = [IO.StreamWriter]::new($zip.CreateEntry('AstraFlow.Contracts.nuspec').Open())
+            try { $writer.Write("<package><metadata><id>$Id</id><version>$Version</version></metadata></package>") }
+            finally { $writer.Dispose() }
+        } finally { $zip.Dispose() }
+    }
+    $candidate = Join-Path $current.FullName 'AstraFlow.Contracts.2.7.0.nupkg'
+    $baseline = Join-Path $previous.FullName 'AstraFlow.Contracts.2.6.0.nupkg'
+    Write-ComparisonArchive $candidate 'AstraFlow.Mapper' '2.7.0'
+    Write-ComparisonArchive $baseline 'AstraFlow.Contracts' '2.7.0'
+    foreach ($version in '2.6.0','2.7.0') {
+        try {
+            & $comparison.FullName -PreviousVersion 2.6.0 -CurrentVersion 2.7.0 -PreviousPackageRoot $previous.FullName -WorkRoot "$tempRoot/comparison"
+            throw "Expected an archive identity failure for $version."
+        } catch {
+            if ($_.Exception.Message -notlike "Expected package AstraFlow.Contracts $version in *") { throw }
+        }
+        if ($version -eq '2.6.0') {
+            Remove-Item -LiteralPath $baseline
+            Write-ComparisonArchive $baseline 'AstraFlow.Contracts' '2.6.0'
+        }
+    }
+    Write-Host "Public API baseline, package identity, obsolete guidance, and changelog script tests passed."
 }
 finally {
     if (Test-Path -LiteralPath $tempRoot) {

@@ -252,6 +252,39 @@ test('catalog package kinds agree with framework, compiler, tool, and release me
     .toMatchObject({ hostFrameworkRequirement: 'net10.0' });
 });
 
+test('native messaging keeps RabbitMQ and EF Core optional in the package composer', () => {
+  const native = [
+    'AstraFlow.Messaging', 'AstraFlow.Bus', 'AstraFlow.Delivery',
+    'AstraFlow.Workflows', 'AstraFlow.Scheduling', 'AstraFlow.Outbox',
+    'AstraFlow.Messaging.Testing', 'AstraFlow.Messaging.Diagnostics',
+  ];
+  const transport = 'AstraFlow.Transport';
+  const ef = 'AstraFlow.Outbox.EntityFrameworkCore';
+  const local = resolvePackageStack(native);
+  expect(local.packageCount).toBe(native.length);
+  expect(local.impliedDependencies).not.toContain(transport);
+  expect(local.impliedDependencies).not.toContain(ef);
+
+  const broker = resolvePackageStack([...native, transport]);
+  expect(broker.effectiveTargetFrameworks).toEqual(['net8.0', 'net9.0', 'net10.0']);
+  expect(broker.impliedDependencies).not.toContain(ef);
+  const relational = resolvePackageStack([...native, transport, ef]);
+  expect(relational.packageCount).toBe(10);
+  expect(relational.effectiveTargetFrameworks).toEqual(['net10.0']);
+  const owners = (dependency: string) => relational.effectivePackages
+    .filter((pkg) => pkg.externalDependencies.some((dep) => dep.id === dependency))
+    .map((pkg) => pkg.id);
+  expect(owners('RabbitMQ.Client')).toEqual([transport]);
+  expect(owners('Microsoft.EntityFrameworkCore.Relational')).toEqual([ef]);
+  for (const pkg of relational.selectedPackages) {
+    expect(pkg.docHref).toBe('/docs/messaging');
+    if (pkg.release.availability === 'planned') {
+      expect(relational.combinedBlock).not.toContain(`package ${pkg.id} `);
+      expect(relational.xmlBlock).not.toContain(`Include="${pkg.id}"`);
+    }
+  }
+});
+
 test('template and feature packages respect publication and installation boundaries', () => {
   const packages = getAllPackages();
   const template = packages.find((pkg) => pkg.id === 'AstraFlow.Templates')!;

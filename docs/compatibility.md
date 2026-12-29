@@ -67,6 +67,8 @@ Direct .NET Framework targets such as `net462` or `net471` are candidates only a
 - `scripts/verify-upgrade-smoke.ps1` creates a clean consumer, builds it against the previous package version, upgrades it to the current locally packed version, and runs the same smoke flow again.
 - `scripts/verify-sample-builds.ps1` builds every sample project, including host compatibility and migration cookbook samples.
 
+The API comparison and upgrade smoke use NuGet.org for the previous version by default. To compare against a verified set of downloaded archives, pass `-PreviousPackageRoot <directory>` to both scripts. The directory must contain exactly one archive for each required baseline ID and version. The upgrade smoke uses a fresh restore directory, restricts candidate AstraFlow packages to the local feed and compares restored archives with the supplied files before building each consumer. External dependencies still require a restore.
+
 These checks are intentionally conservative. `scripts/verify-public-api-baselines.ps1` is the per-target pull request gate. The NuGet comparison and upgrade smoke are release checks and require a verified prior package. The baselines cover XML documentation member IDs and do not prove binary compatibility, nullable compatibility, behavior, or undocumented member stability.
 
 ## Host Compatibility Samples

@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using AstraFlow.Delivery;
 using AstraFlow.Messaging;
 using AstraFlow.Messaging.Diagnostics;
@@ -14,6 +16,70 @@ public sealed class BusTests
     private sealed class Log
     {
         public List<string> Items { get; } = [];
+    }
+
+    [Fact]
+    public async Task DiagnosticsCountAttemptsSeparatelyAndExposeOnlyBoundedTags()
+    {
+        var spans = new List<Activity>();
+        using var listener = new ActivityListener
+        {
+            ShouldListenTo = source => source.Name == MessageDiagnostics.SourceName,
+            Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
+            ActivityStopped = spans.Add
+        };
+        ActivitySource.AddActivityListener(listener);
+
+        var counters = new List<(string Name, long Value, string Tags)>();
+        var durations = new List<(double Seconds, string Tags)>();
+        using var meter = new MeterListener();
+        meter.InstrumentPublished = (instrument, owner) =>
+        {
+            if (instrument.Meter.Name == MessageDiagnostics.SourceName)
+                owner.EnableMeasurementEvents(instrument);
+        };
+        static string Tags(ReadOnlySpan<KeyValuePair<string, object?>> tags) =>
+            string.Join(",", tags.ToArray().OrderBy(t => t.Key, StringComparer.Ordinal).Select(t => $"{t.Key}={t.Value}"));
+        meter.SetMeasurementEventCallback<long>((instrument, value, tags, _) =>
+            counters.Add((instrument.Name, value, Tags(tags))));
+        meter.SetMeasurementEventCallback<double>((instrument, value, tags, _) =>
+        {
+            if (instrument.Name == "astraflow.bus.duration" && instrument.Unit == "s")
+                durations.Add((value, Tags(tags)));
+        });
+        meter.Start();
+
+        await using var provider = new ServiceCollection().AddSingleton(new Log())
+            .AddAstraFlowBus<string>(options => options.Delivery = new()
+                { MaxAttempts = 2, ShouldRetry = e => e is TimeoutException })
+            .AddAstraFlowConsumer<string, Flaky>().BuildServiceProvider(true);
+        var bus = provider.GetRequiredService<IMessageBus<string>>();
+        await bus.SendAsync(Delivery);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bus.PublishAsync(Delivery));
+
+        await using var routed = new ServiceCollection().AddSingleton(new Log()).AddAstraFlowBus<string>()
+            .AddAstraFlowConsumer<string, Flaky>().AddScoped<IDeliveryFailureHandler<string>, Route>()
+            .BuildServiceProvider(true);
+        await routed.GetRequiredService<IMessageBus<string>>().ConsumeAsync(Delivery);
+
+        const string sent = "operation=send,outcome=completed";
+        const string failed = "operation=publish,outcome=failed";
+        const string consumed = "operation=consume,outcome=completed";
+        Assert.Equal([("astraflow.bus.retries", 1L, ""), ("astraflow.bus.operations", 1L, sent),
+            ("astraflow.bus.operations", 1L, failed), ("astraflow.bus.routed", 1L, ""),
+            ("astraflow.bus.operations", 1L, consumed)], counters);
+        Assert.Equal([sent, failed, consumed], durations.Select(d => d.Tags));
+        Assert.All(durations, d => Assert.True(double.IsFinite(d.Seconds) && d.Seconds >= 0));
+        Assert.Equal([("bus.send", ActivityKind.Internal, "outcome=completed"),
+            ("bus.publish", ActivityKind.Producer, "outcome=failed"),
+            ("bus.consume", ActivityKind.Consumer, "outcome=completed")],
+            spans.Select(s => (s.OperationName, s.Kind, Tags(s.TagObjects.ToArray()))));
+        Assert.Equal(ActivityStatusCode.Error, spans[1].Status);
+        Assert.All(spans, span =>
+        {
+            Assert.Null(span.StatusDescription);
+            Assert.Empty(span.Events);
+        });
     }
 
     private sealed class First(Log log) : IMessageConsumer<string>

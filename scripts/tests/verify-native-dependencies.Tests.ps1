@@ -25,10 +25,10 @@ function Write-TestArchive([string]$Id, [string]$ExtraPath, [string]$ExtraConten
         }
     } finally { $archive.Dispose() }
 }
-function Write-Graph([string]$Project, [string]$Owner, [string]$Library) {
+function Write-Graph([string]$Project, [string]$Owner, [string]$Library, [string[]]$Files = @()) {
     $assets = Join-Path (Split-Path $Project) 'obj/project.assets.json'
     New-Item -ItemType Directory -Force (Split-Path $assets) | Out-Null
-    @{ project = @{ restore = @{ projectPath = $Owner } }; libraries = @{ $Library = @{} } } |
+    @{ project = @{ restore = @{ projectPath = $Owner } }; libraries = @{ $Library = @{ files = $Files } } } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $assets
 }
 try {
@@ -51,7 +51,12 @@ try {
     Assert-Rejected 'Invalid or mismatched restore graph'
     Write-Graph $app $app 'masstransit.abstractions/8.5.13'
     Assert-Rejected 'Forbidden dependency'
-    Write-Graph $app $app 'Independent/1.0'
+    foreach ($asset in 'lib/net10.0/MassTransit.Abstractions.dll','buildTransitive/masstransit.targets',
+        'analyzers/dotnet/cs/MassTransit.Analyzers.dll','buildTransitive/assets/MassTransit.props') {
+        Write-Graph $app $app 'Independent/1.0' @('lib/net10.0/Independent.dll', $asset)
+        Assert-Rejected 'Forbidden dependency asset'
+    }
+    Write-Graph $app $app 'Independent/1.0' @('docs/MassTransit.md','lib/net10.0/Independent.dll')
     & "$root/scripts/verify-native-dependencies.ps1"
     & "$root/scripts/verify-native-dependencies.ps1" -Packed
     $ef = 'AstraFlow.Outbox.EntityFrameworkCore'

@@ -14,4 +14,10 @@ if ($graph.project.restore.projectPath -ne $file.FullName -or $graph.libraries -
 }
 foreach ($library in $graph.libraries.psbase.Keys) {
     if ($library -match 'MassTransit') { throw "Forbidden dependency $library in $file" }
+    # An unrelated package ID can bundle assemblies or import nested MSBuild files.
+    foreach ($asset in $graph.libraries[$library].files) {
+        if ($asset -match 'MassTransit.*\.(dll|exe|winmd|props|targets)$') {
+            throw "Forbidden dependency asset $asset in $library for $file"
+        }
+    }
 }
