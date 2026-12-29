@@ -1,6 +1,6 @@
 # Observability
 
-`AstraFlow.OpenTelemetry` adds production-safe tracing and metrics without adding OpenTelemetry dependencies to core packages. It uses .NET `ActivitySource` and `Meter`, so applications can connect those instruments to OpenTelemetry or another observability backend.
+`AstraFlow.OpenTelemetry` uses .NET `ActivitySource` and `Meter` without requiring an exporter in core packages. A sampled trace describes one observed execution. Missing spans cannot establish that a handler or access check never ran. Keep payloads and tenant identifiers out of custom tags.
 
 **Upcoming in 2.7.0** — Use `services.AddAstraFlowStreamTelemetry()` before `services.AddAstraFlowStreamValidation()` to include validation in each trace. You can use either integration independently. Register the mediator as usual.
 

@@ -396,10 +396,12 @@ function parseAllChangelogReleases(): ChangelogRelease[] {
     }
 
     const version = headingMatch?.[1] ?? sourceVersion;
-    const rawQualifier =
-      isUnreleasedBlock
-        ? 'unreleased'
-        : [headingMatch?.[2], headingMatch?.[3]].filter(Boolean).join(' ') || null;
+    // A dated changelog is required for signing before NuGet publication.
+    const rawQualifier = [
+      headingMatch?.[2],
+      headingMatch?.[3],
+      version === sourceVersion && sourceVersionIsUpcoming ? 'upcoming' : null,
+    ].filter(Boolean).join(' ') || null;
     const isNewestActive =
       !hasSeenNewestActive &&
       !isDeprecatedQualifier(rawQualifier) &&

@@ -7,6 +7,43 @@ namespace AstraFlow.Messaging.Tests;
 public sealed class MessageBusTests
 {
     [Fact]
+    public void MetadataAllowsAsciiTokenNamesAndRejectsControlsAnywhereInValues()
+    {
+        static MessageMetadata Header(string key, string value) =>
+            new(headers: new Dictionary<string, string> { [key] = value });
+
+        Assert.Equal("東京", Header("A-z_0.9", "東京").Headers["a-Z_0.9"]);
+        foreach (var key in new[] { "a b", "x:", "é", "ok\n" })
+            Assert.Throws<ArgumentException>("headers", () => Header(key, "valid"));
+
+        foreach (var value in new[] { "\0start", "mid\r\nline", "end\u0085", "x\u007F" })
+        {
+            Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(value));
+            Assert.Throws<ArgumentException>("headers", () => Header("name", value));
+        }
+    }
+
+    [Fact]
+    public void MetadataRejectsUnpairedSurrogatesAndCountsWholeUnicodeScalars()
+    {
+        static MessageMetadata Header(string value) =>
+            new(headers: new Dictionary<string, string> { ["name"] = value });
+
+        foreach (var invalid in new[] { "x\uD800", "\uDC00x", "\uD800x\uDC00" })
+        {
+            Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(invalid));
+            Assert.Throws<ArgumentException>("headers", () => Header(invalid));
+        }
+
+        var id = new string('a', 251) + "\U0001F600";
+        var header = new string('b', 1020) + "\U0001F600";
+        Assert.Equal(id, new MessageMetadata(id).CorrelationId);
+        Assert.Equal(header, Header(header).Headers["name"]);
+        Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata(id + "x"));
+        Assert.Throws<ArgumentException>("headers", () => Header(header + "x"));
+    }
+
+    [Fact]
     public async Task DeliveryPreservesOrderAndDoesNotHideReplays()
     {
         List<int> calls = [];

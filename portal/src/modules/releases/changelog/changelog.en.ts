@@ -9,7 +9,7 @@ export const changelogEn = {
     heroTitle: 'Every version.',
     heroAccent: 'An honest story.',
     heroLead:
-      '2.7.0 targets January 1, 2027 with ten optional packages, leaner mediator dispatch and fixes for mapping, HTTP assertions and message delivery.',
+      '2.7.0 targets January 1, 2027 with nine native messaging packages, leaner mediator dispatch and fixes for mapping, HTTP assertions and message delivery.',
     exploreNotes: 'Explore release notes',
     changelogFile: 'View CHANGELOG.md',
     summaryAriaLabel: 'Release summary',

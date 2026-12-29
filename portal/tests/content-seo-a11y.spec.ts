@@ -6,6 +6,7 @@ const AUDIT_ROUTES = [
   "/packages",
   "/docs",
   "/docs/getting-started",
+  "/docs/messaging",
   "/docs/analyzers",
   "/guides",
   "/changelog",
@@ -62,7 +63,8 @@ test.describe("AstraFlow SEO Metadata, Custom 404, and WCAG 2.2 AA Accessibility
 
   for (const route of AUDIT_ROUTES) {
     test(`zero internal jargon gate holds on ${route}`, async ({ page }) => {
-      await page.goto(route, { waitUntil: "networkidle" });
+      const response = await page.goto(route, { waitUntil: "networkidle" });
+      expect(response?.status()).toBe(200);
       const mainText = await page.locator("main").innerText();
       expect(mainText.trim().length).toBeGreaterThan(80);
       expect(

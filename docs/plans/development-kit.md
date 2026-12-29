@@ -1,5 +1,7 @@
 # Development kit priorities after 2.5
 
+For the current release sequence and evidence required to expand these proposals, see the [evolution review](astraflow-master-evolution-blueprint.md). This document preserves the earlier design rationale.
+
 **Review date · 2026-12-26** · Proposed sequence for the [roadmap](../roadmap.md) · [Decision record](../strategy/decision-log.md#development-kit-review)
 
 A developer upgrading an application should still get compiler diagnostics and working generated code. A developer adding a stream should know which protections run. A new team should be able to build one feature, spot an unsafe registration change and remove an adapter without rewriting its handlers. Test those outcomes in that order.

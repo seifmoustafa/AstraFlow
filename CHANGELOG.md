@@ -2,7 +2,7 @@
 
 All notable AstraFlow changes are tracked here.
 
-## [2.7.0] (upcoming)
+## [2.7.0] - 2027-01-01
 
 ### Added
 
@@ -12,7 +12,10 @@ All notable AstraFlow changes are tracked here.
 - Configure request context, request and stream access checks, and item filtering with AstraFlow.Authorization.
 - Cache partitioned responses and invalidate entries with AstraFlow.Caching.
 - Apply deadlines, retries, exception handling and host-owned transaction and idempotency policies with AstraFlow.Resilience.
-- Publish typed messages and test consumers with AstraFlow.Messaging. Connect existing transport endpoints through AstraFlow.Messaging.MassTransit.
+- Publish typed messages with bounded headers and correlation through AstraFlow.Messaging. Register scoped consumers, middleware and retry policies through AstraFlow.Bus and AstraFlow.Delivery.
+- Route confirmed RabbitMQ publications through direct, topic or fanout exchanges with optional quorum queues in AstraFlow.Transport.
+- Stage outgoing deliveries, schedule work and apply versioned state transitions using AstraFlow.Outbox, AstraFlow.Scheduling and AstraFlow.Workflows.
+- Inspect local health and metrics through AstraFlow.Messaging.Diagnostics. Inject faults and await outcomes with AstraFlow.Messaging.Testing.
 - Persist messages, deduplicate deliveries and relay pending work with AstraFlow.Outbox.EntityFrameworkCore.
 - Assert JSON responses and problem details with AstraFlow.Assertions.Http. Exercise real routing with AstraFlow.Testing.AspNetCore.
 - Verify eventual outcomes, result adapters, notification order, pipeline execution and rollback-only database tests.
@@ -20,7 +23,7 @@ All notable AstraFlow changes are tracked here.
 - Preview and create a .NET 10 API and tests with `astraflow feature add`. Review request and validator limits separately with `astraflow feature inspect`.
 - Generate request mappings for explicitly supplied optional primary constructor parameters. Compare convention plans with `MappingPlanDiff.Compare`.
 - Exercise real request scopes through `FeatureTestHarness`, compare validation property sets and check stream prefixes with `StartWithAsync`.
-- Run a standalone MassTransit sample in memory or opt into a local RabbitMQ broker.
+- Run a native messaging sample in memory or opt into a local RabbitMQ broker.
 - Opt into FluentValidation for mediator streams with `AddAstraFlowStreamValidation()`. Invalid requests fail on the first move before the handler runs.
 - Measure stream duration, item counts and outcomes with `AddAstraFlowStreamTelemetry()`.
 - Test streams with `StreamPipelineTestHarness<TRequest, TResponse>` and inspect declarations with `astraflow inspect streams`.
@@ -39,6 +42,7 @@ All notable AstraFlow changes are tracked here.
 
 ### Fixed
 
+- The EF outbox relay now returns `LeaseLost` when it observes an expired claim before publication or settlement, preserving the row and its failure budget for recovery.
 - Keep ordinary and parameterized projection lookups separate so a missing ordinary projection returns false from `TryGet` instead of throwing an invalid cast.
 - Keep converted constructor values when a writable property has the same name.
 - Reject slice names that would collide with generated C# types before writing files.

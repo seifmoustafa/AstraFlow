@@ -176,8 +176,50 @@ export const CURATED_METADATA = {
     category: 'integrations',
     docHref: '/docs/messaging',
   },
-  'AstraFlow.Messaging.MassTransit': {
+  'AstraFlow.Bus': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Transport': {
     kind: 'integration',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Delivery': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Workflows': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Scheduling': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Outbox': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Messaging.Testing': {
+    kind: 'runtime-library',
+    audience: 'application',
+    category: 'integrations',
+    docHref: '/docs/messaging',
+  },
+  'AstraFlow.Messaging.Diagnostics': {
+    kind: 'runtime-library',
     audience: 'application',
     category: 'integrations',
     docHref: '/docs/messaging',

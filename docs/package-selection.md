@@ -8,10 +8,14 @@ This guide explains which AstraFlow package to install.
 | --- | --- |
 | [Build an editable feature](feature-kit.md) | AstraFlow.Features for scoped operations and AstraFlow.Templates for the SDK template |
 | [Apply request policies](request-policies.md) | AstraFlow.Authorization, AstraFlow.Caching and AstraFlow.Resilience can each run independently |
-| [Connect a worker](messaging.md) | AstraFlow.Messaging plus optional AstraFlow.Messaging.MassTransit and AstraFlow.Outbox.EntityFrameworkCore |
+| [Connect a worker](messaging.md) | AstraFlow.Messaging plus optional AstraFlow.Bus, AstraFlow.Transport and AstraFlow.Outbox.EntityFrameworkCore |
 | [Test an endpoint](http-testing.md) | AstraFlow.Assertions.Http and AstraFlow.Testing.AspNetCore belong in test projects |
+| Coordinate retries, scheduling and persisted transitions | AstraFlow.Delivery, AstraFlow.Scheduling, AstraFlow.Outbox and AstraFlow.Workflows |
+| Instrument or test message handling | AstraFlow.Messaging.Diagnostics and AstraFlow.Messaging.Testing |
 
-The core meta-package does not install these additions. The template, ASP.NET Core test host and relational outbox target .NET 10. The other seven additions support .NET 8, 9 and 10.
+The core meta-package does not install these additions. The template, ASP.NET Core test host and relational outbox target .NET 10. The remaining additions support .NET 8, 9 and 10. Use the [compatibility table](compatibility.md) to select a target.
+
+The 2.7.0 pins below require a matching local candidate feed until publication. For NuGet installations use 2.6.0 with the [published package set](https://www.nuget.org/packages/AstraFlow/2.6.0).
 
 ## Quick Decision Table
 

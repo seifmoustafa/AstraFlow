@@ -2,10 +2,19 @@
 
 The 2.7.0 candidate separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
 
+For multiple event shapes on one queue, choose an explicit `ContractName` and register each permitted derived type with a stable `JsonDerivedType` discriminator on the base contract. Keep unknown discriminators disabled. The default System.Text.Json handling sends an unrecognized discriminator to quarantine through the transport. Verify old and new consumers before introducing a new type. Never resolve a CLR type from a message header.
+
 | Install | Purpose | Target |
 | --- | --- | --- |
 | `AstraFlow.Messaging` | Typed messages, consumer contracts, tracing and a test bus | .NET 8, 9 and 10 |
-| `AstraFlow.Messaging.MassTransit` | Adapt scoped publish endpoints and receive contexts using MassTransit 8.5.13 | .NET 8, 9 and 10 |
+| `AstraFlow.Bus` | Dispatch messages to scoped consumers with ordered middleware. | .NET 8, 9 and 10 |
+| `AstraFlow.Transport` | Publish and receive typed JSON messages on durable RabbitMQ queues. | .NET 8, 9 and 10 |
+| `AstraFlow.Delivery` | Classify transient failures and limit retries. | .NET 8, 9 and 10 |
+| `AstraFlow.Workflows` | Correlate incoming events with durable state transitions. | .NET 8, 9 and 10 |
+| `AstraFlow.Scheduling` | Schedule, cancel and dispatch deferred messages. | .NET 8, 9 and 10 |
+| `AstraFlow.Outbox` | Store pending deliveries and coordinate replay. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Testing` | Observe test deliveries without retaining their payloads. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Diagnostics` | Observe bus lifecycle, latency and retries. | .NET 8, 9 and 10 |
 | `AstraFlow.Outbox.EntityFrameworkCore` | Stage messages and coordinate relational receipts with EF Core 10 | .NET 10 |
 
 ## Test a consumer without a broker
@@ -34,31 +43,83 @@ public sealed class Recorder : IMessageConsumer<OrderAccepted>
 
 The in-memory bus invokes its registered consumers sequentially per publish and stops on failure. It keeps completed IDs for the lifetime of the bus, so use a fresh instance for each test. Parallel publishes may overlap. Treat payloads as immutable. The caller owns consumer lifetimes. The bus provides no storage, automatic retries or duplicate suppression.
 
-## Connect an existing MassTransit host
+## Connect a RabbitMQ worker
 
-Register the two adapters in the host that already owns the bus. Add the consumer inside its existing MassTransit configuration.
+Reference AstraFlow.Transport and AstraFlow.Bus. Supply a RabbitMQ.Client connection factory from host configuration. Use TLS and broker permissions appropriate to the deployment. Keep credentials out of application logs. Register a single outbound publisher and the consumer types in the application service collection.
 
 ```csharp
+using AstraFlow.Bus;
 using AstraFlow.Messaging;
-using AstraFlow.Messaging.MassTransit;
-using MassTransit;
+using AstraFlow.Transport;
+using Microsoft.Extensions.DependencyInjection;
 
-services.AddScoped<IMessagePublisher<OrderAccepted>, MassTransitMessagePublisher<OrderAccepted>>();
-services.AddScoped<IMessageConsumer<OrderAccepted>, Recorder>();
-services.AddMassTransit(bus =>
+var endpoint = new RabbitMqEndpoint("orders", "billing.orders", "accepted")
 {
-    bus.AddConsumer<MassTransitMessageConsumer<OrderAccepted>>();
-    bus.UsingInMemory((context, transport) => transport.ConfigureEndpoints(context));
-});
+    ContractName = "orders.accepted.v1",
+    PrefetchCount = 16,
+    Concurrency = 4
+};
+await using var transport = new RabbitMqTransport<OrderAccepted>(factory, endpoint);
+var services = new ServiceCollection();
+services.AddSingleton<IMessagePublisher<OrderAccepted>>(transport);
+services.AddAstraFlowBus<OrderAccepted>();
+services.AddAstraFlowConsumer<OrderAccepted, Recorder>();
+await using var root = services.BuildServiceProvider(validateScopes: true);
+var worker = root.GetRequiredService<IMessageBus<OrderAccepted>>();
+await transport.StartAsync(worker, stoppingToken);
+try
+{
+    await worker.PublishAsync(delivery, stoppingToken);
+    await Task.Delay(Timeout.InfiniteTimeSpan, stoppingToken);
+}
+catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+finally
+{
+    using var drain = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    await transport.StopAsync(drain.Token);
+    await worker.StopAsync(drain.Token);
+}
 ```
 
-The adapter preserves the transport ID, rejects a missing or empty ID and forwards cancellation and exceptions. Configure topology, transport authentication, receive endpoints, dead lettering and retry policy with MassTransit. Check endpoint names for collisions when registering multiple closed generic consumers. Use explicit distinct receive endpoints when needed. Add `AstraFlow.Messaging` and `AstraFlow.Outbox` to the host's activity source subscriptions. Enable the transport's own instrumentation and propagation for cross-process traces. AstraFlow records operation names and outcomes without payloads, event IDs or exception descriptions.
+Use the order contract, delivery and recorder above inside a host with a stopping token. Publish waits for broker confirmation. Consumers sharing one queue compete for messages. Use a distinct queue per subscriber for independent copies. Consumers must tolerate replay after lost acknowledgements. Configure retries at one layer to avoid multiplying attempts. A consumer timeout counts toward MaxAttempts while the transport token is active. Transport shutdown leaves unsettled work available for redelivery. Inspect failed deliveries before replaying them.
 
-Run the [standalone sample](../examples/Messaging/README.md) to exercise an in-memory transport or a local RabbitMQ broker. Two separate transport messages share one business event ID. The in-memory receipt resets on restart.
+The default direct exchange binds the queue to the exact publishing key. To receive a family of topics, set a separate binding pattern. This endpoint publishes `order.eu.accepted` and subscribes to accepted orders from any single region.
 
-The [recovery probe](../examples/Messaging/README.md#exercise-a-worker-crash-and-broker-restart) uses a disposable RabbitMQ instance and SQLite. It injects cancellation after publication and stops the worker after the inbox commits but before acknowledgement. After restarting the broker, verify redelivery before allowing the relay to reclaim the lease. The original delivery and the retry must leave one durable business effect.
+```csharp
+var regional = new RabbitMqEndpoint("orders.topic", "billing.accepted", "order.eu.accepted")
+{
+    ContractName = "orders.accepted.v1",
+    ExchangeKind = RabbitMqExchangeKind.Topic,
+    BindingKey = "order.*.accepted",
+    UseQuorumQueues = true
+};
+```
+
+In topic bindings, `*` matches one word and `#` matches zero or more. Publish concrete keys without wildcards. Use `RabbitMqExchangeKind.Fanout` with no binding key to send a copy to every bound queue. Use distinct queues for independent subscribers and the same queue for competing workers. Keep each subscription compatible with its configured message contract.
+
+`UseQuorumQueues` explicitly requests quorum for both the work and quarantine queues. The default uses the broker configuration. A publisher also declares its endpoint topology. Existing exchanges and queues must have compatible types. Use new names and plan a traffic migration when changing types. Removing a binding from configuration does not remove a previously declared durable binding.
+
+Application headers are copied at creation. Use up to 32 unique names ignoring case, each at most 64 ASCII letters, digits, dots, underscores or hyphens. Values are limited to 1024 UTF-8 bytes and total header content to 8192 bytes. Correlation IDs (up to 255 UTF-8 bytes), header values and RabbitMQ names must contain well-formed Unicode. AstraFlow rejects unpaired surrogates before sending or storing the message. Treat all inbound context as untrusted.
+
+Use `IMessagePublisher<T>` and `IMessageConsumer<T>` for another transport. The adapter owns serialization, routing and acknowledgement. Subscribe to the `AstraFlow.Messaging.Diagnostics` meter and activity source to observe bus activity. Local health does not prove broker availability.
+
+If a JSON converter or contract constructor rejects a message, the transport sends the original body to quarantine without invoking the consumer. It waits for broker confirmation before acknowledging the delivery. Keep decoding deterministic. Put network calls and other retryable work in the consumer, where `MaxAttempts` applies. Monitor quarantine after changing serializer settings because configuration errors can reject valid messages too.
+
+If RabbitMQ returns a quarantine publish as unroutable, the transport keeps the original delivery unacknowledged and retries the copy after 1, 2, 4 and 8 seconds. Each wait occupies a consumer slot. Other publishers can continue. Restore the quarantine queue promptly. A fifth return causes requeue, so the handler can run again on redelivery. Stopping the transport interrupts the wait and channel closure returns unsettled work. Keep consumers idempotent.
+
+When the broker cancels a subscription, for example after queue deletion, `RabbitMqTransport<T>.IsReady` becomes false once the notification arrives. A transport that also publishes rejects new publishes while it is unavailable. Check why the queue was removed before calling `StopAsync` and `StartAsync` to redeclare the topology and resubscribe. Recreating a deleted queue cannot recover its previous contents. A publisher-only transport has no consumer notifications. Always handle failed publish confirmations.
+
+Use `FileMessageStore<T>` on one host or `EfMessageStore<TContext, T>` with `AddAstraFlowMessageStore()` for small workflow partitions. Use a separate trusted partition for each tenant and contract. Each operation reads the whole snapshot and checks receipt counts against workflow versions and pending content against the recorded delivery fingerprints. Bound the backlog and monitor retained history as both affect read latency. For large queues, consider the row-based relational outbox below.
+
+On Windows, file snapshot reads and replacements share a partition lock. Pass a cancellation token to bound the wait. Keep all processes on the same store version and avoid opening the live snapshot in tools that block replacement.
+
+Allow enough lease time for storage, deserialization and broker confirmation. If the lease has expired when deserialization finishes, dispatch returns `LeaseLost` without starting publication. Expiry during a publish cannot retract a message already sent. Keep consumers idempotent and use synchronized clocks across workers.
+
+If a partition fails validation, stop dispatch for that partition, preserve the snapshot and investigate before restoring a known-good backup. Reconcile external effects before replaying. Deleting a damaged snapshot also deletes deduplication history. These consistency checks cannot detect every form of data loss. Protect storage access and maintain backups.
 
 ## Commit business changes and outgoing messages together
+
+If your host directly references `Microsoft.Extensions.DependencyInjection`, choose a version that satisfies your EF Core provider. The messaging examples use 10.0.16. A host pinned to 10.0.2 can hit NuGet downgrade error `NU1605` when adding the EF Core outbox. Update the host reference and restore again.
 
 In the application context, call `modelBuilder.AddAstraFlowOutbox()` inside `OnModelCreating`. Import `AstraFlow.Outbox.EntityFrameworkCore`, create and review migrations, then deploy both tables. The host controls the schema, payload protection and retention. Choose one outbox owner per business operation.
 
@@ -85,7 +146,9 @@ var relay = new OutboxRelay<OrdersContext>(factory, publisher, new RelayOptions
 await relay.RunAsync(TimeSpan.FromSeconds(1), outcome => Console.WriteLine(outcome), stoppingToken);
 ```
 
-Await this loop from a background service or call `DispatchAsync` once per iteration. Each dispatch attempts one row. Conditional updates use a unique lease token. A stalled publisher can outlive its lease and publish twice, but cannot acknowledge a replacement worker's claim. Use synchronized clocks, bounded broker calls and a lease longer than the expected publish time. Avoid holding an ambient database transaction around the relay. There is no global ordering guarantee.
+Await this loop from a background service or call `DispatchAsync` once per iteration. Each dispatch attempts one row. Use synchronized clocks and a lease longer than the expected claim and publish time. Avoid holding an ambient database transaction around the relay. There is no global ordering guarantee.
+
+The relay checks its clock after claiming and again before settling a row. If it observes expiry, it returns `RelayOutcome.LeaseLost` without deleting, delaying or quarantining the row. The expired attempt does not consume the retry budget. Conditional database writes also check the lease token and deadline so a replacement worker keeps its claim. A broker may already have accepted the message. Keep consumers idempotent and investigate repeated lease losses.
 
 The relay selects the earliest eligible UTC timestamp, breaking ties by message ID. New messages use the staging time and manual replays use the requeue time. This lets due retries and expired leases compete with incoming traffic. Keep producer and relay clocks synchronized.
 

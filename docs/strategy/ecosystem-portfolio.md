@@ -1,6 +1,6 @@
 # AstraFlow Ecosystem Portfolio — Big Ambition, Disciplined Boundaries
 
-> **Status: Research and candidates, NOT approved packages or shipped APIs.** The core product is an individually usable family of .NET mediator, mapper, diagnostics, compiler and integration packages.
+> **Status as of 2026-12-28.** The current inventory separates source in [merged PR #131](https://github.com/seifmoustafa/AstraFlow/pull/131) from the [native messaging draft](https://github.com/seifmoustafa/AstraFlow/pull/132). See [package selection](../package-selection.md) for usage and [the roadmap](../roadmap.md) for sequencing.
 
 ## Strategic thesis
 
@@ -8,7 +8,37 @@ AstraFlow could become a broad .NET ecosystem because the **same developer pain*
 
 **Principle: integrate mature infrastructure by default; build only differentiated reusable capabilities.** Commercial licensing is a possible opportunity but never sufficient justification to reimplement a security-sensitive or mature runtime engine.
 
-## Portfolio map
+## Current package boundaries
+
+The [source projects](../../src) at [ded110d](https://github.com/seifmoustafa/AstraFlow/commit/ded110d) contain 33 package projects. The 16-package 2.6 baseline plus ten additions on main gives 26. The draft removes the unpublished Messaging.MassTransit adapter and adds eight projects. Messaging itself already exists on main. Count the nine native projects once and the optional EF integration separately. Source counts establish neither publication nor an adoption target.
+
+Names below omit the `AstraFlow.` prefix. Each row identifies the review owner by responsibility. No additional package or maintainer appointment is approved by this table.
+
+| Source status | Owner and consumer boundary | Target and removal test |
+| --- | --- | --- |
+| MERGED_NOT_RELEASED | Features wraps Mediator operations. Templates distributes editable starter content. CLI owns file generation and checks. | Features targets .NET 8/9/10. The template and tool use .NET 10. Remove tooling after generation and build the edited consumer. |
+| MERGED_NOT_RELEASED | Authorization supplies explicit context and access checks. Caching owns process-local responses. Resilience owns request policies with host-supplied transaction and idempotency contracts. | .NET 8/9/10. Each references Contracts and DI abstractions independently. Remove any one and exercise remaining behavior and scopes. |
+| MERGED_NOT_RELEASED | Assertions.Http extends Assertions. Testing.AspNetCore hosts real routes in tests via TestHost. | .NET 8/9/10 and .NET 10 respectively. Neither should appear in a production API dependency graph by default. |
+| MERGED_NOT_RELEASED → ACTIVE_PR | Messaging owns message delivery contracts. Outbox.EntityFrameworkCore owns persistence and relay and now references Outbox too. The adapter on main is absent from the draft. | Messaging targets .NET 8/9/10. EF integration targets .NET 10. Run a broker-free store and a database-free publisher separately. |
+| ACTIVE_PR | Bus depends on Messaging, Delivery, Messaging.Diagnostics and DI abstractions. Delivery classifies failures. Messaging.Diagnostics emits telemetry. Messaging.Testing captures test evidence. | .NET 8/9/10. Exercise scoped middleware without a broker. Keep Testing and the exporter choice outside Bus. |
+| ACTIVE_PR | Transport alone references RabbitMQ.Client. Outbox owns durable state and delivery leases. Scheduling and Workflows independently depend on Outbox. | .NET 8/9/10. Run transport without EF and a state transition without RabbitMQ. Apply the [delivery gates](../adr/0005-native-delivery.md). |
+
+The [meta-package](../../src/AstraFlow/AstraFlow.csproj) still references only Contracts, Mediator and Mapper. The [dependency check](../../scripts/verify-native-dependencies.ps1) screens for MassTransit. Separately inspect the packed graph for accidental EF, TestHost, broker or compiler dependencies in a core-only install.
+
+## Proposed boundaries and alternatives
+
+| Consumer need | Smallest owner and current verdict | Evidence needed to reconsider |
+| --- | --- | --- |
+| Consistent context, replay, transactions, validation | Expand existing policy tests and host recipes. Defer Context, Idempotency, generic EF and Validation packages. Keep FluentValidation optional. | A second host needs the same isolated contract, plus concurrency, migration and removal evidence. |
+| Architecture recipes, CQRS, domain events, presets | CLI, Features and Templates own editable examples. Defer Kit, DomainEvents, a recipe framework and mandatory domain base types. | Repeated manual errors across independent teams after trying editable source. |
+| Module boundaries, schema diffs, SARIF and agent queries | Diagnostics and CLI own versioned artifacts. Defer a stand-alone graph service, IDE or MCP package. | Two consumers need the same stable evidence, with explicit trust, path and redaction tests. |
+| Client generation for TypeScript or Dart | Try a pinned OpenAPI generator against one endpoint in a sample. Defer a client SDK or protocol. | Consumer demand and reproducible nullability, problem details and breaking-schema tests. |
+| Failure injection, trace correlation, test recipes | Extend existing Testing, Messaging.Testing, Assertions, samples and OpenTelemetry where supported. Defer a separate Failure Lab, dashboard or telemetry backend. | Demonstrate a repeatable cross-application failure that cannot be covered with existing probes or host tools. |
+| Recurrence, durable orchestration, additional transports and webhooks | Evaluate host schedulers and protocol adapters. Keep one-shot scheduling and versioned transitions bounded. Defer BackgroundJobs, Webhooks, new providers and a replay engine. | Named operations owner, real infrastructure, migration, retention and outage tests per provider. |
+
+## Historical portfolio map
+
+These priorities predate the development kit. The source inventory above supersedes their implementation status. In particular, the earlier MassTransit integration suggestion explains an alternative on main. It is excluded from the native candidate.
 
 The [development kit review](../plans/development-kit.md) ranks experiments by the problems they unblock. The priorities below describe individual opportunities. Value alone does not determine delivery order.
 

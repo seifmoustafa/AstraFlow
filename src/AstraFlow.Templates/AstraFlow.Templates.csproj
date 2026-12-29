@@ -2,6 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>AstraFlow.Templates</PackageId>
+    <Title>AstraFlow Templates</Title>
     <PackageType>Template</PackageType>
     <Description>Editable .NET feature project templates for AstraFlow.</Description>
     <PackageTags>dotnet-new;templates;astraflow;features</PackageTags>

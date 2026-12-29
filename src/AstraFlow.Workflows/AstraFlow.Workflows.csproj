@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Workflows</PackageId>
+    <Title>AstraFlow Workflows</Title>
+    <Description>Versioned saga transitions with durable receipts and outgoing messages.</Description>
+    <PackageTags>astraflow;workflows;messaging;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../AstraFlow.Outbox/AstraFlow.Outbox.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

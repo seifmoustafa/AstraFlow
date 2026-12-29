@@ -24,7 +24,9 @@
 | DEC-18 | Select two bounded, independent v2.5.0 capability tracks | Approved for local 2.5.0 development; release gates pending | Add timed async-enumerable completion/failure assertions and partial Diagnostics runtime snapshots with saved-manifest CLI diff. Use 2.4.7 as the published baseline; CLI compares matching manifest scopes; no whole-program/runtime certainty or payload data. | Reopen if either track fails its contract or package/portal gates; no external adopter demand has yet been established |
 | DEC-19 | [2.6.0 preview](../plans/v2.6-preview.md) | Local development | Add nullable membership context, safe enum descriptions and per-map acknowledgements. Report equal-rank nested matches with AFC003. Bind project references only from unambiguous existing local metadata. Keep findings outside Flow Manifest v1 because they do not describe destination execution. | Revisit with a consumer need to compare policy findings and a versioned schema proposal. |
 
-## Open decisions requiring actual source review
+## Historical review queue
+
+Read the original target dates below as historical checkpoints. [ADR-0001](../adr/0001-generated-mapper.md) and DEC-16 supersede the early feasibility questions about executable mapping. [ADR-0002](../adr/0002-generated-mediator.md) still requires evidence for dispatch. [ADR-0003](../adr/0003-flow-manifest.md) defines the partial snapshot used by the CLI. DEC-23 through DEC-29 below separate the follow-up questions from shipped capabilities.
 
 | Question | Owner | Evidence expected | Must resolve before |
 | --- | --- | --- | --- |
@@ -44,6 +46,22 @@
 | DEC-20 | [Restore compiler compatibility](../plans/development-kit.md#compiler-consumer-check) before promoting the preview | Candidate matrix passed locally | Local preview tools failed under SDK 10.0.400 where local 2.5 tools succeeded. | Repacked consumers demonstrate both analyzer and generator execution on the declared hosts, or maintainers approve an explicit host support change with migration guidance. |
 | DEC-21 | [Prioritize stream coverage and a measured starter](../plans/development-kit.md) before expanding the package family | Proposed sequencing, no release allocation | Existing integrations omit streams. Existing samples and pilots can test demand for templates and context without new dependencies. | Reorder when independent consumer evidence shows a more costly failure, a compatibility issue takes precedence, or an experiment fails its stop criteria. |
 | DEC-22 | [Plan minor releases around complete application tasks](../roadmap.md#release-priorities) | Adopted planning direction | Assess multiple packages together and validate with real consumers. | Change scope when compatibility, adoption or maintenance measurements warrant it. |
+
+## Evolution review · 2026-12-28
+
+Source checkpoint [ded110d](https://github.com/seifmoustafa/AstraFlow/commit/ded110d) on [PR #132](https://github.com/seifmoustafa/AstraFlow/pull/132). These are recommendations for maintainer review. Only the referenced implementations exist today. Earlier decisions retain their original evidence and dates.
+
+| ID | Problem and owner | Alternatives and proposed direction | Reopen or stop when |
+| --- | --- | --- | --- |
+| DEC-23 | CLI and Diagnostics need to explain why two reports disagree | Retain partial v1 diffs in 2.7. Investigate an opt-in evidence model in 2.8 under [ADR-0004](../adr/0004-flow-evidence.md). Reject silently upgrading syntax candidates into runtime assertions. | Proceed when an external consumer can distinguish a proven order change from an unresolved factory, with no sensitive values and no v1 break. |
+| DEC-24 | Mediator and tooling need to justify a second execution path | Keep cached dispatch. Profile narrow runtime changes before a closed-request invoker. [ADR-0002](../adr/0002-generated-mediator.md) remains a candidate. Measure incremental generator work separately. | Stop on any scope, ordering, cancellation or exception mismatch, or if measured gains disappear under a representative pipeline or are outweighed by build cost. |
+| DEC-25 | Mapper owners need evolution warnings without changing rule selection | Prefer opt-in plan comparison and coverage over caching the first matching rule by type. Existing assignable instances and scoped rules retain their behavior. | Require an update ADR covering absent, null, excluded and unsupported members, partial mutation and EF tracking before broadening automatic updates. |
+| DEC-26 | CLI and Templates need safe ongoing edits | Preserve preview, explicit write, check and missing-file recovery. Pilot one editable recipe before considering recipe composition. Decline an automatic merge engine. | Require two independent trials, a file ownership and collision model, deterministic second generation and a demonstrated rollback before adopting updates. |
+| DEC-27 | Policy owners need to detect bypasses without changing DI order | Keep host ownership. Describe observed short circuits in [ADR-0004](../adr/0004-flow-evidence.md). Decline automatic pipeline reordering and blanket safety badges. | Reopen enforcement only for proven relationships after negative cache-hit, replay, cancellation and transaction tests. |
+| DEC-28 | Messaging and storage owners need a support boundary for the draft | Evaluate the native implementation in [ADR-0005](../adr/0005-native-delivery.md) against keeping the merged adapter or deferring transport. Keep delivery opt-in. | Block on unsupported recovery promises, missing mandatory routing or loss of unsettled work. Revisit provider scope only with real failure evidence. |
+| DEC-29 | Tooling and integration owners need to avoid permanent new dependencies | Use existing tests for failure scenarios, OpenTelemetry for correlation and OpenAPI tooling for a client experiment. Defer new module enforcement, client, agent and workflow-engine packages. | Require explicit module identities and exemptions, client ownership and version pins, or read-only artifact permissions respectively. Require independent use cases and the [admission gate](ecosystem-portfolio.md) for each package. |
+
+The [validation matrix](validation-matrix.md) defines the evidence required before any recommendation changes status. Role names identify review responsibilities. Named maintainers and release sign-off remain outstanding.
 
 ## Governance process
 

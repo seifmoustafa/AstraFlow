@@ -231,13 +231,76 @@ export const packagesEn = {
         'Trace operations without recording message bodies',
       ],
     },
-    'AstraFlow.Messaging.MassTransit': {
-      shortName: 'MassTransit',
-      categoryLabel: 'Transport adapter',
-      roleSummary: 'Use an existing MassTransit host to publish and receive typed messages.',
+    'AstraFlow.Bus': {
+      shortName: 'Typed bus',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Dispatch messages to scoped consumers with ordered middleware.',
       capabilities: [
-        'Adapt scoped publish endpoints',
-        'Forward message IDs and cancellation tokens',
+        'Send to one handler or fan out locally',
+        'Drain active work during shutdown',
+      ],
+    },
+    'AstraFlow.Transport': {
+      shortName: 'RabbitMQ transport',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Publish and receive typed JSON messages on durable RabbitMQ queues.',
+      capabilities: [
+        'Route through direct, topic or fanout exchanges with optional quorum queues',
+        'Confirm sends and isolate failed deliveries',
+      ],
+    },
+    'AstraFlow.Delivery': {
+      shortName: 'Delivery policies',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Classify transient failures and limit retries.',
+      capabilities: [
+        'Bound attempts with cancellation',
+        'Route exhausted deliveries to host code',
+      ],
+    },
+    'AstraFlow.Workflows': {
+      shortName: 'Workflows',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Correlate incoming events with durable state transitions.',
+      capabilities: [
+        'Detect duplicate event deliveries',
+        'Stage outputs with state changes',
+      ],
+    },
+    'AstraFlow.Scheduling': {
+      shortName: 'Scheduling',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Schedule, cancel and dispatch deferred messages.',
+      capabilities: [
+        'Delay work until a UTC deadline',
+        'Recover expired leases',
+      ],
+    },
+    'AstraFlow.Outbox': {
+      shortName: 'Outbox',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Store pending deliveries and coordinate replay.',
+      capabilities: [
+        'Persist local partitions across restarts',
+        'Track receipts with workflow state',
+      ],
+    },
+    'AstraFlow.Messaging.Testing': {
+      shortName: 'Messaging tests',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Observe test deliveries without retaining their payloads.',
+      capabilities: [
+        'Inject deterministic faults',
+        'Await bounded completion histories',
+      ],
+    },
+    'AstraFlow.Messaging.Diagnostics': {
+      shortName: 'Messaging diagnostics',
+      categoryLabel: 'Native messaging',
+      roleSummary: 'Observe bus lifecycle, latency and retries.',
+      capabilities: [
+        'Inspect local health snapshots',
+        'Subscribe to activities and metrics',
       ],
     },
     'AstraFlow.Outbox.EntityFrameworkCore': {

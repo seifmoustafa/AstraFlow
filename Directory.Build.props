@@ -19,8 +19,11 @@
     <RepositoryUrl>https://github.com/seifmoustafa/AstraFlow</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
-    <PackageReleaseNotes>AstraFlow 2.7.0:
-      - Validate and trace mediator streams, compare mapping plans and scaffold editable API features with generated mappings and scoped tests.
+    <PackageReleaseNotes>AstraFlow 2.7.0 highlights
+      - Build editable API features with scoped mediator dispatch, validation, generated mappings and tests.
+      - Use nine optional native messaging packages for RabbitMQ delivery, retries, durable workflows, scheduling, diagnostics and testing.
+      - Add transactional inbox and outbox support with the separate EF Core integration.
+      - Compare mapping plans, trace mediator streams and verify HTTP responses and problem details.
       - Full changelog: https://github.com/seifmoustafa/AstraFlow/blob/main/CHANGELOG.md
       - GitHub releases: https://github.com/seifmoustafa/AstraFlow/releases</PackageReleaseNotes>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>

@@ -1,6 +1,12 @@
 <Solution>
   <Folder Name="/benchmarks/">
     <Project Path="benchmarks/AstraFlow.Benchmarks/AstraFlow.Benchmarks.csproj" />
+    <Project Path="benchmarks/NativeMessaging/NativeMessaging.csproj" />
+  </Folder>
+  <Folder Name="/examples/">
+    <Project Path="examples/Messaging/Messaging.csproj" />
+    <Project Path="examples/Messaging/Recovery/Recovery.csproj" />
+    <Project Path="examples/NativeCheckout/NativeCheckout.csproj" />
   </Folder>
   <Folder Name="/samples/">
     <Project Path="samples/AspNetCoreSample/AspNetCoreSample.csproj" />
@@ -43,7 +49,14 @@
     <Project Path="src/AstraFlow.Caching/AstraFlow.Caching.csproj" />
     <Project Path="src/AstraFlow.Resilience/AstraFlow.Resilience.csproj" />
     <Project Path="src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
-    <Project Path="src/AstraFlow.Messaging.MassTransit/AstraFlow.Messaging.MassTransit.csproj" />
+    <Project Path="src/AstraFlow.Bus/AstraFlow.Bus.csproj" />
+    <Project Path="src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
+    <Project Path="src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
+    <Project Path="src/AstraFlow.Workflows/AstraFlow.Workflows.csproj" />
+    <Project Path="src/AstraFlow.Scheduling/AstraFlow.Scheduling.csproj" />
+    <Project Path="src/AstraFlow.Outbox/AstraFlow.Outbox.csproj" />
+    <Project Path="src/AstraFlow.Messaging.Testing/AstraFlow.Messaging.Testing.csproj" />
+    <Project Path="src/AstraFlow.Messaging.Diagnostics/AstraFlow.Messaging.Diagnostics.csproj" />
     <Project Path="src/AstraFlow.Outbox.EntityFrameworkCore/AstraFlow.Outbox.EntityFrameworkCore.csproj" />
     <Project Path="src/AstraFlow/AstraFlow.csproj" />
   </Folder>
@@ -70,7 +83,10 @@
     <Project Path="tests/AstraFlow.Caching.Tests/AstraFlow.Caching.Tests.csproj" />
     <Project Path="tests/AstraFlow.Resilience.Tests/AstraFlow.Resilience.Tests.csproj" />
     <Project Path="tests/AstraFlow.Messaging.Tests/AstraFlow.Messaging.Tests.csproj" />
-    <Project Path="tests/AstraFlow.Messaging.MassTransit.Tests/AstraFlow.Messaging.MassTransit.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Bus.Tests/AstraFlow.Bus.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Workflows.Tests/AstraFlow.Workflows.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Transport.Tests/AstraFlow.Transport.Tests.csproj" />
+    <Project Path="tests/AstraFlow.Messaging.Testing.Tests/AstraFlow.Messaging.Testing.Tests.csproj" />
     <Project Path="tests/AstraFlow.Outbox.EntityFrameworkCore.Tests/AstraFlow.Outbox.EntityFrameworkCore.Tests.csproj" />
   </Folder>
 </Solution>

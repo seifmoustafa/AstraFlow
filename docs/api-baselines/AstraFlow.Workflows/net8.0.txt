@@ -1,0 +1,7 @@
+# Public XML documentation member IDs for AstraFlow.Workflows (net8.0).
+M:AstraFlow.Workflows.WorkflowTransition`2.#ctor(`0,System.Boolean,System.Collections.Generic.IReadOnlyList{AstraFlow.Outbox.PendingMessage{`1}})
+M:AstraFlow.Workflows.Workflow`3.#ctor(AstraFlow.Outbox.IMessageStore{`2},System.Func{`1,System.String},System.Func{`0,AstraFlow.Messaging.MessageDelivery{`1},AstraFlow.Workflows.WorkflowTransition{`0,`2}},System.Func{AstraFlow.Messaging.MessageDelivery{`1},System.String})
+M:AstraFlow.Workflows.Workflow`3.ApplyAsync(AstraFlow.Messaging.MessageDelivery{`1},System.Threading.CancellationToken)
+M:AstraFlow.Workflows.Workflow`3.ConsumeAsync(AstraFlow.Messaging.MessageDelivery{`1},System.Threading.CancellationToken)
+T:AstraFlow.Workflows.WorkflowTransition`2
+T:AstraFlow.Workflows.Workflow`3

@@ -2,6 +2,8 @@
 
 This reference describes the AstraFlow `2.4.x` API, the `2.5.0` and `2.6.0` releases, and relevant `2.3.0` history. It is written from the consumer point of view: what to call, when to call it, what happens, and what fails. Check exact package availability separately in [compatibility](compatibility.md).
 
+For the 2.7.0 preview, use the [feature starter](feature-kit.md), [mapping](mapping-upgrades.md), [request policies](request-policies.md), [HTTP testing](http-testing.md) and [messaging](messaging.md) guides with matching candidate packages.
+
 ## Package Map
 
 | Package | Namespace | Main Responsibility |

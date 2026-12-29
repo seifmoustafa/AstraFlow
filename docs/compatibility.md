@@ -24,7 +24,18 @@ The source package projects currently target the frameworks below. This table de
 | `AstraFlow.Analyzers` | Roslyn analyzer assets under `analyzers/dotnet/cs` |
 | `AstraFlow.Generators` | Roslyn source generator assets under `analyzers/dotnet/cs` |
 
-This means applications, shared libraries, contracts projects, security policy projects, and test projects on `net8.0`, `net9.0`, `net10.0`, and compatible `netstandard2.0` consumers can reference the contracts package, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing`. The `AstraFlow.Assertions` source in the v2.4 branch targets the same four frameworks, but it is not yet a published package. EF Core projection translation validation and ASP.NET Core helpers require a `net10.0` project. FluentValidation and OpenTelemetry integration packages support `net8.0`, `net9.0`, and `net10.0`. Analyzer and generator assets are consumed by the compiler rather than referenced as runtime libraries.
+The CLI runs on .NET 10. [Assertions 2.6.0](https://www.nuget.org/packages/AstraFlow.Assertions/2.6.0) is published for the four library targets above. The compiler host is a separate compatibility axis from the consuming application's target framework.
+
+### Additional 2.7.0 candidate assets
+
+| Optional package IDs (each prefixed with `AstraFlow.`) | Candidate targets |
+| --- | --- |
+| Features, Authorization, Caching, Resilience, Assertions.Http | .NET 8, 9 and 10 |
+| Messaging, Bus, Transport, Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
+| Testing.AspNetCore, Outbox.EntityFrameworkCore | .NET 10 |
+| Templates | SDK template producing a .NET 10 project |
+
+The candidate's two EF integrations reference `Microsoft.EntityFrameworkCore.Relational` 10.0.15. An isolated .NET 10 restore with both integrations resolved DI abstractions 10.0.15. A separate Mediator and Bus consumer built with DI abstractions 10.0.2 on .NET 8, 9 and 10. Avoid forcing that lower pin onto the EF application. The older EF version below belongs to the historical audit. See [package selection](package-selection.md) and [validation results](evidence/evolution-validation.md).
 
 ### v2.1.0 generated mapping
 
@@ -55,6 +66,8 @@ Direct .NET Framework targets such as `net462` or `net471` are candidates only a
 - `scripts/verify-api-compatibility.ps1` compares public XML documentation member IDs from the previous published package version to the current packed packages.
 - `scripts/verify-upgrade-smoke.ps1` creates a clean consumer, builds it against the previous package version, upgrades it to the current locally packed version, and runs the same smoke flow again.
 - `scripts/verify-sample-builds.ps1` builds every sample project, including host compatibility and migration cookbook samples.
+
+The API comparison and upgrade smoke use NuGet.org for the previous version by default. To compare against a verified set of downloaded archives, pass `-PreviousPackageRoot <directory>` to both scripts. The directory must contain exactly one archive for each required baseline ID and version. The upgrade smoke uses a fresh restore directory, restricts candidate AstraFlow packages to the local feed and compares restored archives with the supplied files before building each consumer. External dependencies still require a restore.
 
 These checks are intentionally conservative. `scripts/verify-public-api-baselines.ps1` is the per-target pull request gate. The NuGet comparison and upgrade smoke are release checks and require a verified prior package. The baselines cover XML documentation member IDs and do not prove binary compatibility, nullable compatibility, behavior, or undocumented member stability.
 

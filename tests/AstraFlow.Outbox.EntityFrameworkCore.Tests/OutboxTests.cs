@@ -165,6 +165,84 @@ public sealed class OutboxTests : IAsyncLifetime, IDbContextFactory<OutboxTests.
         Assert.Equal(RelayOutcome.LeaseLost, await stalled);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ExpiryAlonePreventsSettlementAndPreservesFailureBudget(bool fail, bool transient)
+    {
+        await EnqueueAsync();
+        var clock = new Clock();
+        var options = new RelayOptions { MaxFailures = 2, IsTransient = _ => transient };
+        var expired = new OutboxRelay<Store>(this, new Publisher((message, _) =>
+        {
+            Assert.Equal(id, message.MessageId);
+            clock.Now += options.LeaseDuration;
+            return fail ? Task.FromException(new TimeoutException()) : Task.CompletedTask;
+        }), options, clock);
+        Assert.Equal(RelayOutcome.LeaseLost, await expired.DispatchAsync());
+
+        var attempts = new List<Guid>();
+        var replacement = new OutboxRelay<Store>(this, new Publisher((message, _) =>
+        {
+            attempts.Add(message.MessageId);
+            return attempts.Count == 1 ? Task.FromException(new TimeoutException()) : Task.CompletedTask;
+        }), new RelayOptions { MaxFailures = 2, IsTransient = _ => true }, clock);
+        Assert.Equal(RelayOutcome.Deferred, await replacement.DispatchAsync());
+        clock.Now += options.RetryDelay;
+        Assert.Equal(RelayOutcome.Published, await replacement.DispatchAsync());
+        Assert.Equal([id, id], attempts);
+        Assert.Equal(RelayOutcome.Idle, await replacement.DispatchAsync());
+    }
+
+    [Fact]
+    public async Task LeaseExpiredDuringClaimDoesNotStartPublication()
+    {
+        await EnqueueAsync();
+        var clock = new Clock { AdvancePerRead = TimeSpan.FromMinutes(1) };
+        var publications = 0;
+        var relay = new OutboxRelay<Store>(this, new Publisher((_, _) =>
+        {
+            publications++;
+            return Task.CompletedTask;
+        }), clock: clock);
+        Assert.Equal(RelayOutcome.LeaseLost, await relay.DispatchAsync());
+        Assert.Equal(0, publications);
+        clock.AdvancePerRead = TimeSpan.Zero;
+        Assert.Equal(RelayOutcome.Published, await relay.DispatchAsync());
+        Assert.Equal(1, publications);
+    }
+
+    [Fact]
+    public async Task ExpiryDuringFailureClassificationCannotQuarantineOrDelayTheNextWorker()
+    {
+        await EnqueueAsync();
+        var clock = new Clock();
+        var relay = new OutboxRelay<Store>(this, new Publisher((_, _) => throw new TimeoutException()),
+            new RelayOptions { IsTransient = _ => { clock.Now += TimeSpan.FromMinutes(1); return false; } }, clock);
+        Assert.Equal(RelayOutcome.LeaseLost, await relay.DispatchAsync());
+        var replacement = new OutboxRelay<Store>(this, new Publisher((_, _) => Task.CompletedTask), clock: clock);
+        Assert.Equal(RelayOutcome.Published, await replacement.DispatchAsync());
+    }
+
+    [Fact]
+    public async Task QuarantinedRowDoesNotBlockAHealthySuccessor()
+    {
+        await EnqueueAsync();
+        var clock = new Clock();
+        var relay = new OutboxRelay<Store>(this, new Publisher((message, _) =>
+            message.MessageId == id ? Task.FromException(new InvalidOperationException()) : Task.CompletedTask),
+            clock: clock);
+        Assert.Equal(RelayOutcome.Quarantined, await relay.DispatchAsync());
+        await using var db = CreateDbContext();
+        db.EnqueueMessage(Guid.NewGuid(), "event.v1", [2]);
+        await db.SaveChangesAsync();
+        clock.Now += TimeSpan.FromMinutes(1);
+        Assert.Equal(RelayOutcome.Published, await relay.DispatchAsync());
+        Assert.Equal(RelayOutcome.Idle, await relay.DispatchAsync());
+        Assert.True(await relay.RequeueAsync(id));
+    }
+
     [Fact]
     public async Task FailureLimitAndManualRedrivePreserveDeliveryIdentity()
     {
@@ -292,7 +370,13 @@ public sealed class OutboxTests : IAsyncLifetime, IDbContextFactory<OutboxTests.
     private sealed class Clock : TimeProvider
     {
         public DateTimeOffset Now { get; set; } = DateTimeOffset.UtcNow;
-        public override DateTimeOffset GetUtcNow() => Now;
+        public TimeSpan AdvancePerRead { get; set; }
+        public override DateTimeOffset GetUtcNow()
+        {
+            var current = Now;
+            Now += AdvancePerRead;
+            return current;
+        }
     }
 
     private sealed class Publisher(Func<MessageDelivery<StoredMessage>, CancellationToken, Task> send)

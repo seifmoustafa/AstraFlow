@@ -31,7 +31,7 @@ public enum RelayOutcome
     Deferred,
     /// <summary>The row reached its failure limit or was classified as permanent.</summary>
     Quarantined,
-    /// <summary>Another worker took the expired lease while this worker was publishing.</summary>
+    /// <summary>The lease expired or another worker took ownership before settlement.</summary>
     LeaseLost
 }
 
@@ -99,8 +99,12 @@ public sealed class OutboxRelay<TContext> where TContext : DbContext
                 .SetProperty(row => row.Lease, lease)
                 .SetProperty(row => row.VisibleAt, expiry), cancellationToken).ConfigureAwait(false);
         if (claimed != 1) return RelayOutcome.Idle;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (clock.GetUtcNow().UtcTicks >= expiry) return RelayOutcome.LeaseLost;
 
-        var owned = rows.Where(row => row.Id == next.Id && row.Lease == lease);
+        // Check the local deadline before settlement. The token also fences a takeover
+        // between sampling the clock and executing the database command.
+        var owned = rows.Where(row => row.Id == next.Id && row.Lease == lease && row.VisibleAt == expiry);
         ActivityContext.TryParse(next.TraceParent, null, out var parent);
         using var activity = Source.StartActivity("outbox.dispatch", ActivityKind.Internal, parent);
         var delivery = new MessageDelivery<StoredMessage>(next.Id, new StoredMessage(next.Kind, next.Payload));
@@ -112,9 +116,13 @@ public sealed class OutboxRelay<TContext> where TContext : DbContext
         catch (Exception error) when (error is not OperationCanceledException && !cancellationToken.IsCancellationRequested)
         {
             activity?.SetStatus(ActivityStatusCode.Error);
+            if (clock.GetUtcNow().UtcTicks >= expiry) return RelayOutcome.LeaseLost;
             var failures = next.Failures + 1;
             var quarantine = failures >= options.MaxFailures || !options.IsTransient(error);
-            var retry = clock.GetUtcNow().Add(options.RetryDelay).UtcTicks;
+            cancellationToken.ThrowIfCancellationRequested();
+            var settledAt = clock.GetUtcNow();
+            if (settledAt.UtcTicks >= expiry) return RelayOutcome.LeaseLost;
+            var retry = settledAt.Add(options.RetryDelay).UtcTicks;
             var updated = await owned.ExecuteUpdateAsync(update => update
                 .SetProperty(row => row.Failures, failures)
                 .SetProperty(row => row.Quarantined, quarantine)
@@ -123,6 +131,8 @@ public sealed class OutboxRelay<TContext> where TContext : DbContext
             return quarantine ? RelayOutcome.Quarantined : RelayOutcome.Deferred;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
+        if (clock.GetUtcNow().UtcTicks >= expiry) return RelayOutcome.LeaseLost;
         var removed = await owned.ExecuteDeleteAsync(cancellationToken).ConfigureAwait(false);
         return removed == 1 ? RelayOutcome.Published : RelayOutcome.LeaseLost;
     }

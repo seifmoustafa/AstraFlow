@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Bus</PackageId>
+    <Title>AstraFlow Bus</Title>
+    <Description>Typed message dispatch, scoped consumer middleware, bounded concurrency and graceful draining.</Description>
+    <PackageTags>astraflow;messaging;consumer;bus;middleware;dotnet</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Diagnostics/AstraFlow.Messaging.Diagnostics.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowDependencyInjectionVersion)" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

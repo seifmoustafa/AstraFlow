@@ -7,12 +7,21 @@ public sealed class MessageDelivery<T> where T : class
 {
     /// <summary>Creates a delivery with the supplied non-empty transport identifier.</summary>
     public MessageDelivery(Guid messageId, T message)
+        : this(messageId, message, MessageMetadata.Empty) { }
+
+    /// <summary>Creates a delivery with immutable, explicitly selected transport metadata.</summary>
+    [System.Text.Json.Serialization.JsonConstructor]
+    public MessageDelivery(Guid messageId, T message, MessageMetadata metadata)
     {
         if (messageId == Guid.Empty) throw new ArgumentException("A message ID is required.", nameof(messageId));
         ArgumentNullException.ThrowIfNull(message);
         MessageId = messageId;
         Message = message;
+        Metadata = metadata ?? throw new ArgumentNullException(nameof(metadata));
     }
+
+    /// <summary>Transport context. Treat inbound values as untrusted.</summary>
+    public MessageMetadata Metadata { get; }
 
     /// <summary>The transport ID, preserved across retries of this delivery.</summary>
     public Guid MessageId { get; }

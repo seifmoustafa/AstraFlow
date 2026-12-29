@@ -18,7 +18,8 @@
 ## Package
 
 - `PackageId`, title, description, tags, license, repository URL, symbols, and README metadata are present.
-- Verify 26 packages and 25 symbol archives for 2.7.0. AstraFlow.Templates contains project sources and template metadata only, with no runtime assembly or symbols.
+- Verify 33 packages and 32 symbol archives for the expanded 2.7.0 candidate against `scripts/get-release-evidence.ps1`. Only AstraFlow.Templates omits symbols. Reject stale local archives, including the superseded bridge.
+- Match the candidate's commit and hashes to the [publication procedure](publishing.md). The existing GitHub stream build cannot supply the expanded suite.
 - Package contents include `README.md`, `CHANGELOG.md`, `LICENSE`, package icon, repository docs, `.nuspec`, library DLL, PDB, and XML docs.
 - The packaged README renders in NuGet's preview; image URLs use absolute HTTPS URLs from NuGet's allowed image hosts, such as `raw.githubusercontent.com`.
 - Package contents include `docs/compatibility.md`, `docs/package-selection.md`, and `docs/future-ideas.md`.
@@ -57,6 +58,7 @@
 - Dependency Review passes for the PR and its status check is configured as a required check in GitHub branch protection.
 - GitHub's Dependency graph is enabled under repository **Settings → Code security and analysis** so Dependency Review can run.
 - The GitHub Release includes an SPDX SBOM and OIDC attestations for packages and SBOM.
+- Check the SPDX 2.3 inventory against the shipped NuGet archives. Each package has a SHA-256 checksum and declared dependency relationships by framework. External version constraints come from the manifests. Use the consuming application's restore graph for resolved transitive versions. Symbol archives have separate attestations.
 - The release workflow identity-verifies a Sigstore/gitsign signed annotated tag before creating the GitHub Release.
 - Private vulnerability reporting is enabled in GitHub repository settings.
 - `SECURITY.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `LICENSE` are present.
@@ -65,8 +67,8 @@
 
 - Version is final.
 - Before packing, move this version's release notes from `[Unreleased]` into a dated `## [<version>] - YYYY-MM-DD` section; keep `[Unreleased]` for future work.
-- `scripts/verify-changelog-entry.ps1` passes before CI release notes, local packing, and publishing, confirming the exact package version has a complete dated entry and cannot ship under `[Unreleased]`; reused packages must contain the checked-out `CHANGELOG.md`.
-- Git tag exists.
+- `scripts/verify-changelog-entry.ps1` checks the required categories. For final evidence, `scripts/get-release-evidence.ps1 -CheckBuild -RequireDatedEntry -Commit <full-sha>` also requires the dated version heading and checks each packaged changelog against the checkout.
+- Follow the [2.7.0 signing and publishing sequence](publishing.md#selecting-270-artifacts). Verify the signed `v2.7.0-final` tag against the approved main commit before publishing. The older `v2.7.0` tag is a different build.
 - An active NuGet Trusted Publishing policy matches the repository owner, repository, workflow filename (`publish-nuget.yml`), and GitHub environment (`nuget`).
 - Trusted Publishing is scoped to the AstraFlow package family (`AstraFlow*`) and push of new packages and package versions only.
 - Publish workflow is run manually by a release owner.

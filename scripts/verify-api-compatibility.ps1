@@ -38,9 +38,9 @@ $packages = @(
     "AstraFlow"
 )
 
-$newInCurrentVersionPackages = @(
-    "AstraFlow.Assertions"
-)
+if ([version]($PreviousVersion -split '[-+]')[0] -lt [version]'2.4.0') {
+    $packages = $packages -ne "AstraFlow.Assertions"
+}
 
 function Expand-NuGetPackage {
     param(
@@ -48,7 +48,13 @@ function Expand-NuGetPackage {
         [string]$PackagePath,
 
         [Parameter(Mandatory = $true)]
-        [string]$Destination
+        [string]$Destination,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedId,
+
+        [Parameter(Mandatory = $true)]
+        [string]$ExpectedVersion
     )
 
     if (Test-Path -LiteralPath $Destination) {
@@ -59,6 +65,16 @@ function Expand-NuGetPackage {
     New-Item -ItemType Directory -Force -Path $destinationRoot | Out-Null
     $archive = [System.IO.Compression.ZipFile]::OpenRead($PackagePath)
     try {
+        $manifests = @($archive.Entries | Where-Object { $_.FullName -match '^[^/\\]+\.nuspec$' })
+        if ($manifests.Count -ne 1) { throw "Expected one root nuspec in $PackagePath." }
+        $reader = [IO.StreamReader]::new($manifests[0].Open())
+        try { [xml]$manifest = $reader.ReadToEnd() }
+        finally { $reader.Dispose() }
+        $metadata = $manifest.package.metadata
+        if ($metadata.id -cne $ExpectedId -or $metadata.version -cne $ExpectedVersion) {
+            throw "Expected package $ExpectedId $ExpectedVersion in $PackagePath. Found $($metadata.id) $($metadata.version)."
+        }
+
         foreach ($entry in $archive.Entries | Where-Object {
             $_.FullName -match '^(lib|analyzers|tools)/.+\.xml$' -and
             $_.FullName -notmatch '\.deps\.json$'
@@ -93,11 +109,8 @@ function Get-PackageXmlDocs {
         [string]$PackageDirectory
     )
 
-    Get-ChildItem -LiteralPath $PackageDirectory -Recurse -Filter "*.xml" |
-        Where-Object {
-            $_.FullName -match "\\(lib|analyzers|tools)\\" -and
-            $_.Name -notmatch "\.deps\.json$"
-        } |
+    # Expand-NuGetPackage already limits extraction to library, analyzer and tool XML.
+    Get-ChildItem -LiteralPath $PackageDirectory -Recurse -File -Filter "*.xml" |
         Sort-Object FullName
 }
 
@@ -138,41 +151,39 @@ foreach ($packageId in $packages) {
     }
 
     $previousPackage = Join-Path $runRoot "$packageId.$PreviousVersion.nupkg"
-    $cachedPreviousPackage = Join-Path $env:USERPROFILE ".nuget\packages\$($packageId.ToLowerInvariant())\$PreviousVersion\$($packageId.ToLowerInvariant()).$PreviousVersion.nupkg"
 
     if ($PreviousPackageRoot) {
         $previous = @(Get-ChildItem -LiteralPath $PreviousPackageRoot -Recurse -File -Filter "$packageId.$PreviousVersion.nupkg")
         if ($previous.Count -ne 1) { throw "Expected exactly one $packageId.$PreviousVersion.nupkg under $PreviousPackageRoot." }
         Copy-Item -LiteralPath $previous[0].FullName -Destination $previousPackage
-    } elseif (Test-Path -LiteralPath $cachedPreviousPackage) {
-        Copy-Item -LiteralPath $cachedPreviousPackage -Destination $previousPackage
-        Write-Host "Using cached previous package: $packageId $PreviousVersion"
     } else {
-        $downloadUri = "https://www.nuget.org/api/v2/package/$packageId/$PreviousVersion"
+        $id = $packageId.ToLowerInvariant()
+        $version = $PreviousVersion.ToLowerInvariant()
+        $downloadUri = "https://api.nuget.org/v3-flatcontainer/$id/$version/$id.$version.nupkg"
 
         try {
             Invoke-WebRequest -Uri $downloadUri -OutFile $previousPackage -UseBasicParsing
         }
         catch {
-            if ($AllowMissingPreviousPackages -or $newInCurrentVersionPackages -contains $packageId) {
-                Write-Warning "Skipping $packageId because previous package $PreviousVersion could not be downloaded or found in the local NuGet cache."
+            if ($AllowMissingPreviousPackages) {
+                Write-Warning "Skipping $packageId because previous package $PreviousVersion could not be downloaded."
                 continue
             }
 
-            throw "Could not download $packageId $PreviousVersion from NuGet or find it in the local NuGet cache. $($_.Exception.Message)"
+            throw "Could not download $packageId $PreviousVersion from NuGet. $($_.Exception.Message)"
         }
     }
 
     $previousExtract = Join-Path $runRoot "$packageId.previous"
     $currentExtract = Join-Path $runRoot "$packageId.current"
-    Expand-NuGetPackage -PackagePath $previousPackage -Destination $previousExtract
-    Expand-NuGetPackage -PackagePath $currentPackage -Destination $currentExtract
+    Expand-NuGetPackage -PackagePath $previousPackage -Destination $previousExtract -ExpectedId $packageId -ExpectedVersion $PreviousVersion
+    Expand-NuGetPackage -PackagePath $currentPackage -Destination $currentExtract -ExpectedId $packageId -ExpectedVersion $CurrentVersion
 
     $previousDocs = @(Get-PackageXmlDocs -PackageDirectory $previousExtract)
     $currentDocs = @(Get-PackageXmlDocs -PackageDirectory $currentExtract)
 
     if ($previousDocs.Count -eq 0) {
-        Write-Warning "Skipping $packageId because $PreviousVersion has no XML docs to compare."
+        $failures.Add("$packageId has no XML docs in $PreviousVersion.")
         continue
     }
 

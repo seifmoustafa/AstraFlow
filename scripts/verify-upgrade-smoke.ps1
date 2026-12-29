@@ -84,6 +84,31 @@ function Copy-CurrentPackage {
     Copy-Item -LiteralPath $packagePath -Destination $localSource -Force
 }
 
+function Assert-UpgradePackages {
+    param([string[]]$Ids, [string]$Version)
+
+    & "$PSScriptRoot/verify-restored-graph.ps1" -Project $project.FullName
+    $assets = Get-Content -LiteralPath (Join-Path $sample "obj/project.assets.json") -Raw |
+        ConvertFrom-Json -AsHashtable -Depth 100
+    foreach ($id in $Ids) {
+        $library = $assets.libraries["$id/$Version"]
+        if ($library.type -ne "package" -or !$library.path) {
+            throw "Upgrade consumer did not resolve $id at $Version."
+        }
+
+        # An exact version alone cannot distinguish a local candidate from a cached build.
+        $archive = "$id.$Version.nupkg"
+        $expected = Join-Path $localSource $archive
+        if ($Version -eq $PreviousVersion -and !$PreviousPackageRoot) {
+            continue # The baseline may have been restored directly from NuGet.
+        }
+        $restored = Join-Path $restorePackages $library.path $archive.ToLowerInvariant()
+        if ((Get-FileHash -LiteralPath $restored).Hash -ne (Get-FileHash -LiteralPath $expected).Hash) {
+            throw "Restored upgrade archive differs from the supplied package: $archive"
+        }
+    }
+}
+
 function Add-AstraFlowPackageVersion {
     param(
         [Parameter(Mandatory = $true)]
@@ -120,33 +145,36 @@ foreach ($packageId in $newInCurrentVersionPackages) {
     Copy-CurrentPackage -PackageId $packageId
 }
 
-$globalPackagesRoot = Join-Path $env:USERPROFILE ".nuget\packages"
-foreach ($packageId in $packages) {
-    $normalizedPackageId = $packageId.ToLowerInvariant()
-    if ($PreviousPackageRoot) {
+if ($PreviousPackageRoot) {
+    foreach ($packageId in $packages) {
         $previous = @(Get-ChildItem -LiteralPath $PreviousPackageRoot -Recurse -File -Filter "$packageId.$PreviousVersion.nupkg")
         if ($previous.Count -ne 1) { throw "Expected exactly one $packageId.$PreviousVersion.nupkg under $PreviousPackageRoot." }
-        Copy-Item -LiteralPath $previous[0].FullName -Destination $localSource
-        continue
-    }
-    $cachedPreviousPackage = Join-Path $globalPackagesRoot "$normalizedPackageId\$PreviousVersion\$normalizedPackageId.$PreviousVersion.nupkg"
-    if (Test-Path -LiteralPath $cachedPreviousPackage) {
-        Copy-Item -LiteralPath $cachedPreviousPackage -Destination $localSource -Force
+        Copy-Item -LiteralPath $previous[0].FullName -Destination (Join-Path $localSource "$packageId.$PreviousVersion.nupkg")
     }
 }
 
-$nugetConfig = @(
-    '<?xml version="1.0" encoding="utf-8"?>',
-    '<configuration>',
-    '  <packageSources>',
-    '    <clear />',
-    "    <add key=""local"" value=""$localSource"" />",
-    "    <add key=""global-cache"" value=""$globalPackagesRoot"" />",
-    '    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />',
-    '  </packageSources>',
-    '</configuration>'
-)
-Set-Content -LiteralPath $config -Value $nugetConfig -Encoding UTF8
+# The default baseline comes from NuGet. Supplied baselines and candidates must
+# resolve AstraFlow exclusively from the run's private feed.
+$baselineConfig = Join-Path $repoRoot "NuGet.Config"
+if ($PreviousPackageRoot) { $baselineConfig = $config }
+@"
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="local" value="$([Security.SecurityElement]::Escape($localSource))" />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+  </packageSources>
+  <packageSourceMapping>
+    <clear />
+    <packageSource key="local">
+      <package pattern="AstraFlow" />
+      <package pattern="AstraFlow.*" />
+    </packageSource>
+    <packageSource key="nuget.org"><package pattern="*" /></packageSource>
+  </packageSourceMapping>
+</configuration>
+"@ | Set-Content -LiteralPath $config -Encoding UTF8
 
 Invoke-DotNetStep "Create upgrade smoke consumer" @("new", "console", "--framework", "net10.0", "--output", $sample, "--no-restore")
 $project = Get-ChildItem -LiteralPath $sample -Filter "*.csproj" | Select-Object -First 1
@@ -276,9 +304,7 @@ foreach ($packageId in $packages) {
 }
 
 try {
-    Invoke-DotNetStep "Restore previous-version consumer" @("restore", $project.FullName, "--configfile", $config, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
-    Invoke-DotNetStep "Build previous-version consumer" @("build", $project.FullName, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
-    Invoke-DotNetStep "Run previous-version consumer" @("run", "--project", $project.FullName, "--no-build")
+    Invoke-DotNetStep "Restore previous-version consumer" @("restore", $project.FullName, "--configfile", $baselineConfig, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
 }
 catch {
     if ($AllowMissingPreviousPackages) {
@@ -289,6 +315,10 @@ catch {
     throw
 }
 
+Assert-UpgradePackages -Ids $packages -Version $PreviousVersion
+Invoke-DotNetStep "Build previous-version consumer" @("build", $project.FullName, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
+Invoke-DotNetStep "Run previous-version consumer" @("run", "--project", $project.FullName, "--no-build")
+
 foreach ($packageId in $packages) {
     Add-AstraFlowPackageVersion -PackageId $packageId -Version $CurrentVersion
 }
@@ -298,6 +328,7 @@ foreach ($packageId in $newInCurrentVersionPackages) {
 }
 
 Invoke-DotNetStep "Restore upgraded consumer" @("restore", $project.FullName, "--configfile", $config, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
+Assert-UpgradePackages -Ids ($packages + $newInCurrentVersionPackages) -Version $CurrentVersion
 Invoke-DotNetStep "Build upgraded consumer" @("build", $project.FullName, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
 Invoke-DotNetStep "Run upgraded consumer" @("run", "--project", $project.FullName, "--no-build")
 

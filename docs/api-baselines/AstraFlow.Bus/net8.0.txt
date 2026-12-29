@@ -1,0 +1,15 @@
+# Public XML documentation member IDs for AstraFlow.Bus (net8.0).
+M:AstraFlow.Bus.BusRegistration.AddAstraFlowBus``1(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Action{AstraFlow.Bus.BusOptions})
+M:AstraFlow.Bus.BusRegistration.AddAstraFlowConsumer``2(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+M:AstraFlow.Bus.BusRegistration.AddAstraFlowMiddleware``2(Microsoft.Extensions.DependencyInjection.IServiceCollection)
+M:AstraFlow.Bus.IMessageBus`1.SendAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Threading.CancellationToken)
+M:AstraFlow.Bus.IMessageBus`1.StartAsync(System.Threading.CancellationToken)
+M:AstraFlow.Bus.IMessageBus`1.StopAsync(System.Threading.CancellationToken)
+M:AstraFlow.Bus.IMessageMiddleware`1.InvokeAsync(AstraFlow.Messaging.MessageDelivery{`0},System.Int32,System.Func{System.Threading.Tasks.Task},System.Threading.CancellationToken)
+P:AstraFlow.Bus.BusOptions.Delivery
+P:AstraFlow.Bus.BusOptions.MaxConcurrency
+P:AstraFlow.Bus.IMessageBus`1.Health
+T:AstraFlow.Bus.BusOptions
+T:AstraFlow.Bus.BusRegistration
+T:AstraFlow.Bus.IMessageBus`1
+T:AstraFlow.Bus.IMessageMiddleware`1

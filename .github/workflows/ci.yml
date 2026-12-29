@@ -25,6 +25,33 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  native-quorum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Verify confirmed orders across RabbitMQ quorum leader loss
+        run: bash scripts/verify-rabbitmq-quorum.sh
+
+  native-rabbitmq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Verify native messaging across broker restart
+        env:
+          CHECKOUT_MATRIX: 'true'
+        run: bash scripts/verify-rabbitmq-docker.sh
+
   build-test-pack:
     runs-on: windows-latest
     permissions:
@@ -64,6 +91,10 @@ jobs:
       - name: Test
         run: dotnet test AstraFlow.slnx -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
 
+      - name: Test native dependency verifier
+        shell: pwsh
+        run: ./scripts/tests/verify-native-dependencies.Tests.ps1
+
       - name: Test public API baseline verifier
         shell: pwsh
         run: ./scripts/tests/verify-public-api-baselines.Tests.ps1
@@ -78,7 +109,15 @@ jobs:
 
       - name: Verify changelog entry
         shell: pwsh
-        run: ./scripts/verify-changelog-entry.ps1
+        run: |
+          ./scripts/verify-changelog-entry.ps1
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          if ($props.Project.PropertyGroup.Version -eq '2.7.0') {
+            $notes = Get-Content docs/releases/2.7.0.md -Raw
+            if (!$notes.Trim() -or $notes -notmatch '(?m)^# AstraFlow 2\.7\.0\s*$') {
+              throw 'Missing GitHub release notes for 2.7.0.'
+            }
+          }
 
       - name: Pack contracts
         run: dotnet pack src/AstraFlow.Contracts/AstraFlow.Contracts.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
@@ -138,6 +177,8 @@ jobs:
           FINAL_270: ${{ inputs.final_270 }}
         run: |
           ./scripts/get-release-evidence.ps1 -Commit $env:GITHUB_SHA -CheckBuild -RequireDatedEntry:($env:FINAL_270 -eq 'true')
+          ./scripts/tests/release-metadata.Tests.ps1
+          ./scripts/tests/release-sbom.Tests.ps1
 
       - name: Verify worker delivery in memory
         run: dotnet run --project examples/Messaging -c Release
@@ -289,7 +330,7 @@ jobs:
 
   release-evidence:
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
-    needs: [build-test-pack, compiler-consumers]
+    needs: [build-test-pack, compiler-consumers, native-rabbitmq, native-quorum]
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -361,12 +402,12 @@ jobs:
 
       - name: Generate SPDX SBOM
         if: steps.release_exists.outputs.exists == 'false'
-        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
-        with:
-          path: ./release-artifacts
-          format: spdx-json
-          output-file: ./release-artifacts/astraflow-${{ steps.version.outputs.version }}.spdx.json
-          upload-artifact: false
+        shell: pwsh
+        run: |
+          $archives = Get-ChildItem release-artifacts -Recurse -File -Filter '*.nupkg'
+          $path = 'release-artifacts/astraflow-${{ steps.version.outputs.version }}.spdx.json'
+          ./scripts/release-sbom.ps1 -Archives $archives -Path $path
+          ./scripts/release-sbom.ps1 -Archives $archives -Path $path -Verify
 
       - name: Attest packages and SBOM
         if: steps.release_exists.outputs.exists == 'false'
@@ -399,10 +440,14 @@ jobs:
           GITSIGN_TOKEN_PROVIDER: github-actions
           GITSIGN_CONNECTOR_ID: https://github.com/login/oauth
         run: |
+          set -euo pipefail
+          export GOBIN="$RUNNER_TEMP/astraflow-signing"
           go install github.com/sigstore/gitsign@v0.17.1
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          signer="$GOBIN/gitsign"
+          test -x "$signer"
           tag='${{ steps.version.outputs.tag }}'
-          if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
+          remote_tag="$(git ls-remote --tags origin "refs/tags/$tag")"
+          if [[ -n "$remote_tag" ]]; then
             git fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
             tag_commit="$(git rev-parse "$tag^{commit}")"
             if [ "$tag_commit" != "$(git rev-parse HEAD)" ]; then
@@ -410,16 +455,18 @@ jobs:
               exit 1
             fi
           else
-            git config --local gpg.x509.program gitsign
+            git config --local gpg.x509.program "$signer"
             git config --local gpg.format x509
             git config --local user.name "$GITHUB_ACTOR"
             git config --local user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
             git tag -s "$tag" -m "AstraFlow ${{ steps.version.outputs.version }}"
-            git push origin "$tag"
           fi
-          gitsign verify-tag --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}" --certificate-oidc-issuer="https://token.actions.githubusercontent.com" "$tag"
+          "$signer" verify-tag --certificate-identity="https://github.com/${{ github.repository }}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}" --certificate-oidc-issuer="https://token.actions.githubusercontent.com" "$tag"
+          if [[ -z "$remote_tag" ]]; then
+            git push origin "refs/tags/$tag:refs/tags/$tag"
+          fi
 
-      - name: Create GitHub release with generated notes and evidence
+      - name: Create GitHub release with notes and evidence
         if: steps.release_exists.outputs.exists == 'false'
         shell: bash
         env:
@@ -431,9 +478,13 @@ jobs:
             echo "Release appeared during this run. Refusing to replace existing evidence."
             exit 1
           else
+            notes=(--generate-notes)
+            if [[ '${{ steps.version.outputs.tag }}' == 'v2.7.0-final' ]]; then
+              notes=(--notes-file docs/releases/2.7.0.md)
+            fi
             gh release create '${{ steps.version.outputs.tag }}' "${assets[@]}" \
               --verify-tag \
               --repo '${{ github.repository }}' \
               --title 'AstraFlow ${{ steps.version.outputs.version }}' \
-              --generate-notes
+              "${notes[@]}"
           fi

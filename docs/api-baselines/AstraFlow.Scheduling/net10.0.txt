@@ -1,0 +1,8 @@
+# Public XML documentation member IDs for AstraFlow.Scheduling (net10.0).
+M:AstraFlow.Scheduling.MessageScheduler`1.#ctor(AstraFlow.Outbox.IMessageStore{`0},System.TimeProvider)
+M:AstraFlow.Scheduling.MessageScheduler`1.CancelAsync(System.Guid,System.Threading.CancellationToken)
+M:AstraFlow.Scheduling.MessageScheduler`1.DelayAsync(AstraFlow.Messaging.MessageDelivery{`0},System.TimeSpan,System.Threading.CancellationToken)
+M:AstraFlow.Scheduling.MessageScheduler`1.DispatchAsync(AstraFlow.Messaging.IMessagePublisher{`0},System.TimeSpan,System.Threading.CancellationToken)
+M:AstraFlow.Scheduling.MessageScheduler`1.RunAsync(AstraFlow.Messaging.IMessagePublisher{`0},System.TimeSpan,System.TimeSpan,System.Threading.CancellationToken)
+M:AstraFlow.Scheduling.MessageScheduler`1.ScheduleAsync(AstraFlow.Messaging.MessageDelivery{`0},System.DateTimeOffset,System.Threading.CancellationToken)
+T:AstraFlow.Scheduling.MessageScheduler`1

@@ -1,5 +1,7 @@
 # AstraFlow North Star — The Developer Experience We Intend to Build
 
+For the current release sequence and evidence required to expand these proposals, see the [evolution review](../plans/astraflow-master-evolution-blueprint.md). This document preserves the earlier design rationale.
+
 > **Proposal (not a list of shipped features)** · Updated 2026-10-29 · Standalone MIT-licensed .NET package family.
 
 ## The vision
