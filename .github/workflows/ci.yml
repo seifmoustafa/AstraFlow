@@ -109,7 +109,15 @@ jobs:
 
       - name: Verify changelog entry
         shell: pwsh
-        run: ./scripts/verify-changelog-entry.ps1
+        run: |
+          ./scripts/verify-changelog-entry.ps1
+          [xml]$props = Get-Content Directory.Build.props -Raw
+          if ($props.Project.PropertyGroup.Version -eq '2.7.0') {
+            $notes = Get-Content docs/releases/2.7.0.md -Raw
+            if (!$notes.Trim() -or $notes -notmatch '(?m)^# AstraFlow 2\.7\.0\s*$') {
+              throw 'Missing GitHub release notes for 2.7.0.'
+            }
+          }
 
       - name: Pack contracts
         run: dotnet pack src/AstraFlow.Contracts/AstraFlow.Contracts.csproj -c Release --no-build --no-restore /m:1 /p:UseSharedCompilation=false
@@ -458,7 +466,7 @@ jobs:
             git push origin "refs/tags/$tag:refs/tags/$tag"
           fi
 
-      - name: Create GitHub release with generated notes and evidence
+      - name: Create GitHub release with notes and evidence
         if: steps.release_exists.outputs.exists == 'false'
         shell: bash
         env:
@@ -470,9 +478,13 @@ jobs:
             echo "Release appeared during this run. Refusing to replace existing evidence."
             exit 1
           else
+            notes=(--generate-notes)
+            if [[ '${{ steps.version.outputs.tag }}' == 'v2.7.0-final' ]]; then
+              notes=(--notes-file docs/releases/2.7.0.md)
+            fi
             gh release create '${{ steps.version.outputs.tag }}' "${assets[@]}" \
               --verify-tag \
               --repo '${{ github.repository }}' \
               --title 'AstraFlow ${{ steps.version.outputs.version }}' \
-              --generate-notes
+              "${notes[@]}"
           fi

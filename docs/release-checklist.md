@@ -67,8 +67,8 @@
 
 - Version is final.
 - Before packing, move this version's release notes from `[Unreleased]` into a dated `## [<version>] - YYYY-MM-DD` section; keep `[Unreleased]` for future work.
-- `scripts/verify-changelog-entry.ps1` passes before CI release notes, local packing, and publishing, confirming the exact package version has a complete dated entry and cannot ship under `[Unreleased]`; reused packages must contain the checked-out `CHANGELOG.md`.
-- Git tag exists.
+- `scripts/verify-changelog-entry.ps1` checks the required categories. For final evidence, `scripts/get-release-evidence.ps1 -CheckBuild -RequireDatedEntry -Commit <full-sha>` also requires the dated version heading and checks each packaged changelog against the checkout.
+- Follow the [2.7.0 signing and publishing sequence](publishing.md#selecting-270-artifacts). Verify the signed `v2.7.0-final` tag against the approved main commit before publishing. The older `v2.7.0` tag is a different build.
 - An active NuGet Trusted Publishing policy matches the repository owner, repository, workflow filename (`publish-nuget.yml`), and GitHub environment (`nuget`).
 - Trusted Publishing is scoped to the AstraFlow package family (`AstraFlow*`) and push of new packages and package versions only.
 - Publish workflow is run manually by a release owner.

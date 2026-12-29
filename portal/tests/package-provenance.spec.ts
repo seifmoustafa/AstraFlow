@@ -383,7 +383,7 @@ test('changelog lifecycle policy marks 1.x releases deprecated on NuGet and keep
   expect(stats.deprecatedReleaseCount).toBeGreaterThanOrEqual(legacyReleases.length);
 });
 
-test('Keep a Changelog Unreleased content maps to the newer package source milestone', () => {
+test('a newer source milestone stays upcoming even with a dated changelog', () => {
   const sourceVersion = getDirectoryBuildInfo().sourceVersion;
   const source = parseSemver(sourceVersion);
   const latestPublished = parseSemver(LATEST_PUBLISHED_VERSION);
@@ -407,6 +407,7 @@ test('Keep a Changelog Unreleased content maps to the newer package source miles
       isUnreleased: true,
       statusLabel: 'Upcoming Milestone',
     });
+    expect(sourceRelease?.githubUrl).toContain('CHANGELOG.md');
   } else {
     expect(sourceRelease?.isUnreleased ?? false).toBe(false);
   }

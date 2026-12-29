@@ -4,7 +4,13 @@
 
 The existing GitHub tag `v2.7.0` identifies the earlier stream build. Preserve its artifacts and signatures. The expanded candidate uses the same NuGet version. After approval and merge, verify that all package IDs are still unpublished at 2.7.0. If any are already present, stop and reconcile the versions before publishing.
 
-Run AstraFlow CI manually on the reviewed main commit with `final_270` enabled to produce separate signed evidence under `v2.7.0-final`. Confirm the tag commit, attestations, SBOM and package hashes against that run. Use only its assets for the NuGet release. Never reuse an earlier local cache or mix the two builds. This dispatch creates GitHub release evidence and requires release authorization. NuGet publication is a separate step.
+Follow this sequence for the January 1, 2027 release. It supersedes the general release flow below for 2.7.0.
+
+1. Record the approved merge commit on `main`. Wait for its CI checks and verify the dated changelog and [GitHub release notes](releases/2.7.0.md). An ordinary push preserves the existing stream release and does not produce the expanded signed release.
+2. After release authorization, run **AstraFlow CI** on that same `main` commit with `final_270` enabled. The workflow signs `v2.7.0-final` and creates the GitHub release with the reviewed notes. Do not create a tag manually.
+3. Verify that the tag resolves to the reviewed commit and that the release contains 33 packages, 32 symbol archives and `astraflow-2.7.0.spdx.json`. Check the attestations and hashes. Only the template package omits symbols.
+4. Recheck NuGet availability and confirm that `main` has not moved. Run **Publish AstraFlow Packages** on `main` with confirmation `PUBLISH`. This separate workflow checks the tag and signed evidence against its own commit. Stop on a mismatch or partial publication and reconcile the assets before retrying.
+5. Confirm all 33 exact package versions, repository signatures and clean installs. Only then update the portal's published version, date, previous version, package release manifest, install examples and release copy. Keep `getReleaseTag('2.7.0')` mapped to `v2.7.0-final`. Run the portal type check, lint, production build and desktop/mobile tests before deployment.
 
 AstraFlow releases are gated and should be published from GitHub Actions, not from a developer workstation.
 
@@ -61,21 +67,7 @@ If Trusted Publishing cannot be used, a release owner may use the local manual p
 - Push option: `Push new packages and package versions`.
 - Package selection for first publish: glob pattern `AstraFlow*`.
 
-The first publish needs to cover:
-
-- `AstraFlow`
-- `AstraFlow.Contracts`
-- `AstraFlow.Mediator`
-- `AstraFlow.Mapper`
-- `AstraFlow.Mapper.EntityFrameworkCore`
-- `AstraFlow.Diagnostics`
-- `AstraFlow.AspNetCore`
-- `AstraFlow.FluentValidation`
-- `AstraFlow.OpenTelemetry`
-- `AstraFlow.Testing`
-- `AstraFlow.Analyzers`
-- `AstraFlow.Generators`
-- `AstraFlow.Cli`
+Check the complete package ID set against the verified release inventory from `scripts/get-release-evidence.ps1`. The 2.7.0 release includes 33 package IDs.
 
 After the first publish, tighten the key to exact package IDs if NuGet offers them in the package list.
 

@@ -5,7 +5,7 @@ export const SITE_URL = (
 export const SITE_NAME = 'AstraFlow';
 export const SITE_TAGLINE = 'ENGINEERED CLARITY';
 export const SITE_DESCRIPTION =
-  'Explicit .NET packages for mediator dispatch, object mapping, query projections, compile-time analyzers, source generators, diagnostics, and test workflows.';
+  'Explore .NET packages for mediator dispatch, mapping, projections, native messaging, RabbitMQ delivery, diagnostics, source generation and testing.';
 
 export const LATEST_PUBLISHED_VERSION = '2.6.0';
 export const LATEST_PUBLISHED_DATE = '2026-12-27';

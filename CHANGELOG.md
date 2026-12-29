@@ -2,7 +2,7 @@
 
 All notable AstraFlow changes are tracked here.
 
-## [2.7.0] (upcoming)
+## [2.7.0] - 2027-01-01
 
 ### Added
 
