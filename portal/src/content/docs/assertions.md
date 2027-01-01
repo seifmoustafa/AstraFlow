@@ -335,7 +335,7 @@ settings.Should()
 
 ### Asynchronous sequence checks
 
-**New in 2.7.0** — On .NET 8 or later, check the first items of a long or open-ended stream with a finite `IReadOnlyList<T>` prefix.
+On .NET 8 or later, check the first items of a long or open-ended stream with a finite `IReadOnlyList<T>` prefix.
 
 ```csharp
 await events.Should().StartWithAsync(new[] { "queued", "started" }, cancellationToken);

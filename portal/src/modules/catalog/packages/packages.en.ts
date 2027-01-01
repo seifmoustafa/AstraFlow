@@ -408,7 +408,7 @@ export const packagesEn = {
       roleSummary:
         'Test-runner-neutral fakes (FakeMediator, FakeSender, FakePublisher), handler/pipeline harnesses, and AstraFlow mapping/diagnostics assertions.',
       capabilities: [
-        'New in 2.7.0 — exercise stream pipelines with StreamPipelineTestHarness and scoped requests with FeatureTestHarness',
+        'Exercise stream pipelines with StreamPipelineTestHarness and scoped requests with FeatureTestHarness',
         'No dependency on xUnit, NUnit, MSTest, or mocking frameworks',
         'HandlerTestHarness, PipelineTestHarness, and NotificationHandlerTestHarness',
         'Deterministic TestSecureIdCodec and projection plan assertions',
@@ -483,7 +483,7 @@ export const packagesEn = {
       roleSummary:
         'Global/local .NET tool (`astraflow`) for inspecting handlers/mappings, validating, diffing, reviewing assertion migration candidates, scanning migrations, and exporting Mermaid/DOT/Canvas JSON graphs.',
       capabilities: [
-        'New in 2.7.0 — inspect streams finds stream declarations. Use feature add to preview an editable API and tests',
+        'Inspect streams finds stream declarations. Use feature add to preview an editable API and tests',
         'Relational request -> handler -> response Mermaid, pipeline, and event views',
         'AstraFlow 2.6.0 — resolve assertion types from existing project outputs without running builds',
         'AstraFlow 2.5.0: semantic diffs for saved Diagnostics flow manifests, with malformed v1 snapshots rejected',
@@ -510,7 +510,7 @@ export const packagesEn = {
       roleSummary:
         'Pipeline validation behaviors running registered IValidator<TRequest> instances with fail-fast, aggregate, localization, and diagnostics support.',
       capabilities: [
-        'New in 2.7.0 — opt into validation before the first item of a mediator stream',
+        'Opt into validation before the first item of a mediator stream',
         'Fresh ValidationContext per validator prevents failure leakage across requests',
         'Supports fail-fast and aggregate validation error modes',
         'Targets net8.0, net9.0, and net10.0',
@@ -522,7 +522,7 @@ export const packagesEn = {
       roleSummary:
         'Payload-free ActivitySource spans and Meter metrics for mediator dispatch, notifications, and mapper/projection validation with shared redaction.',
       capabilities: [
-        'New in 2.7.0 — measure duration, item counts and outcomes per stream enumeration',
+        'Measure duration, item counts and outcomes per stream enumeration',
         'Zero request/DTO payload capture; opt-in type-name tags and operation sampling',
         'Delegates redaction defaults to AstraFlow.Security policy',
         'Targets net8.0, net9.0, and net10.0',

@@ -5,6 +5,13 @@ export const coreEn = {
       homeAriaLabel: 'AstraFlow ENGINEERED CLARITY — home',
       skipToMain: 'Skip to main content',
     },
+    announcement: {
+      label: 'Release announcement',
+      title: 'AstraFlow {version} is live',
+      detail: 'Native messaging, API starters and validated streams',
+      notes: 'Release notes',
+      dismiss: 'Dismiss release announcement',
+    },
     header: {
       navAriaLabel: 'Primary',
       mobileMenuLabel: 'Menu ☰',

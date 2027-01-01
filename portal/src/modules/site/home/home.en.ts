@@ -10,8 +10,7 @@ export const homeEn = {
     titleBottom: 'the flow',
     lead: 'Make intent explicit.',
     descriptionLead:
-      'A focused family of .NET packages for request dispatch, object mapping, diagnostics and testing.',
-    descriptionStrong: 'New in 2.7.0 — native messaging, editable API starters and validated streams.',
+      'Build .NET applications with typed requests, object mapping and reliable messaging. Choose the packages you need.',
     primaryCta: 'Start building',
     secondaryCta: 'Explore the flow',
     metaLicensed: 'MIT LICENSED',

@@ -161,8 +161,7 @@ export function SignalArchitectureHero() {
             {t('lead')}
           </HeroTextReveal>
           <p className="v10-hero-description">
-            {t('descriptionLead')}{" "}
-            <strong>{t('descriptionStrong')}</strong>
+            {t('descriptionLead')}
           </p>
           <div className="links v10-hero-actions">
             <MagneticButton

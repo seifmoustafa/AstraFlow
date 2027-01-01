@@ -1,6 +1,6 @@
 # Building features with AstraFlow
 
-AstraFlow 2.7.0 adds optional packages. Existing applications can keep their current request, validation, persistence and HTTP conventions.
+Existing applications can keep their current request, validation, persistence and HTTP conventions.
 
 ## Start from an empty directory
 
