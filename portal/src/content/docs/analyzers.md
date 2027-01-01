@@ -12,7 +12,7 @@ dotnet add package AstraFlow.Analyzers
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="AstraFlow.Analyzers" Version="2.6.0" PrivateAssets="all" />
+  <PackageReference Include="AstraFlow.Analyzers" Version="2.7.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

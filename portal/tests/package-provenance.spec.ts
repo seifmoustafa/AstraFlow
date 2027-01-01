@@ -417,9 +417,12 @@ test('changelog release types follow section content independently from publicat
   const releases = getAllChangelogReleases();
   const releaseByVersion = new Map(releases.map((release) => [release.version, release]));
 
-  expect(releaseByVersion.get('2.6.0')).toMatchObject({
+  expect(releaseByVersion.get(LATEST_PUBLISHED_VERSION)).toMatchObject({
     status: 'latest',
     statusLabel: 'Latest NuGet',
+  });
+  expect(releaseByVersion.get('2.6.0')).toMatchObject({
+    status: 'published',
     releaseTypeFacets: ['feature', 'bugfix', 'improvement'],
   });
   expect(releaseByVersion.get('2.5.0')).toMatchObject({

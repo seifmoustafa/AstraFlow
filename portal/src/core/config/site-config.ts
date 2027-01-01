@@ -7,11 +7,11 @@ export const SITE_TAGLINE = 'ENGINEERED CLARITY';
 export const SITE_DESCRIPTION =
   'Explore .NET packages for mediator dispatch, mapping, projections, native messaging, RabbitMQ delivery, diagnostics, source generation and testing.';
 
-export const LATEST_PUBLISHED_VERSION = '2.6.0';
-export const LATEST_PUBLISHED_DATE = '2026-12-27';
+export const LATEST_PUBLISHED_VERSION = '2.7.0';
+export const LATEST_PUBLISHED_DATE = '2027-01-01';
 export const LATEST_PUBLISHED_PROVENANCE =
-  'Latest published NuGet release (2026-12-27)';
-export const PREVIOUS_PUBLISHED_VERSION = '2.5.0';
+  'Latest published NuGet release (2027-01-01)';
+export const PREVIOUS_PUBLISHED_VERSION = '2.6.0';
 export const SUPPORTED_MIN_MAJOR = 2;
 
 export function getReleaseTag(version: string): string {
@@ -20,7 +20,8 @@ export function getReleaseTag(version: string): string {
 
 export const KNOWN_RELEASE_DATES: Readonly<Record<string, string>> = {
   [LATEST_PUBLISHED_VERSION]: LATEST_PUBLISHED_DATE,
-  [PREVIOUS_PUBLISHED_VERSION]: '2026-12-26',
+  [PREVIOUS_PUBLISHED_VERSION]: '2026-12-27',
+  '2.5.0': '2026-12-26',
 };
 
 export const LICENSE_NAME = 'MIT';

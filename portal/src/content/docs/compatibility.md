@@ -19,11 +19,17 @@ Verify compatibility across your solution projects before referencing host-speci
 
 ## Target Framework Matrix
 
+**Using .NET 11?** Keep your application on `net11.0` and install AstraFlow 2.7.0 normally. NuGet selects the compatible `net10.0` assemblies for all 29 libraries. The EF integrations use EF Core 10. The CLI runs on .NET 10 by default. Try the [orders API](/docs/getting-started) or [in-memory messaging](/docs/messaging).
+
+The table lists the targets shipped in each package. A shared .NET Standard 2.0 library can reference the nine core packages. Choose host integrations in the consuming application.
+
 | Target Group | Supported TFMs | Packages |
 | --- | --- | --- |
 | **Core & Testing** | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | `AstraFlow`, `AstraFlow.Contracts`, `AstraFlow.Mediator`, `AstraFlow.Mapper`, `AstraFlow.Mapper.Conventions`, `AstraFlow.Diagnostics`, `AstraFlow.Security`, `AstraFlow.Testing`, `AstraFlow.Assertions` |
-| **Cross-LTS Integrations** | `net8.0`, `net9.0`, `net10.0` | `AstraFlow.FluentValidation`, `AstraFlow.OpenTelemetry` |
-| **Modern Runtime Hosts & Tools** | `net10.0` | `AstraFlow.AspNetCore`, `AstraFlow.Mapper.EntityFrameworkCore`, `AstraFlow.Cli` |
+| **Messaging** | `net8.0`, `net9.0`, `net10.0` | `AstraFlow.Messaging`, `AstraFlow.Bus`, `AstraFlow.Transport`, `AstraFlow.Delivery`, `AstraFlow.Workflows`, `AstraFlow.Scheduling`, `AstraFlow.Outbox`, `AstraFlow.Messaging.Testing`, `AstraFlow.Messaging.Diagnostics` |
+| **Integrations & policies** | `net8.0`, `net9.0`, `net10.0` | `AstraFlow.FluentValidation`, `AstraFlow.OpenTelemetry`, `AstraFlow.Features`, `AstraFlow.Assertions.Http`, `AstraFlow.Authorization`, `AstraFlow.Caching`, `AstraFlow.Resilience` |
+| **Web & storage** | `net10.0` | `AstraFlow.AspNetCore`, `AstraFlow.Testing.AspNetCore`, `AstraFlow.Mapper.EntityFrameworkCore`, `AstraFlow.Outbox.EntityFrameworkCore` |
+| **CLI & templates** | .NET 10 tool and generated project | `AstraFlow.Cli`, `AstraFlow.Templates` |
 | **Roslyn Build-Time Tooling** | `netstandard2.0` | `AstraFlow.Analyzers`, `AstraFlow.Generators` |
 
 ## Version Support & NuGet Lifecycle

@@ -6,7 +6,7 @@ The 2.4.0 release adds read-only assertion migration review through `astraflow a
 
 **New in 2.5.0** Compare two saved Diagnostics flow manifests to see which registrations, relationships and mappings changed.
 
-**Upcoming in 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
+**New in 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
 
 ## Installation
 
@@ -97,9 +97,9 @@ The Roslyn analysis dependency is confined to `AstraFlow.Cli`; `AstraFlow.Assert
 - Inspect live DI state at runtime in [Startup Diagnostics & Health Reports](/docs/diagnostics).
 - Enforce build-time checks inside your IDE via [Build-Time Roslyn Analyzers](/docs/analyzers).
 
-## Editable feature starter · upcoming in 2.7.0
+## Editable feature starter · new in 2.7.0
 
-Use the candidate CLI and matching package feed with .NET 10. Start in a trusted empty directory outside any parent build customizations.
+Use AstraFlow.Cli 2.7.0 with .NET 10. Start in a trusted empty directory outside any parent build customizations.
 
 ```sh
 astraflow feature add CreateProduct

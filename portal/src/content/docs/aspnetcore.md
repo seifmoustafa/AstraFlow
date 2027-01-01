@@ -2,7 +2,7 @@
 
 `AstraFlow.AspNetCore` wires mediator requests cleanly to Minimal APIs and MVC controllers, converts validation errors into standard RFC 9457 `ValidationProblemDetails`, and exposes policy-gated diagnostics and health summary endpoints.
 
-**Upcoming in 2.7.0** — In the ASP.NET Core sample, request `GET /orders/export?count=3`. Each line of the `application/x-ndjson` response is a mapped order with only `number` and `status`. The handler uses synthetic records. Counts outside 1–100 fail validation before the first write and return HTTP 400. Once headers are sent a failure can interrupt the stream. Pass `HttpContext.RequestAborted` through dispatch and enumeration.
+**New in 2.7.0** — In the ASP.NET Core sample, request `GET /orders/export?count=3`. Each line of the `application/x-ndjson` response is a mapped order with only `number` and `status`. The handler uses synthetic records. Counts outside 1–100 fail validation before the first write and return HTTP 400. Once headers are sent a failure can interrupt the stream. Pass `HttpContext.RequestAborted` through dispatch and enumeration.
 
 ## Installation & Setup
 

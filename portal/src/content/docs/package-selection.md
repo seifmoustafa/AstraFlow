@@ -2,7 +2,18 @@
 
 Choose the smallest set of AstraFlow packages that covers your application boundaries. Core runtime modules avoid pulling in web frameworks, ORM providers, or test dependencies unless you opt into the matching integration package.
 
-## Upcoming packages in 2.7.0
+See the [framework matrix](/docs/compatibility) for all 33 packages in AstraFlow 2.7.0. For a first application, try [the orders API](/docs/getting-started) or [one in-memory message](/docs/messaging).
+
+| Application target | Package choices |
+| --- | --- |
+| .NET Standard 2.0 | AstraFlow, Contracts, Mediator, Mapper, Mapper.Conventions, Diagnostics, Security, Testing and Assertions include .NET Standard 2.0 assemblies. |
+| .NET 8 and 9 | These nine libraries plus the nine native messaging libraries, Assertions.Http, Authorization, Caching, Features, FluentValidation, OpenTelemetry and Resilience include matching assemblies. |
+| .NET 10 | All 29 runtime libraries include .NET 10 assemblies, including AspNetCore, Testing.AspNetCore, Mapper.EntityFrameworkCore and Outbox.EntityFrameworkCore. |
+| .NET 11 | NuGet selects compatible .NET 10 assemblies for the 29 libraries. The EF integrations use EF Core 10. |
+
+The four other packages are developer tools. Analyzers and Generators run in the compiler. The CLI requires the .NET 10 runtime by default and the template creates a .NET 10 project. Package target availability is separate from [Microsoft runtime support](https://dotnet.microsoft.com/en-us/platform/support/policy).
+
+## Optional packages in 2.7.0
 
 | Need | Optional packages |
 | --- | --- |
@@ -28,7 +39,7 @@ dotnet add package AstraFlow.Mediator
 dotnet add package AstraFlow.Mapper
 ```
 
-## Complete Package Catalog
+## Core packages and integrations
 
 | Package | Targets | Dependencies | When to Install |
 | --- | --- | --- | --- |
@@ -45,7 +56,7 @@ dotnet add package AstraFlow.Mapper
 | `AstraFlow.OpenTelemetry` | `net8.0`, `net9.0`, `net10.0` | `Contracts`, `Mapper`, `Mediator`, `Security` | `ActivitySource` spans, `Meter` histograms/counters, and redacted operation tagging |
 | `AstraFlow.Analyzers` | `netstandard2.0` | Roslyn compiler package (`PrivateAssets="all"`) | Build-time static analysis for missing handlers, duplicate registrations, and risky projections |
 | `AstraFlow.Generators` | `netstandard2.0` | Roslyn compiler package (`PrivateAssets="all"`) | Compile-time DI registration for mediator types and executable mapping implementations |
-| `AstraFlow.Cli` | `net10.0` (.NET tool) | Self-contained tool | Local or CI inspection, validation, SARIF reporting, diffing, and architecture graph exports |
+| `AstraFlow.Cli` | `net10.0` (.NET tool) | .NET 10 runtime | Local or CI inspection, validation, SARIF reporting, diffing, and architecture graph exports |
 | `AstraFlow.Testing` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | `Contracts`, `Diagnostics`, `Mediator`, `Mapper` | Test projects needing `FakeMediator`, pipeline/handler harnesses, and test assertions |
 | `AstraFlow.Assertions` | `netstandard2.0`, `net8.0`, `net9.0`, `net10.0` | None | Runner-neutral `.Should()` assertions with safe failure messages; 2.4.2 through 2.4.5 add common migration compatibility APIs |
 
@@ -55,8 +66,8 @@ Compiler packages run during build and should not flow transitively into downstr
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="AstraFlow.Analyzers" Version="2.6.0" PrivateAssets="all" />
-  <PackageReference Include="AstraFlow.Generators" Version="2.6.0" PrivateAssets="all" />
+  <PackageReference Include="AstraFlow.Analyzers" Version="2.7.0" PrivateAssets="all" />
+  <PackageReference Include="AstraFlow.Generators" Version="2.7.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

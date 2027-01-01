@@ -8,8 +8,8 @@ Add `AstraFlow.Generators` alongside `AstraFlow.Mapper`:
 
 ```xml
 <ItemGroup>
-  <PackageReference Include="AstraFlow.Mapper" Version="2.6.0" />
-  <PackageReference Include="AstraFlow.Generators" Version="2.6.0" PrivateAssets="all" />
+  <PackageReference Include="AstraFlow.Mapper" Version="2.7.0" />
+  <PackageReference Include="AstraFlow.Generators" Version="2.7.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 
@@ -39,7 +39,7 @@ The executable mapper generator supports:
 - **Nullable scalar values:** Supports `T` to `T?` and `T?` to `T?` for matching scalar types. Numeric widening and enum-to-string conversion require explicit code.
 - **Collection properties:** Generates one level of element projections for supported collections. Map nested objects explicitly.
 
-**Request-to-command mapping in 2.7.0 (upcoming)**
+**Request-to-command mapping in 2.7.0**
 
 A command can declare scalar defaults in its primary constructor while the API passes each request value explicitly.
 
@@ -62,7 +62,7 @@ This requires a primary constructor visible in the same compilation. Each parame
 
 In 2.7.0, apply `[AstraValueConverter]` to a constructor parameter to transform a matching input, such as converting an integer into a typed ID. The constructor owns the converted value. The generated initializer skips the matching property even when it has a public setter. Use a single accessible constructor and a single converter for that member. The static conversion method and all its enclosing types must be accessible from generated code in another file. A file-local converter or an inaccessible enclosing type produces `AFM001`.
 
-For an optional nested object, name the child mapping method explicitly. The 2.7.0 candidate can reuse a converter for a required value when both the source and destination accept null. This works for constructor arguments and writable properties.
+For an optional nested object, name the child mapping method explicitly. AstraFlow 2.7.0 can reuse a converter for a required value when both the source and destination accept null. This works for constructor arguments and writable properties.
 
 ```csharp
 using AstraFlow.Mapper;

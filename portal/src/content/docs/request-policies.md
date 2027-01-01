@@ -1,6 +1,6 @@
 # Request policies
 
-**Upcoming in 2.7.0**
+**New in 2.7.0**
 
 Three independent integrations target .NET 8, 9 and 10. Each uses AstraFlow.Contracts and Microsoft.Extensions.DependencyInjection.Abstractions. Register your mediator and handlers as usual. Install only the policies you need.
 

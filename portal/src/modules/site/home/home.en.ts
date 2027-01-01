@@ -11,7 +11,7 @@ export const homeEn = {
     lead: 'Make intent explicit.',
     descriptionLead:
       'A focused family of .NET packages for request dispatch, object mapping, diagnostics and testing.',
-    descriptionStrong: 'Coming in 2.7.0 — editable API starters and validated streams. Target date January 1, 2027.',
+    descriptionStrong: 'New in 2.7.0 — native messaging, editable API starters and validated streams.',
     primaryCta: 'Start building',
     secondaryCta: 'Explore the flow',
     metaLicensed: 'MIT LICENSED',

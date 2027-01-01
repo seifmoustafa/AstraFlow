@@ -2,7 +2,7 @@
 
 `AstraFlow.OpenTelemetry` instruments request dispatch, void commands, notification publishing, and startup validation using standard .NET `ActivitySource` and `Meter` APIs while protecting sensitive data by default.
 
-**Upcoming in 2.7.0** — Use `services.AddAstraFlowStreamTelemetry()` before `services.AddAstraFlowStreamValidation()` to include validation in each trace. You can use either integration independently. Register the mediator as usual.
+**New in 2.7.0** — Use `services.AddAstraFlowStreamTelemetry()` before `services.AddAstraFlowStreamValidation()` to include validation in each trace. You can use either integration independently. Register the mediator as usual.
 
 Each first move starts an `astraflow.stream` activity when sampled. Completion or disposal records `astraflow.stream.duration` in milliseconds and `astraflow.stream.items` once. Duration includes consumer pauses. The outcome tag `astraflow.stream.outcome` distinguishes `completed`, `disposed` (early exit), `cancelled` (an observed cancellation exception) and `faulted`. Dispose manually acquired enumerators. Unused streams emit nothing.
 
