@@ -23,14 +23,14 @@ export const CURATED_METADATA = {
     kind: 'meta-package',
     audience: 'application',
     category: 'convenience',
-    docHref: '/docs/package-selection#astraflow',
+    docHref: '/docs/package-selection#core-packages-and-integrations',
     bundledPackages: ['AstraFlow.Contracts', 'AstraFlow.Mediator', 'AstraFlow.Mapper'],
   },
   'AstraFlow.Contracts': {
     kind: 'runtime-library',
     audience: 'application',
     category: 'mediator',
-    docHref: '/docs/package-selection#astraflowcontracts',
+    docHref: '/docs/package-selection#core-packages-and-integrations',
   },
   'AstraFlow.Mediator': {
     kind: 'runtime-library',
