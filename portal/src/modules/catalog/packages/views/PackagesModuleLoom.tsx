@@ -80,7 +80,7 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
     packageIds: ['AstraFlow.Contracts'],
     stagePackageIds: ['AstraFlow.Contracts'],
     fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0',
-    docHref: '/docs/package-selection#astraflowcontracts',
+    docHref: '/docs/package-selection#core-packages-and-integrations',
     bounds: {
       x0: -118,
       y0: -118,

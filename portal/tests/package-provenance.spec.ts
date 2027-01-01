@@ -5,6 +5,7 @@ import {
   getDirectoryBuildInfo,
   resolvePackageStack,
 } from '../src/modules/catalog/packages';
+import { getDocBySlug } from '../src/modules/documentation/data';
 import { PACKAGE_ORDER } from '../src/modules/catalog/packages/data/catalog';
 import { packagesEn } from '../src/modules/catalog/packages/packages.en';
 import {
@@ -304,6 +305,19 @@ test('template and feature packages respect publication and installation boundar
   if (template.release.availability === 'published') {
     expect(mixed.combinedBlock).toContain(`dotnet new install ${template.id}::${template.release.version}`);
     expect(mixed.xmlBlock).not.toContain(`PackageReference Include="${template.id}"`);
+  }
+});
+
+test('package guide anchors resolve and the compatibility matrix links every published version', () => {
+  const matrix = getDocBySlug('compatibility');
+  for (const pkg of getAllPackages()) {
+    const [path, fragment] = pkg.docHref.split('#');
+    const doc = getDocBySlug(path.replace(/^\/docs\//, ''));
+    expect(doc, pkg.docHref).toBeDefined();
+    if (fragment) expect(doc?.html).toContain(`id="${fragment}"`);
+    if (pkg.release.availability === 'published') {
+      expect(matrix?.html).toContain(`href="${pkg.distribution.nugetUrl}"`);
+    }
   }
 });
 
