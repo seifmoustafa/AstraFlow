@@ -539,11 +539,6 @@ h3 {
   margin-block: 0 29px;
 }
 
-.v10-hero-description strong {
-  color: var(--ink);
-  font-weight: 650;
-}
-
 .v10-hero-actions {
   margin-block-end: 29px;
 }

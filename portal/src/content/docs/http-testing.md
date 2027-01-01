@@ -1,8 +1,6 @@
 # Testing an API and its effects
 
-**New in 2.7.0**
-
-New in 2.7.0. Install only the test packages your application needs.
+Install only the test packages your application needs.
 
 | Task | Package | Target |
 | --- | --- | --- |

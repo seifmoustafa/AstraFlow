@@ -4,7 +4,7 @@ AstraFlow 2.7.0 avoids copying handler and pipeline arrays returned by dependenc
 
 `AstraFlow.Mediator` provides deterministic, scoped in-process dispatch for commands, queries, void operations, notifications, and asynchronous streams backed by `Microsoft.Extensions.DependencyInjection`.
 
-**New in 2.7.0** — Register `AddAstraFlowStreamTelemetry()` before `AddAstraFlowStreamValidation()` to observe invalid requests as well as successful streams. Each is optional. Validation runs on the first move of each enumeration before calling the handler. An early break disposes the pipeline. For an example, see the ASP.NET Core sample's `GET /orders/export?count=3` endpoint.
+Register `AddAstraFlowStreamTelemetry()` before `AddAstraFlowStreamValidation()` to observe invalid requests as well as successful streams. Each is optional. Validation runs on the first move of each enumeration before calling the handler. An early break disposes the pipeline. For an example, see the ASP.NET Core sample's `GET /orders/export?count=3` endpoint.
 
 ## Installation & Setup
 
