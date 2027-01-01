@@ -1,6 +1,6 @@
 # Messaging, consumers and transactional delivery
 
-The 2.7.0 candidate separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
+AstraFlow 2.7.0 separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
 
 For multiple event shapes on one queue, choose an explicit `ContractName` and register each permitted derived type with a stable `JsonDerivedType` discriminator on the base contract. Keep unknown discriminators disabled. The default System.Text.Json handling sends an unrecognized discriminator to quarantine through the transport. Verify old and new consumers before introducing a new type. Never resolve a CLR type from a message header.
 
@@ -18,6 +18,16 @@ For multiple event shapes on one queue, choose an explicit `ContractName` and re
 | `AstraFlow.Outbox.EntityFrameworkCore` | Stage messages and coordinate relational receipts with EF Core 10 | .NET 10 |
 
 ## Test a consumer without a broker
+
+Create a console application with the .NET 11 SDK. Use `net10.0` if you have the .NET 10 SDK. Both applications use the package's `net10.0` assembly.
+
+```bash
+dotnet new console -n ReceiptDemo -f net11.0
+cd ReceiptDemo
+dotnet add package AstraFlow.Messaging --version 2.7.0
+```
+
+Replace `Program.cs` with this code and run `dotnet run`. The program prints `1` after the consumer completes.
 
 ```csharp
 using AstraFlow.Messaging;

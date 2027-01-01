@@ -4,17 +4,19 @@ Install AstraFlow, define a typed request and handler, configure dependency inje
 
 ## Installation
 
-Add `AstraFlow` to your application host project (or install `AstraFlow.Mediator` and `AstraFlow.Mapper` individually):
+Start with an empty ASP.NET Core application. The example uses the .NET 11 SDK. With the .NET 10 SDK, use `net10.0` instead. If you already have a host, run only the package command in its project directory.
 
 ```bash
-dotnet add package AstraFlow
+dotnet new web -n OrderDemo -f net11.0
+cd OrderDemo
+dotnet add package AstraFlow --version 2.7.0
 ```
 
 If your solution separates contracts and handlers into a class library that avoids DI container dependencies, install `AstraFlow.Contracts` in that core library and keep `AstraFlow` in the composition root.
 
 ## 1. Define Requests and Handlers
 
-Model commands and queries as immutable records implementing `IRequest` (void) or `IRequest<TResponse>` (with a response value):
+Save this example in `Orders.cs`. Model commands and queries as immutable records implementing `IRequest` (void) or `IRequest<TResponse>` (with a response value):
 
 ```csharp
 using AstraFlow.Mediator;
@@ -33,7 +35,7 @@ public sealed class CreateOrderHandler : IRequestHandler<CreateOrderCommand, Gui
 
 ## 2. Add Explicit Object Mapping (Optional)
 
-When transforming domain entities into response DTOs, implement `IDeclaredObjectMappingRule` so every mapping pair is declared and validated when your host starts:
+Save the optional example in `Mapping.cs`. When transforming domain entities into response DTOs, implement `IDeclaredObjectMappingRule` so every mapping pair is declared and validated when your host starts:
 
 ```csharp
 using AstraFlow.Mapper;
@@ -67,7 +69,7 @@ For zero-boilerplate compile-time mapping methods, see [Source-Generated Mapping
 
 ## 3. Register Services and Send Requests
 
-Call `AddAstraFlow` in `Program.cs` with assembly marker types from the assemblies containing your handlers and mapping rules:
+Replace the contents of `Program.cs` with the following code. Call `AddAstraFlow` with assembly marker types from the assemblies containing your handlers and mapping rules:
 
 ```csharp
 using AstraFlow;
@@ -90,6 +92,14 @@ app.MapPost("/orders", async (CreateOrderCommand command, ISender sender, Cancel
 app.Run();
 ```
 
+Run `dotnet run --no-launch-profile --urls http://127.0.0.1:5187`. In a second terminal, send a sample order.
+
+```bash
+curl -i http://127.0.0.1:5187/orders -H 'Content-Type: application/json' -d '{"customerEmail":"demo@example.com","total":42}'
+```
+
+Expect HTTP 201 and a JSON object with an `id`. The example generates a new ID for each request and stores no orders. To try a consumer without running a broker, follow the [messaging example](/docs/messaging). For a generated API with tests, try the [feature starter](/docs/feature-kit).
+
 Setting `validateRequestCoverage: true` ensures startup fails immediately if any concrete `IRequest` or `IRequest<TResponse>` lacks an unambiguous handler.
 
 ## 4. Enable Compile-Time Guardrails
@@ -103,7 +113,7 @@ dotnet add package AstraFlow.Analyzers
 In your `.csproj`, keep the analyzer dependency build-time only:
 
 ```xml
-<PackageReference Include="AstraFlow.Analyzers" Version="2.6.0" PrivateAssets="all" />
+<PackageReference Include="AstraFlow.Analyzers" Version="2.7.0" PrivateAssets="all" />
 ```
 
 ## Next Steps

@@ -2,7 +2,7 @@
 
 `AstraFlow.Testing` equips unit and integration test suites with runner-neutral fakes, direct harnesses, deterministic codecs, and expressive domain assertions without requiring a full ASP.NET Core host.
 
-**Upcoming in 2.7.0** — To exercise a typed stream without a service provider, supply behaviors in registration order and the handler delegate. The first behavior wraps the rest. On .NET 8 or later, a test referencing AstraFlow.Assertions can check the emitted sequence.
+**New in 2.7.0** — To exercise a typed stream without a service provider, supply behaviors in registration order and the handler delegate. The first behavior wraps the rest. On .NET 8 or later, a test referencing AstraFlow.Assertions can check the emitted sequence.
 
 ```csharp
 var pipeline = new StreamPipelineTestHarness<ExportOrders, OrderRow>(

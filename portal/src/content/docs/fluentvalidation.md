@@ -2,9 +2,9 @@
 
 `AstraFlow.FluentValidation` automatically runs registered `IValidator<TRequest>` instances ahead of every response and void request handler, throwing `AstraFlowValidationException` with clean property groupings before business logic executes.
 
-## Stream requests (upcoming in 2.7.0)
+## Stream requests (new in 2.7.0)
 
-With the 2.7.0 source build, opt into validation for mediator streams. The published 2.6.0 package supports response and void request validation.
+With AstraFlow 2.7.0, opt into validation for mediator streams. Version 2.6.0 supports response and void request validation.
 
 ```csharp
 builder.Services.AddAstraFlowStreamValidation();
