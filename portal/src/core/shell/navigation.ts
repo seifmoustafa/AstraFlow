@@ -31,7 +31,10 @@ export const FOOTER_COLUMNS = [
     links: [
       { key: 'gettingStarted', href: '/docs/getting-started' },
       { key: 'packageSelection', href: '/docs/package-selection' },
-      { key: 'releaseHistory', href: '/changelog' },
+      { key: 'featureKit', href: '/docs/feature-kit' },
+      { key: 'messaging', href: '/docs/messaging' },
+      { key: 'policies', href: '/docs/request-policies' },
+      { key: 'httpTesting', href: '/docs/http-testing' },
     ],
   },
 ] as const;

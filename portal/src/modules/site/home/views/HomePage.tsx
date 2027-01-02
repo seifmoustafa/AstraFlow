@@ -38,40 +38,76 @@ const PROOF_ITEMS = [
 
 const MODULE_CARDS = [
   {
-    index: "01 / REQUEST",
-    title: 'moduleCards.mediatorTitle',
-    summary: 'moduleCards.mediatorSummary',
-    href: "/packages#directory",
+    index: "01 / STARTER",
+    title: 'moduleCards.featureTitle',
+    summary: 'moduleCards.featureSummary',
+    href: "/docs/feature-kit",
   },
   {
     index: "02 / MAPPING",
     title: 'moduleCards.mapperTitle',
     summary: 'moduleCards.mapperSummary',
-    href: "/packages#directory",
+    href: "/docs/mapper",
   },
   {
-    index: "03 / INSPECTION",
+    index: "03 / POLICIES",
+    title: 'moduleCards.policiesTitle',
+    summary: 'moduleCards.policiesSummary',
+    href: "/docs/request-policies",
+  },
+  {
+    index: "04 / REQUEST",
+    title: 'moduleCards.mediatorTitle',
+    summary: 'moduleCards.mediatorSummary',
+    href: "/docs/mediator",
+  },
+  {
+    index: "05 / PROJECTION",
+    title: 'moduleCards.projectionTitle',
+    summary: 'moduleCards.projectionSummary',
+    href: "/docs/projections",
+  },
+  {
+    index: "06 / STREAM",
+    title: 'moduleCards.streamTitle',
+    summary: 'moduleCards.streamSummary',
+    href: "/docs/notifications-and-streams",
+  },
+  {
+    index: "07 / DELIVERY",
+    title: 'moduleCards.messagingTitle',
+    summary: 'moduleCards.messagingSummary',
+    href: "/docs/messaging",
+  },
+  {
+    index: "08 / WORKFLOW",
+    title: 'moduleCards.workflowTitle',
+    summary: 'moduleCards.workflowSummary',
+    href: "/docs/messaging#commit-business-changes-and-outgoing-messages-together",
+  },
+  {
+    index: "09 / INSPECTION",
     title: 'moduleCards.diagnosticsTitle',
     summary: 'moduleCards.diagnosticsSummary',
-    href: "/packages#directory",
+    href: "/docs/diagnostics",
   },
   {
-    index: "04 / CONFIDENCE",
+    index: "10 / CONFIDENCE",
     title: 'moduleCards.testingTitle',
     summary: 'moduleCards.testingSummary',
-    href: "/packages#directory",
+    href: "/docs/http-testing",
   },
   {
-    index: "05 / BUILD TIME",
+    index: "11 / BUILD TIME",
     title: 'moduleCards.generatorsTitle',
     summary: 'moduleCards.generatorsSummary',
-    href: "/packages#directory",
+    href: "/docs/generated-mapping",
   },
   {
-    index: "06 / TOOLING",
+    index: "12 / TOOLING",
     title: 'moduleCards.toolingTitle',
     summary: 'moduleCards.toolingSummary',
-    href: "/packages#directory",
+    href: "/docs/cli",
   },
 ] as const;
 
@@ -157,9 +193,9 @@ export default async function HomePage() {
           <div className="ending-cta-actions" data-reveal="up">
             <MagneticButton
               className="button button-primary"
-              href="/docs/getting-started"
+              href="/docs/feature-kit"
             >
-              {t('readQuickStart')}{" "}
+              {t('buildFeature')}{" "}
               <span className="cta-arrow" aria-hidden="true">
                 ↗
               </span>

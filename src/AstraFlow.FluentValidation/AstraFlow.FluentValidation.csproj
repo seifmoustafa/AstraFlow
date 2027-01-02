@@ -14,8 +14,8 @@
 
   <ItemGroup>
     <PackageReference Include="FluentValidation" Version="12.2.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowDependencyInjectionVersion)" />
-    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowExtensionsVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Options" Version="$(AstraFlowExtensionsVersion)" />
   </ItemGroup>
 
   <ItemGroup>

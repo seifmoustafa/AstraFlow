@@ -23,6 +23,15 @@ import {
 import { useReducedMotionSafe } from '@core/hairline';
 import styles from './DocsSearch.module.css';
 
+const orderSteps = [
+  { key: 'start', slug: 'feature-kit', term: 'feature add' },
+  { key: 'map', slug: 'mapping-upgrades', term: 'immutable' },
+  { key: 'authorize', slug: 'request-policies', term: 'authorization' },
+  { key: 'publish', slug: 'messaging', term: 'InMemoryMessageBus' },
+  { key: 'receipt', slug: 'messaging', term: 'receipt' },
+  { key: 'verify', slug: 'http-testing', term: 'Problem Details' },
+] as const;
+
 export interface DocsSearchProps {
   docs: DocSummary[];
   categories: DocCategoryGroup[];
@@ -242,6 +251,28 @@ export function DocsSearch({
                 total: String(docs.length),
               })}
         </span>
+      </div>
+
+      <div className={styles.orderJourney} role="group" aria-label={t('orderPath')}>
+        <strong>{t('orderPath')}</strong>
+        <div className={styles.stations}>
+          {orderSteps.map(({ key, slug, term }, index) => (
+            <Button
+              type="button"
+              key={key}
+              aria-pressed={query === term && activeDoc?.slugPath === slug}
+              className={styles.station}
+              onClick={() => {
+                setSelectedCategory('All');
+                setQuery(term);
+                setActiveSlugPath(slug);
+              }}
+            >
+              <span aria-hidden="true">0{index + 1}</span>
+              {t(`steps.${key}`)}
+            </Button>
+          ))}
+        </div>
       </div>
 
       {/* Giant Frameless Editorial Underline Search Bar */}

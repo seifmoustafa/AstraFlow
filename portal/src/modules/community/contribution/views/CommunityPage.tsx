@@ -1,3 +1,4 @@
+import { DeliveryLab } from './DeliveryLab';
 import type { Metadata } from "next";
 import { getTranslations } from 'next-intl/server';
 import Link from "next/link";
@@ -247,6 +248,7 @@ export default async function CommunityPage() {
         </div>
       </section>
 
+      <DeliveryLab />
       <CommunityStudySection />
     </main>
   );

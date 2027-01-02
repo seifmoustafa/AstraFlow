@@ -41,7 +41,7 @@ export type LoomModuleId =
   | 'contracts'
   | 'mediator'
   | 'mapper'
-  | 'diagnostics'
+  | 'messaging'
   | 'testing'
   | 'tooling';
 
@@ -49,9 +49,6 @@ interface LoomModuleSpec {
   id: LoomModuleId;
   index: string;
   packageIds: string[];
-  stagePackageIds: string[];
-  fallbackTfms: string;
-  docHref: string;
   bounds: {
     x0: number;
     y0: number;
@@ -72,15 +69,17 @@ interface LoomModuleSpec {
 const SVG_WIDTH = 640;
 const SVG_HEIGHT = 452;
 
-// Painter's order: chassis -> back-most (tooling) -> flanks (testing, diagnostics) -> mediator -> front (mapper)
+// Painter's order: chassis -> back-most (tooling) -> flanks (testing, messaging) -> mediator -> front (mapper)
 const LOOM_MODULES: readonly LoomModuleSpec[] = [
   {
     id: 'contracts',
     index: '01',
-    packageIds: ['AstraFlow.Contracts'],
-    stagePackageIds: ['AstraFlow.Contracts'],
-    fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0',
-    docHref: '/docs/package-selection#core-packages-and-integrations',
+    packageIds: [
+      'AstraFlow.Contracts',
+      'AstraFlow',
+      'AstraFlow.Features',
+      'AstraFlow.Templates',
+    ],
     bounds: {
       x0: -118,
       y0: -118,
@@ -104,10 +103,15 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
   {
     id: 'tooling',
     index: '06',
-    packageIds: ['AstraFlow.Generators', 'AstraFlow.Analyzers', 'AstraFlow.Cli'],
-    stagePackageIds: ['AstraFlow.Generators', 'AstraFlow.Analyzers', 'AstraFlow.Cli'],
-    fallbackTfms: 'netstandard2.0 (analyzers/dotnet/cs) · net10.0 (.NET tool)',
-    docHref: '/docs/generated-dispatch',
+    packageIds: [
+      'AstraFlow.Diagnostics',
+      'AstraFlow.OpenTelemetry',
+      'AstraFlow.Security',
+      'AstraFlow.Messaging.Diagnostics',
+      'AstraFlow.Analyzers',
+      'AstraFlow.Generators',
+      'AstraFlow.Cli',
+    ],
     bounds: {
       x0: -112,
       y0: -112,
@@ -132,10 +136,13 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
   {
     id: 'testing',
     index: '05',
-    packageIds: ['AstraFlow.Testing', 'AstraFlow.Assertions'],
-    stagePackageIds: ['AstraFlow.Testing', 'AstraFlow.Assertions'],
-    fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0',
-    docHref: '/docs/testing',
+    packageIds: [
+      'AstraFlow.Testing',
+      'AstraFlow.Assertions',
+      'AstraFlow.Assertions.Http',
+      'AstraFlow.Testing.AspNetCore',
+      'AstraFlow.Messaging.Testing',
+    ],
     bounds: {
       x0: -140,
       y0: -4,
@@ -158,12 +165,18 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
     variant: 'ivory',
   },
   {
-    id: 'diagnostics',
+    id: 'messaging',
     index: '04',
-    packageIds: ['AstraFlow.Diagnostics', 'AstraFlow.Security', 'AstraFlow.OpenTelemetry'],
-    stagePackageIds: ['AstraFlow.Diagnostics', 'AstraFlow.Security'],
-    fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0',
-    docHref: '/docs/diagnostics',
+    packageIds: [
+      'AstraFlow.Messaging',
+      'AstraFlow.Bus',
+      'AstraFlow.Transport',
+      'AstraFlow.Delivery',
+      'AstraFlow.Outbox',
+      'AstraFlow.Outbox.EntityFrameworkCore',
+      'AstraFlow.Workflows',
+      'AstraFlow.Scheduling',
+    ],
     bounds: {
       x0: -4,
       y0: -140,
@@ -188,10 +201,14 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
   {
     id: 'mediator',
     index: '02',
-    packageIds: ['AstraFlow.Mediator', 'AstraFlow.AspNetCore', 'AstraFlow.FluentValidation'],
-    stagePackageIds: ['AstraFlow.Mediator'],
-    fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0 (AspNetCore: net10.0)',
-    docHref: '/docs/mediator',
+    packageIds: [
+      'AstraFlow.Mediator',
+      'AstraFlow.AspNetCore',
+      'AstraFlow.FluentValidation',
+      'AstraFlow.Authorization',
+      'AstraFlow.Caching',
+      'AstraFlow.Resilience',
+    ],
     bounds: {
       x0: -38,
       y0: -38,
@@ -219,9 +236,6 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
       'AstraFlow.Mapper.Conventions',
       'AstraFlow.Mapper.EntityFrameworkCore',
     ],
-    stagePackageIds: ['AstraFlow.Mapper'],
-    fallbackTfms: 'netstandard2.0 · net8.0 · net9.0 · net10.0 (EF Core: net10.0)',
-    docHref: '/docs/mapper',
     bounds: {
       x0: 44,
       y0: 44,
@@ -249,18 +263,9 @@ const TAB_ORDER: readonly LoomModuleId[] = [
   'contracts',
   'mediator',
   'mapper',
-  'diagnostics',
+  'messaging',
   'testing',
   'tooling',
-];
-
-const AUTO_CYCLE_ORDER: readonly LoomModuleId[] = [
-  'mediator',
-  'mapper',
-  'diagnostics',
-  'testing',
-  'tooling',
-  'contracts',
 ];
 
 function buildModuleEmblemPaths(
@@ -283,7 +288,7 @@ function buildModuleEmblemPaths(
         seg(project(cx - 1, cy - 4, zTop), project(cx + 3, cy + 4, zTop)),
         seg(project(cx + 3, cy + 4, zTop), project(cx + 8, cy + 4, zTop)),
       ];
-    case 'diagnostics':
+    case 'messaging':
       return [
         open([
           project(cx - 8, cy + 3, zTop),
@@ -333,7 +338,8 @@ export function PackagesModuleLoom({
   composerAnchorId = 'composer',
 }: PackagesModuleLoomProps) {
   const t = useTranslations('catalog.packages.loom');
-  const moduleCopy = (t.raw as unknown as (key: string) => unknown)('modules') as Record<LoomModuleId, { shortLabel: string; plateTitle: string; name: string; summary: string; docLabel: string }>;
+  const [selectedPackageId, setSelectedPackageId] = useState<string | null>(null);
+  const moduleCopy = (t.raw as unknown as (key: string) => unknown)('modules') as Record<LoomModuleId, { shortLabel: string; plateTitle: string; name: string; summary: string }>;
   const baseId = useId();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Partial<Record<LoomModuleId, HTMLButtonElement | null>>>({});
@@ -344,7 +350,8 @@ export function PackagesModuleLoom({
   const [hasInteracted, setHasInteracted] = useState(false);
 
   const activeModuleId = controlledModuleId ?? uncontrolledId;
-  const inspectedModuleId = hoveredId ?? activeModuleId;
+  const [pulseIndex, setPulseIndex] = useState(0);
+  const showPulse = !hasInteracted && !isShellHovered && hoveredId === null;
 
   const reducedMotion = useReducedMotionSafe();
   const { isActive: viewportActive } = useViewportActivity(stageRef, {
@@ -352,41 +359,17 @@ export function PackagesModuleLoom({
     initialInView: true,
   });
 
-  // Gentle autonomous capability cycle when idle; pauses on hover/focus/click
+  // Animate only the signal path. Keep the reader's selection and inspector stable.
+  const animatePath = showPulse && !reducedMotion && viewportActive;
+  const inspectedModuleId = hoveredId ?? (animatePath ? TAB_ORDER[pulseIndex] : activeModuleId);
+
   useEffect(() => {
-    if (
-      reducedMotion ||
-      !viewportActive ||
-      hasInteracted ||
-      isShellHovered ||
-      hoveredId !== null
-    ) {
-      return;
-    }
-
+    if (!animatePath) return;
     const timer = window.setInterval(() => {
-      const currentIdx = AUTO_CYCLE_ORDER.indexOf(activeModuleId);
-      const nextId =
-        AUTO_CYCLE_ORDER[(currentIdx + 1 + AUTO_CYCLE_ORDER.length) % AUTO_CYCLE_ORDER.length];
-      if (controlledModuleId === undefined) {
-        setUncontrolledId(nextId);
-      }
-      onSelectModule?.(nextId);
+      setPulseIndex((index) => (index + 1) % TAB_ORDER.length);
     }, 3600);
-
-    return () => {
-      window.clearInterval(timer);
-    };
-  }, [
-    reducedMotion,
-    viewportActive,
-    hasInteracted,
-    isShellHovered,
-    hoveredId,
-    activeModuleId,
-    controlledModuleId,
-    onSelectModule,
-  ]);
+    return () => window.clearInterval(timer);
+  }, [animatePath]);
 
   const packageById = useMemo(
     () => new Map(packages.map((pkg) => [pkg.id, pkg])),
@@ -502,6 +485,7 @@ export function PackagesModuleLoom({
   }, []);
 
   const selectModule = (id: LoomModuleId, userInitiated = true) => {
+    setSelectedPackageId(null);
     if (userInitiated) {
       setHasInteracted(true);
     }
@@ -534,94 +518,37 @@ export function PackagesModuleLoom({
     tabRefs.current[nextId]?.focus();
   };
 
+  const activePackageId =
+    selectedPackageId && activeModule.packageIds.includes(selectedPackageId)
+      ? selectedPackageId
+      : activeModule.packageIds[0];
+  const activePackage = packageById.get(activePackageId);
+
+  const inspectPackage = (id: string) => {
+    const owner = LOOM_MODULES.find((zone) => zone.packageIds.includes(id));
+    if (!owner) return;
+    selectModule(owner.id);
+    setSelectedPackageId(id);
+  };
+
   const handleStageInComposer = () => {
     setHasInteracted(true);
-    const stageIds = [...activeModule.stagePackageIds];
+    const stageIds = [activePackageId];
     onStageCapability?.(stageIds, activeModule.id);
     dispatchStageStackEvent({
       packageIds: stageIds,
       moduleId: activeModule.id,
-      label: activeCopy.name,
+      label: activePackageId,
       mode: 'replace',
     });
 
     scrollToElementOrHash(composerAnchorId);
   };
 
-  const activePackages = useMemo(() => {
-    return activeModule.packageIds
-      .map((id) => packageById.get(id))
-      .filter((pkg): pkg is AstraFlowPackage => Boolean(pkg));
-  }, [activeModule, packageById]);
-
-  const activeTfmSummary = useMemo(() => {
-    if (activePackages.length === 0) {
-      return activeModule.fallbackTfms;
-    }
-    const primary = activePackages[0];
-    const hasNet10OnlySibling = activePackages.some(
-      (pkg) => pkg.targetFrameworks.length === 1 && pkg.targetFrameworks[0] === 'net10.0',
-    );
-    const primaryTfms = primary.targetFrameworks.join(' · ');
-    if (hasNet10OnlySibling && primary.targetFrameworks.length > 1) {
-      return `${primaryTfms} (net10.0 for host/EF/CLI)`;
-    }
-    return primaryTfms;
-  }, [activePackages, activeModule.fallbackTfms]);
-
-  const releaseStatusLabel = useMemo(() => {
-    const plannedPackages = activePackages.filter(
-      (pkg) => pkg.release.availability === 'planned',
-    );
-    if (plannedPackages.length > 0) {
-      if (plannedPackages.length === activePackages.length) {
-        return plannedPackages
-          .map((pkg) =>
-            pkg.release.availability === 'planned'
-              ? t('plannedStatus', {
-                  packageName: pkg.shortName,
-                  version: pkg.release.targetVersion,
-                })
-              : pkg.shortName,
-          )
-          .join(' · ');
-      }
-
-      const publishedPackages = activePackages.filter(
-        (pkg) => pkg.release.availability === 'published',
-      );
-      return [
-        ...publishedPackages.map((pkg) =>
-          pkg.release.availability === 'published'
-            ? t('publishedPackageStatus', {
-                packageName: pkg.shortName,
-                version: pkg.release.version,
-              })
-            : pkg.shortName,
-        ),
-        ...plannedPackages.map((pkg) =>
-          pkg.release.availability === 'planned'
-            ? t('plannedStatus', {
-                packageName: pkg.shortName,
-                version: pkg.release.targetVersion,
-              })
-            : pkg.shortName,
-        ),
-      ].join(' · ');
-    }
-
-    if (activeModule.id === 'tooling') {
-      return t('publishedToolingStatus', { version: LATEST_PUBLISHED_VERSION });
-    }
-    const publishedRelease = activePackages.find(
-      (pkg) => pkg.release.availability === 'published',
-    )?.release;
-    const publishedVersion =
-      publishedRelease?.availability === 'published'
-        ? publishedRelease.version
-        : LATEST_PUBLISHED_VERSION;
-    return t('publishedStatus', { version: publishedVersion });
-  }, [activeModule.id, activePackages, t]);
+  const release = activePackage?.release;
+  const releaseStatusLabel = release?.availability === 'planned'
+    ? t('plannedStatus', { packageName: activePackageId, version: release.targetVersion })
+    : t('publishedStatus', { version: release?.version ?? LATEST_PUBLISHED_VERSION });
 
   const panelId = `${baseId}-inspector`;
   const isChassisSelected = activeModule.id === 'contracts';
@@ -631,6 +558,7 @@ export function PackagesModuleLoom({
       ref={stageRef}
       className={styles.loomShell}
       aria-label={t('ariaLabel')}
+      onFocusCapture={() => setHasInteracted(true)}
       onMouseEnter={() => setIsShellHovered(true)}
       onMouseLeave={() => setIsShellHovered(false)}
     >
@@ -641,7 +569,7 @@ export function PackagesModuleLoom({
         </p>
         <span className={styles.liveStatusPill}>
           <span className={styles.livePulseDot} aria-hidden="true" />
-          {t('liveStatus')}
+          {t('liveStatus', { count: String(packages.length) })}
         </span>
       </div>
 
@@ -999,7 +927,9 @@ export function PackagesModuleLoom({
               onMouseLeave={() => setHoveredId(null)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
             >
-              <span className={styles.moduleBtnIndex}>{mod.index}</span>
+              <span className={styles.moduleBtnIndex}>
+                {mod.index} <span aria-hidden="true"> / {t('packageCount', { count: String(mod.packageIds.length) })}</span>
+              </span>
               <span className={styles.moduleBtnLabel}>{moduleCopy[mod.id].shortLabel}</span>
             </Button>
           );
@@ -1021,26 +951,52 @@ export function PackagesModuleLoom({
 
         <p className={styles.inspectorSummary}>{activeCopy.summary}</p>
 
-        <div className={styles.metaRow}>
-          <span>{t('frameworksLabel', { frameworks: activeTfmSummary })}</span>
+        <div className={styles.pkgChips} role="group" aria-label={t('owningPackages')}>
+          {activeModule.packageIds.map((pkgId) => (
+            <Button
+              key={pkgId}
+              type="button"
+              className={styles.pkgChip}
+              aria-label={`${packageById.get(pkgId)?.shortName ?? pkgId} (${pkgId})`}
+              title={pkgId}
+              aria-pressed={pkgId === activePackageId}
+              onClick={() => inspectPackage(pkgId)}
+            >
+              {packageById.get(pkgId)?.shortName ?? pkgId}
+            </Button>
+          ))}
         </div>
 
-        <div className={styles.pkgChips} aria-label={t('owningPackages')}>
-          {activeModule.packageIds.map((pkgId) => {
-            const pkg = packageById.get(pkgId);
-            const suffix = pkg?.distribution.privateAssets === 'all'
-              ? t('privateAssetsSuffix')
-              : pkg?.distribution.installKind === 'dotnet-tool'
-                ? t('toolSuffix')
-                : '';
-            return (
-              <span key={pkgId} className={styles.pkgChip}>
-                {pkgId}
-                {suffix}
-              </span>
-            );
-          })}
-        </div>
+        {activePackage && (
+          <div key={activePackageId} className={styles.packageDetail}>
+            <strong>{activePackageId}</strong>
+            <p>{activePackage.roleSummary}</p>
+            <div className={styles.metaRow}>
+              <span>{activePackage.targetSummary}</span>
+              {activePackage.distribution.privateAssets === 'all' && (
+                <span>PrivateAssets=&quot;all&quot;</span>
+              )}
+            </div>
+            {activePackage.projectReferences.length > 0 && (
+              <div className={styles.related}>
+                <span>{t('related')}</span>
+                {activePackage.projectReferences.map((id) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      inspectPackage(id);
+                      const zone = LOOM_MODULES.find((item) => item.packageIds.includes(id));
+                      if (zone) tabRefs.current[zone.id]?.focus({ preventScroll: true });
+                    }}
+                  >
+                    {packageById.get(id)?.shortName ?? id} <span aria-hidden="true">↗</span>
+                  </Button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className={styles.inspectorActions}>
           <Button
@@ -1048,10 +1004,10 @@ export function PackagesModuleLoom({
             className={styles.stageButton}
             onClick={handleStageInComposer}
           >
-            Stage in Stack Composer <span aria-hidden="true">↓</span>
+            {t('stagePackage')} <span aria-hidden="true">↓</span>
           </Button>
-          <Link href={activeModule.docHref} className={styles.docLink}>
-            {activeCopy.docLabel} <span aria-hidden="true">↗</span>
+          <Link href={activePackage?.docHref ?? '/docs/package-selection'} className={styles.docLink}>
+            {t('readGuide')} <span aria-hidden="true">↗</span>
           </Link>
         </div>
       </div>

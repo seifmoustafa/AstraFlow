@@ -204,8 +204,11 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await expect(endingBand).toContainText("Begin with one");
     await expect(endingBand).toContainText("responsibility.");
     await expect(
-      endingBand.getByRole("link", { name: /Read the quick start/i }),
-    ).toHaveAttribute("href", "/docs/getting-started");
+      endingBand.getByRole("link", { name: /Build a feature/i }),
+    ).toHaveAttribute("href", "/docs/feature-kit");
+    await expect(
+      page.locator('footer a[href="/docs/getting-started"]'),
+    ).toBeVisible();
 
     expect(errors).toEqual([]);
   });
@@ -487,7 +490,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     }
   });
 
-  test("5. Guides GuidesKineticRunway milestones 01..06 mouse & keyboard + published suite", async ({
+  test("5. Guides GuidesKineticRunway milestones 01..12 mouse & keyboard + published suite", async ({
     page,
   }) => {
     await page.goto("/guides", { waitUntil: "networkidle" });
@@ -496,7 +499,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
       name: "AstraFlow learning milestones",
     });
     const tabs = tablist.getByRole("tab");
-    await expect(tabs).toHaveCount(6);
+    await expect(tabs).toHaveCount(12);
 
     const m01 = tabs.nth(0);
     const m06 = tabs.nth(5);
@@ -506,7 +509,7 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     const quickJumpBtns = page
       .getByRole("group", { name: "Quick jump to learning milestone" })
       .locator("button");
-    await expect(quickJumpBtns).toHaveCount(6);
+    await expect(quickJumpBtns).toHaveCount(12);
     await quickJumpBtns.nth(2).click();
     await expect(tabs.nth(2)).toHaveAttribute("aria-selected", "true");
     await quickJumpBtns.nth(0).click();
