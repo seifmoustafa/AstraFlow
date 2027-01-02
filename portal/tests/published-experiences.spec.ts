@@ -12,8 +12,9 @@ test('order delivery is discoverable in the home journey and the catalog', async
   await page.goto('/packages');
   const map = page.getByRole('tablist', { name: 'AstraFlow capability modules' });
   await map.getByRole('tab', { name: /Messaging/i }).click();
-  const transport = page.getByRole('tabpanel').getByRole('button', { name: 'AstraFlow.Transport', exact: true });
+  const transport = page.getByRole('button', { name: 'AstraFlow.Transport', exact: true });
   await transport.click();
+  await expect(transport).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('tabpanel').filter({ has: transport })).toContainText('RabbitMQ');
   const inventory = new Set<string>();
   for (const tab of await map.getByRole('tab').all()) {
