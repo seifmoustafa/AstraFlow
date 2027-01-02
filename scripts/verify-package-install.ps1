@@ -423,7 +423,8 @@ function Test-CoreConsumer {
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow"
 
     Invoke-DotNetStep "Restore $Framework core consumer" @("restore", $project, "--configfile", $config, "--disable-parallel", "-v:minimal", "/p:RestorePackagesPath=$restorePackages")
-    Invoke-DotNetStep "Build $Framework core consumer" @("build", $project, "--no-restore", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
+    # Package buildTransitive support warnings are emitted by MSBuild, outside the C# compiler.
+    Invoke-DotNetStep "Build $Framework core consumer" @("build", $project, "--no-restore", "-warnaserror", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
 }
 
 function Test-NativeCheckoutConsumer {

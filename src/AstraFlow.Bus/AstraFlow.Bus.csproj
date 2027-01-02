@@ -11,7 +11,7 @@
     <ProjectReference Include="../../src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Messaging.Diagnostics/AstraFlow.Messaging.Diagnostics.csproj" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowDependencyInjectionVersion)" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowExtensionsVersion)" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
