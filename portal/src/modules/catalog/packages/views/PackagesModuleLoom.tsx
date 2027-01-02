@@ -245,6 +245,23 @@ const LOOM_MODULES: readonly LoomModuleSpec[] = [
   },
 ] as const;
 
+// Reuse the same six physical slots for the two capability maps.
+const DELIVERY_SLOTS: Record<LoomModuleId, string[]> = {
+  contracts: ['AstraFlow.Messaging'],
+  mediator: ['AstraFlow.Bus', 'AstraFlow.Delivery'],
+  mapper: ['AstraFlow.Transport'],
+  diagnostics: ['AstraFlow.Outbox'],
+  testing: ['AstraFlow.Workflows', 'AstraFlow.Scheduling'],
+  tooling: ['AstraFlow.Messaging.Testing', 'AstraFlow.Messaging.Diagnostics'],
+};
+const DELIVERY_MODULES = LOOM_MODULES.map((slot) => ({
+  ...slot,
+  packageIds: DELIVERY_SLOTS[slot.id],
+  stagePackageIds: DELIVERY_SLOTS[slot.id],
+  fallbackTfms: 'net8.0 · net9.0 · net10.0',
+  docHref: '/docs/messaging',
+}));
+
 const TAB_ORDER: readonly LoomModuleId[] = [
   'contracts',
   'mediator',
@@ -333,7 +350,8 @@ export function PackagesModuleLoom({
   composerAnchorId = 'composer',
 }: PackagesModuleLoomProps) {
   const t = useTranslations('catalog.packages.loom');
-  const moduleCopy = (t.raw as unknown as (key: string) => unknown)('modules') as Record<LoomModuleId, { shortLabel: string; plateTitle: string; name: string; summary: string; docLabel: string }>;
+  const [messaging, setMessaging] = useState(false);
+  const moduleCopy = (t.raw as unknown as (key: string) => unknown)(messaging ? 'messageModules' : 'modules') as Record<LoomModuleId, { shortLabel: string; plateTitle: string; name: string; summary: string; docLabel: string }>;
   const baseId = useId();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Partial<Record<LoomModuleId, HTMLButtonElement | null>>>({});
@@ -394,8 +412,8 @@ export function PackagesModuleLoom({
   );
 
   const moduleById = useMemo(
-    () => new Map(LOOM_MODULES.map((mod) => [mod.id, mod])),
-    [],
+    () => new Map((messaging ? DELIVERY_MODULES : LOOM_MODULES).map((mod) => [mod.id, mod])),
+    [messaging],
   );
 
   const activeModule = moduleById.get(activeModuleId) ?? LOOM_MODULES[4];
@@ -610,7 +628,7 @@ export function PackagesModuleLoom({
       ].join(' · ');
     }
 
-    if (activeModule.id === 'tooling') {
+    if (!messaging && activeModule.id === 'tooling') {
       return t('publishedToolingStatus', { version: LATEST_PUBLISHED_VERSION });
     }
     const publishedRelease = activePackages.find(
@@ -621,7 +639,7 @@ export function PackagesModuleLoom({
         ? publishedRelease.version
         : LATEST_PUBLISHED_VERSION;
     return t('publishedStatus', { version: publishedVersion });
-  }, [activeModule.id, activePackages, t]);
+  }, [activeModule.id, activePackages, messaging, t]);
 
   const panelId = `${baseId}-inspector`;
   const isChassisSelected = activeModule.id === 'contracts';
@@ -637,7 +655,7 @@ export function PackagesModuleLoom({
       <div className={styles.loomHeader}>
         <p className={styles.loomTitle}>
           <span className={styles.loomDot} aria-hidden="true" />
-          {t('title')}
+          {messaging ? t('messageTitle') : t('title')}
         </p>
         <span className={styles.liveStatusPill}>
           <span className={styles.livePulseDot} aria-hidden="true" />
@@ -645,12 +663,28 @@ export function PackagesModuleLoom({
         </span>
       </div>
 
-      <div className={styles.stageFrame}>
+      <div className={styles.familySwitch} role="group" aria-label={t('viewLabel')}>
+        {(['application', 'messaging'] as const).map((family) => (
+          <Button
+            key={family}
+            type="button"
+            aria-pressed={messaging === (family === 'messaging')}
+            onClick={() => {
+              setMessaging(family === 'messaging');
+              selectModule('mediator');
+            }}
+          >
+            {t(family)}
+          </Button>
+        ))}
+      </div>
+
+      <div key={String(messaging)} className={styles.stageFrame}>
         <svg
           className={styles.loomSvg}
           viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
           role="group"
-          aria-label={t('chassisAriaLabel')}
+          aria-label={messaging ? t('messageDiagram') : t('chassisAriaLabel')}
         >
           {/* Architectural drafting rings centered behind chassis */}
           <g
@@ -803,7 +837,7 @@ export function PackagesModuleLoom({
                   : WARM_FOREST_PALETTE.ink
               }
             >
-              {t('foundationLabel')}
+              {messaging ? t('messageFoundation') : t('foundationLabel')}
             </text>
           </g>
 

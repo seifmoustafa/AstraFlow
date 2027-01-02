@@ -18,6 +18,40 @@ import {
 
 export const dynamicParams = false;
 
+// Pair each article with practical next actions across tracks. Adjacent guides
+// below still follow the full reference order.
+const followUps = {
+  overview: ['feature-kit', 'messaging'],
+  'getting-started': ['request-policies', 'http-testing'],
+  'package-selection': ['compatibility', 'architecture'],
+  'feature-kit': ['generated-mapping', 'http-testing'],
+  architecture: ['messaging', 'request-policies'],
+  compatibility: ['package-selection', 'migration-and-troubleshooting'],
+  mediator: ['request-policies', 'notifications-and-streams'],
+  pipelines: ['fluentvalidation', 'request-policies'],
+  'notifications-and-streams': ['fluentvalidation', 'messaging'],
+  'request-policies': ['opentelemetry', 'http-testing'],
+  'generated-dispatch': ['analyzers', 'cli'],
+  mapper: ['mapping-upgrades', 'projections'],
+  'convention-mapping': ['mapping-upgrades', 'secure-ids'],
+  projections: ['entity-framework-core', 'mapping-upgrades'],
+  'generated-mapping': ['feature-kit', 'mapping-upgrades'],
+  'mapping-upgrades': ['generated-mapping', 'testing'],
+  'secure-ids': ['request-policies', 'http-testing'],
+  aspnetcore: ['feature-kit', 'http-testing'],
+  'entity-framework-core': ['messaging', 'projections'],
+  messaging: ['architecture', 'http-testing'],
+  fluentvalidation: ['notifications-and-streams', 'http-testing'],
+  opentelemetry: ['diagnostics', 'request-policies'],
+  testing: ['http-testing', 'messaging'],
+  assertions: ['http-testing', 'notifications-and-streams'],
+  diagnostics: ['cli', 'opentelemetry'],
+  analyzers: ['generated-dispatch', 'mapping-upgrades'],
+  cli: ['feature-kit', 'diagnostics'],
+  'migration-and-troubleshooting': ['compatibility', 'cli'],
+  'http-testing': ['assertions', 'testing'],
+} as const;
+
 interface DocPageProps {
   params: Promise<{
     slug: string[];
@@ -121,6 +155,18 @@ export default async function DocArticlePage({ params }: DocPageProps) {
               </div>
 
               <div dangerouslySetInnerHTML={{ __html: doc.html }} />
+
+              {Object.hasOwn(followUps, doc.slugPath) && (
+                <nav className={enhancerStyles.nextTasks} aria-label={t('continueLabel')}>
+                  <strong>{t('continueLabel')}</strong>
+                  {followUps[doc.slugPath as keyof typeof followUps].map((slug) => (
+                    <Link key={slug} href={`/docs/${slug}`}>
+                      {t(`tasks.${slug}`)}
+                      <span aria-hidden="true">↗</span>
+                    </Link>
+                  ))}
+                </nav>
+              )}
 
               {doc.prev || doc.next ? (
                 <nav

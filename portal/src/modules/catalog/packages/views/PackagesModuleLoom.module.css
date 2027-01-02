@@ -334,3 +334,45 @@
     transition: none;
   }
 }
+
+.familySwitch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--sand, #ece5d9);
+}
+
+.familySwitch button {
+  min-height: 42px;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 7px;
+  font: 700 13px/1.3 var(--font-sans);
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.familySwitch button:hover {
+  background: var(--paper-raised);
+}
+
+.familySwitch button[aria-pressed="true"] {
+  background: #082c26;
+  color: #fffdf7;
+  box-shadow: inset 0 -3px var(--signal);
+}
+
+.familySwitch button:focus-visible {
+  outline: 2px solid #b73921;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .familySwitch button {
+    transition: background-color 180ms, color 180ms, box-shadow 180ms;
+  }
+}

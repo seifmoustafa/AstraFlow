@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import { getLearningMilestones } from '../data/presentation';
+import { getLearningMilestones, getDeliveryMilestones } from '../data/presentation';
 import type {
   LearningMilestoneCopy,
   LearningMilestoneId,
@@ -9,14 +9,10 @@ import type {
 } from '../data/model';
 import { LATEST_PUBLISHED_VERSION } from '@core/config/site-config';
 import {
-  HeroStageEntrance,
   HeroTextReveal,
   MagneticButton,
 } from '@core/motion';
-import {
-  GuidesHeroQuickJump,
-  GuidesKineticRunway,
-} from './index';
+import { GuidesTracks } from './GuidesTracks';
 import styles from './GuidesKineticRunway.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +31,9 @@ const PRACTICAL_PATHS = [
   { key: 'inspection', href: '/docs/diagnostics' },
   { key: 'confidence', href: '/docs/testing' },
   { key: 'migration', href: '/docs/migration-and-troubleshooting' },
+  { key: 'starter', href: '/docs/feature-kit' },
+  { key: 'delivery', href: '/docs/messaging' },
+  { key: 'http', href: '/docs/http-testing' },
 ] as const;
 
 export default async function GuidesPage() {
@@ -63,7 +62,7 @@ export default async function GuidesPage() {
     docLabel: milestoneText(`${id}.docLabel`),
     secondaryLabels: milestoneText(`${id}.secondaryLabels`).split('\n'),
   });
-  const presentedMilestones: PresentedLearningMilestone[] = milestones.map(
+  const present = (items: typeof milestones): PresentedLearningMilestone[] => items.map(
     (milestone) => {
       const copy = getMilestoneCopy(milestone.id);
       return {
@@ -90,7 +89,7 @@ export default async function GuidesPage() {
     <main id="main" data-page="guides">
       <section className={`hero ${styles.heroSection}`}>
         <div className="site-wrap">
-          <div className={styles.heroHeaderGrid}>
+          <GuidesTracks core={present(milestones)} delivery={present(getDeliveryMilestones())}>
             <div className={styles.heroCopy}>
               <p className="eyebrow">{t('heroEyebrow')}</p>
               <HeroTextReveal as="h1" className={styles.heroTitle}>
@@ -121,18 +120,7 @@ export default async function GuidesPage() {
               </div>
             </div>
 
-            <HeroStageEntrance>
-              <GuidesHeroQuickJump
-                milestones={presentedMilestones.map(({ id, stepNumber, shortTitle }) => ({
-                  id,
-                  stepNumber,
-                  shortTitle,
-                }))}
-              />
-            </HeroStageEntrance>
-          </div>
-
-          <GuidesKineticRunway milestones={presentedMilestones} />
+          </GuidesTracks>
         </div>
       </section>
 

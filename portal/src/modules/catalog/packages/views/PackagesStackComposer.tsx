@@ -221,8 +221,10 @@ export function PackagesStackComposer({
     setSelectedIds([...ids]);
     setFocusedPkgId(ids[0] ?? null);
     setStagedBanner(label ? t('presetActive', { label }) : null);
-    if (ids.length === 1 && ids[0] === 'AstraFlow.Cli') {
-      setActiveTab('tool');
+    if (ids.includes('AstraFlow.Cli')) {
+      setActiveTab(ids.length === 1 ? 'tool' : 'combined');
+    } else if (activeTab === 'tool') {
+      setActiveTab('cli');
     }
   };
 
@@ -231,6 +233,8 @@ export function PackagesStackComposer({
     const set = new Set(selectedIds);
     return ids.every((id) => set.has(id));
   };
+
+  const activePreset = presets.find((preset) => isPresetActive(preset.packageIds));
 
   // Enlarged Living Isometric Stack Geometry with multi-solid 2-tier plates + leader ticks
   const stackGeometry = useMemo(() => {
@@ -522,10 +526,19 @@ export function PackagesStackComposer({
               </Button>
             ))}
           </div>
+          {activePreset && (
+            <div key={activePreset.id} className={styles.presetGuide}>
+              <p>{activePreset.summary} <span>{activePreset.targetNote}</span></p>
+              <Link href={activePreset.recommendedDocHref}>
+                {t('openPackageDocs', { packageName: activePreset.label })}
+                <span aria-hidden="true"> ↗</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         <div className={styles.benchGrid}>
-          {/* Left Pane: Layer Filters & 16 Package Selector */}
+          {/* Left Pane: Layer filters and package selector */}
           <div className={styles.selectorPane}>
             <div className={styles.paneControls}>
               <Input

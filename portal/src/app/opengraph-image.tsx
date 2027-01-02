@@ -142,7 +142,7 @@ export default function OpenGraphImage() {
             }}
           >
             Focused .NET packages for request dispatch, explicit object mapping,
-            source generators, diagnostics, and test workflows.
+            messaging, workflows, diagnostics and testing.
           </div>
         </div>
 

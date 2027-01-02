@@ -28,6 +28,16 @@ export const changelogEn = {
       'Upgrading from AstraFlow 1.x or an earlier 2.x release? Check package alignment, target-framework compatibility, and step-by-step migration recipes before rolling out changes.',
     upgradeGuide: 'Read upgrade guide ↗',
   },
+  journey: {
+    kicker: '2.7.0 / FROM API TO RECEIPT',
+    title: 'Follow an order through the release.',
+    link: 'Open the guide',
+    start: { name: 'Start', code: 'astraflow feature add CreateOrder --preset minimal', detail: 'Preview a minimal API and its tests. Review the generated files before adding --write.' },
+    map: { name: 'Map', code: 'MappingPlanDiff', detail: 'Compare mapping plans before and after changing the order contract. Investigate unexpected member changes before deploying.' },
+    guard: { name: 'Protect', code: 'Authorization → Cache', detail: 'Check access before serving a cached result. Repeat the same read after revoking access to verify the boundary.' },
+    send: { name: 'Publish', code: 'Outbox → Consumer → Receipt', detail: 'Commit the order and outgoing message together. Use a stable event identity to recognize a replay.' },
+    test: { name: 'Verify', code: 'AstraFlow.Assertions.Http', detail: 'Test the HTTP response and the failure path. Check the media type and problem details returned for an invalid order.' },
+  },
   deck: {
     stageKicker: 'THE EDITIONS / SELECT TO INSPECT',
     inspecting: 'INSPECTING · v{version}',

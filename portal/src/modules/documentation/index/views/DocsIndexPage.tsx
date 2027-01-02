@@ -34,7 +34,7 @@ export default async function DocsIndexPage() {
   const allDocs = getAllDocs();
   const packages = getAllPackages();
   const categories = getDocCategories();
-  const quickStartCommand = `dotnet add package AstraFlow.Mediator --version ${LATEST_PUBLISHED_VERSION}`;
+  const quickStartCommand = `dotnet add package AstraFlow --version ${LATEST_PUBLISHED_VERSION}`;
 
   return (
     <main id="main" data-page="docs">

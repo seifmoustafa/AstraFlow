@@ -179,6 +179,12 @@ interface LocalCheckSpec {
 }
 
 const LOCAL_CHECKS: Record<string, LocalCheckSpec> = {
+  starter: { command: 'dotnet test tests/AstraFlow.Features.Tests -c Release' },
+  endpoint: { command: 'dotnet test tests/AstraFlow.Testing.AspNetCore.Tests -c Release' },
+  publish: { command: 'dotnet test tests/AstraFlow.Messaging.Tests -c Release' },
+  transport: { command: 'dotnet test tests/AstraFlow.Transport.Tests -c Release' },
+  workflow: { command: 'dotnet test tests/AstraFlow.Workflows.Tests -c Release' },
+  receipt: { command: 'dotnet test tests/AstraFlow.Messaging.Testing.Tests -c Release' },
   contracts: {
     command: 'dotnet build src/AstraFlow.Contracts/AstraFlow.Contracts.csproj -c Release',
   },
@@ -558,6 +564,12 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
   }
 
   const localCheckCopy = {
+    starter: { title: t('localCheckTitles.starter'), note: t('localCheckNotes.starter') },
+    endpoint: { title: t('localCheckTitles.endpoint'), note: t('localCheckNotes.endpoint') },
+    publish: { title: t('localCheckTitles.publish'), note: t('localCheckNotes.publish') },
+    transport: { title: t('localCheckTitles.transport'), note: t('localCheckNotes.transport') },
+    workflow: { title: t('localCheckTitles.workflow'), note: t('localCheckNotes.workflow') },
+    receipt: { title: t('localCheckTitles.receipt'), note: t('localCheckNotes.receipt') },
     contracts: {
       title: t('localCheckTitles.contracts'),
       note: t('localCheckNotes.contracts'),
@@ -586,6 +598,14 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
       title: t('localCheckTitles.default'),
       note: t('localCheckNotes.default'),
     },
+  };
+  const deliveryCues: Record<string, string> = {
+    starter: t('deliveryCues.starter'),
+    endpoint: t('deliveryCues.endpoint'),
+    publish: t('deliveryCues.publish'),
+    transport: t('deliveryCues.transport'),
+    workflow: t('deliveryCues.workflow'),
+    receipt: t('deliveryCues.receipt'),
   };
   const localCheck = {
     ...(LOCAL_CHECKS[active.id] ?? DEFAULT_LOCAL_CHECK),
@@ -783,7 +803,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
             const sculpture = sculptures[index];
             const posClass = STATION_POS_CLASSES[index] ?? '';
             const cueKey = STATION_CUE_KEYS[index] ?? 'cueContracts';
-            const cue = t(cueKey);
+            const cue = deliveryCues[milestone.id] ?? t(cueKey);
 
             return (
               <Button

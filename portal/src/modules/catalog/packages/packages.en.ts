@@ -9,7 +9,7 @@ export const packagesEn = {
     heroTitleLead: 'Take the parts.',
     heroTitleAccent: 'Keep the control.',
     heroLead:
-      'Explore {count} .NET packages. Choose the capabilities you need to generate an install command.',
+      'Explore {count} .NET packages. Switch from request handling to message delivery, then build an install plan for your project.',
     buildStack: 'Build your stack',
     browsePackages: 'Browse packages',
     assemblyEyebrow: '01 / THE ASSEMBLY BENCH',
@@ -27,7 +27,7 @@ export const packagesEn = {
     filterByLayer: 'Filter package directory by layer',
     all: 'All ({count})',
     filterLabel: 'Filter package directory',
-    filterPlaceholder: 'Filter packages (e.g. Mapper, CLI, net10.0)...',
+    filterPlaceholder: 'Search by package, RabbitMQ, net10.0...',
     documentation: 'Documentation',
     stageInStack: '+ Stage in stack',
     noMatches: 'No packages match “{query}” in this layer.',
@@ -143,6 +143,20 @@ export const packagesEn = {
     frameworksLabel: 'TFM: {frameworks}',
     privateAssetsSuffix: ' · PrivateAssets="all"',
     toolSuffix: ' · .NET Tool',
+    viewLabel: 'Explore a package family',
+    application: 'Application',
+    messaging: 'Messaging',
+    messageTitle: 'MESSAGE DELIVERY',
+    messageFoundation: 'ASTRAFLOW.MESSAGING',
+    messageDiagram: 'Messaging components connected to typed message contracts',
+    messageModules: {
+      contracts: { shortLabel: 'Messages', plateTitle: 'MESSAGES', name: 'Typed messages', summary: 'Define a delivery envelope and test a consumer in memory before connecting a broker.', docLabel: 'Try a local delivery' },
+      mediator: { shortLabel: 'Bus', plateTitle: 'BUS', name: 'Scoped consumers', summary: 'Dispatch messages through ordered middleware. Bound concurrency and decide which failures should retry.', docLabel: 'Configure the bus' },
+      mapper: { shortLabel: 'RabbitMQ', plateTitle: 'RABBITMQ', name: 'RabbitMQ transport', summary: 'Connect a worker to durable queues and confirm publication. The broker client stays optional for local consumers.', docLabel: 'Connect a worker' },
+      diagnostics: { shortLabel: 'Outbox', plateTitle: 'OUTBOX', name: 'Durable delivery', summary: 'Record pending deliveries and replay them after a restart. Add the EF Core adapter separately for a relational transaction.', docLabel: 'Explore the outbox' },
+      testing: { shortLabel: 'Workflows', plateTitle: 'WORKFLOW', name: 'Workflows and scheduling', summary: 'Correlate events with stored state, plan a follow-up and cancel it when the order changes.', docLabel: 'Follow a workflow' },
+      tooling: { shortLabel: 'Checks', plateTitle: 'CHECKS', name: 'Delivery checks', summary: 'Inject a failure in a test and inspect delivery counts without collecting message bodies.', docLabel: 'Test message delivery' },
+    },
     modules: {
       contracts: { shortLabel: 'Contracts', plateTitle: 'CONTRACTS', name: 'AstraFlow.Contracts Chassis', summary: 'Framework-neutral request, notification, stream, and pipeline abstractions with zero mediator runtime coupling.', docLabel: 'Contracts boundary docs' },
       tooling: { shortLabel: 'Generators & CLI', plateTitle: 'GEN + CLI', name: 'Generators, Analyzers & CLI', summary: 'Compile-time Roslyn diagnostics and opt-in [AstraGenerateMapping] source generators (PrivateAssets="all") plus the global `astraflow` CLI tool.', docLabel: 'Generators & CLI docs' },
@@ -530,6 +544,46 @@ export const packagesEn = {
     },
   },
   presetProfiles: {
+    'local-consumers': {
+      label: 'Scoped Consumers',
+      summary: 'Dispatch work locally with ordered middleware and retry policies.',
+      targetNote: 'net8.0 and later',
+    },
+    'rabbit-worker': {
+      label: 'RabbitMQ Worker',
+      summary: 'Publish over a broker and dispatch deliveries to scoped consumers.',
+      targetNote: 'net8.0 and later',
+    },
+    'workflow': {
+      label: 'Durable Workflow',
+      summary: 'Coordinate a stored transition with deferred delivery through a shared outbox.',
+      targetNote: 'net8.0 and later',
+    },
+    'ef-outbox': {
+      label: 'EF Core Outbox',
+      summary: 'Store pending messages with an EF Core transaction.',
+      targetNote: 'net10.0',
+    },
+    'feature-starter': {
+      label: 'API Starter',
+      summary: 'Install the feature CLI and the separate .NET project template.',
+      targetNote: 'net10.0',
+    },
+    'http-tests': {
+      label: 'HTTP Tests',
+      summary: 'Host an API in a test and assert on JSON or Problem Details.',
+      targetNote: 'net10.0',
+    },
+    'validated-stream': {
+      label: 'Validated Streams',
+      summary: 'Validate a stream before enumeration and record per-stream telemetry.',
+      targetNote: 'net8.0 and later',
+    },
+    'request-policies': {
+      label: 'Request Policies',
+      summary: 'Apply authorization and bounded caching before invoking handlers.',
+      targetNote: 'net8.0 and later',
+    },
     'cqrs-api': {
       label: 'CQRS Handlers Only',
       summary: 'Focused request/response dispatch and pipeline behaviors without object mapping.',

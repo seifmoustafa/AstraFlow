@@ -217,9 +217,15 @@
   margin-block-end: 22px;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .envelope {
+    transition: transform 560ms cubic-bezier(.2,.8,.2,1);
+  }
+}
+
 .capabilityTabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   flex: 1 1 620px;
   min-width: 0;
@@ -283,6 +289,7 @@
 }
 
 .capPkg {
+  max-width: 100%;
   font-family: var(--font-mono);
   font-size: 10.5px;
   color: #9ec2ae;
@@ -292,6 +299,7 @@
 }
 
 .capabilityHeadlineWrap {
+  flex: 1 1 300px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -927,10 +935,11 @@
 
 @media (max-width: 480px) {
   .capabilityTabs {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .capabilityTab {
+    overflow-wrap: anywhere;
     min-height: 50px;
     padding: 10px 12px;
   }

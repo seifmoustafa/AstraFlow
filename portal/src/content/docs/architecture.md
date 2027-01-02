@@ -12,7 +12,7 @@ using AstraFlow.Mediator;
 
 public sealed record IssueRefundCommand(Guid PaymentId, decimal Amount) : IRequest;
 
-// Host / Composition Root (references AstraFlow, AstraFlow.AspNetCore, AstraFlow.OpenTelemetry)
+// Host / Composition Root (references AstraFlow, AstraFlow.AspNetCore, AstraFlow.FluentValidation, AstraFlow.OpenTelemetry, AstraFlow.Diagnostics)
 builder.Services
     .AddAstraFlowMediator(validateRequestCoverage: true, typeof(IssueRefundCommand))
     .AddAstraFlowMapper(typeof(IssueRefundCommand))
@@ -31,6 +31,17 @@ builder.Services
 | **Infrastructure / Persistence** | `AstraFlow.Mapper.EntityFrameworkCore`, `AstraFlow.Mapper.Conventions` | Web endpoints, test fakes |
 | **API Host / Composition Root** | `AstraFlow`, `AstraFlow.AspNetCore`, `AstraFlow.FluentValidation`, `AstraFlow.OpenTelemetry`, `AstraFlow.Diagnostics` | Domain entity mutation rules |
 | **Test Projects** | `AstraFlow.Testing`, `AstraFlow.Assertions` | Production DI runtime overhead |
+
+## From request to receipt
+
+An HTTP handler can return after saving an order and its outgoing event together. A worker can then deliver the event without holding the request open.
+
+1. Check the caller with [request policies](/docs/request-policies) before serving a cached result.
+2. Save the order and [stage the message](/docs/messaging#commit-business-changes-and-outgoing-messages-together) in the same database transaction.
+3. Let a separate worker [relay committed messages](/docs/messaging#relay-committed-messages). Only the worker connecting to RabbitMQ needs `AstraFlow.Transport`.
+4. [Record a durable receipt](/docs/messaging#deduplicate-business-effects) so redelivery cannot repeat a committed business effect.
+
+For a local example, [test a consumer in memory](/docs/messaging#test-a-consumer-without-a-broker). In-memory completion does not prove recovery across process restarts.
 
 ## Why Packages Stay Independent
 
