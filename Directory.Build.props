@@ -13,6 +13,10 @@
     <AssemblyVersion>2.7.0.0</AssemblyVersion>
     <FileVersion>2.7.0.0</FileVersion>
     <IsPackable>true</IsPackable>
+    <!-- Extensions 11 requires .NET 10 or later on .NET hosts. Keep older
+         consumers, including those using the portable assets, on the 10.x line. -->
+    <AstraFlowExtensionsVersion>$(AstraFlowDependencyInjectionVersion)</AstraFlowExtensionsVersion>
+    <AstraFlowExtensionsVersion Condition="'$(TargetFramework)' == 'net8.0' or '$(TargetFramework)' == 'net9.0' or '$(TargetFramework)' == 'netstandard2.0'">10.0.16</AstraFlowExtensionsVersion>
     <Authors>AstraFlow Contributors</Authors>
     <Company>AstraFlow Contributors</Company>
     <Product>AstraFlow</Product>
