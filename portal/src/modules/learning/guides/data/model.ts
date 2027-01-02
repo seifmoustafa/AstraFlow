@@ -4,7 +4,13 @@ export type LearningMilestoneId =
   | 'explicit-mapping'
   | 'source-generators'
   | 'diagnostics-cli'
-  | 'testing-harnesses';
+  | 'testing-harnesses'
+  | 'starter'
+  | 'endpoint'
+  | 'publish'
+  | 'transport'
+  | 'workflow'
+  | 'receipt';
 
 export interface LearningMilestone {
   stepNumber: string;

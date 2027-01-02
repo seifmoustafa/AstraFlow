@@ -33,51 +33,33 @@ import {
 import { LATEST_PUBLISHED_VERSION } from '@core/config/site-config';
 import styles from './LivingFlowAtlas.module.css';
 
-export type FlowCapabilityId = 'dispatch' | 'mapping' | 'diagnostics' | 'testing';
+const FLOW_ROUTES = {
+  dispatch: ['AstraFlow.Mediator', '/docs/mediator'],
+  mapping: ['AstraFlow.Mapper', '/docs/mapper'],
+  messaging: ['AstraFlow.Messaging', '/docs/messaging'],
+  workflow: ['AstraFlow.Workflows', '/docs/messaging'],
+  diagnostics: ['AstraFlow.Diagnostics', '/docs/diagnostics'],
+  testing: ['AstraFlow.Testing', '/docs/testing'],
+} as const;
+
+export type FlowCapabilityId = keyof typeof FLOW_ROUTES;
 export type FlowStageIndex = 0 | 1 | 2 | 3;
 export type FlowStageRole = 'CONTRACT' | 'DECISION' | 'IMPLEMENTATION' | 'RESULT';
 
-/**
- * Single discriminated state controlling capability, active stage, owning package metadata,
- * pulse playback, and clipboard feedback.
- */
-export type FlowAtlasState =
-  | {
-      readonly capability: 'dispatch';
-      readonly stage: FlowStageIndex;
-      readonly packageId: 'AstraFlow.Mediator';
-      readonly packageVersion: string;
-      readonly docHref: '/docs/mediator';
-      readonly pulsePaused: boolean;
-      readonly copyStatus: 'idle' | 'copied' | 'fallback';
-    }
-  | {
-      readonly capability: 'mapping';
-      readonly stage: FlowStageIndex;
-      readonly packageId: 'AstraFlow.Mapper';
-      readonly packageVersion: string;
-      readonly docHref: '/docs/mapper';
-      readonly pulsePaused: boolean;
-      readonly copyStatus: 'idle' | 'copied' | 'fallback';
-    }
-  | {
-      readonly capability: 'diagnostics';
-      readonly stage: FlowStageIndex;
-      readonly packageId: 'AstraFlow.Diagnostics';
-      readonly packageVersion: string;
-      readonly docHref: '/docs/diagnostics';
-      readonly pulsePaused: boolean;
-      readonly copyStatus: 'idle' | 'copied' | 'fallback';
-    }
-  | {
-      readonly capability: 'testing';
-      readonly stage: FlowStageIndex;
-      readonly packageId: 'AstraFlow.Testing';
-      readonly packageVersion: string;
-      readonly docHref: '/docs/testing';
-      readonly pulsePaused: boolean;
-      readonly copyStatus: 'idle' | 'copied' | 'fallback';
-    };
+type FlowIdentity<T extends FlowCapabilityId> = {
+  readonly packageId: (typeof FLOW_ROUTES)[T][0];
+  readonly docHref: (typeof FLOW_ROUTES)[T][1];
+  readonly packageVersion: string;
+};
+
+export type FlowAtlasState = {
+  [T in FlowCapabilityId]: FlowIdentity<T> & {
+    readonly capability: T;
+    readonly stage: FlowStageIndex;
+    readonly pulsePaused: boolean;
+    readonly copyStatus: 'idle' | 'copied' | 'fallback';
+  }
+}[FlowCapabilityId];
 
 type FlowAtlasAction =
   | { type: 'SELECT_CAPABILITY'; capability: FlowCapabilityId }
@@ -90,11 +72,8 @@ interface StageSpec {
   readonly highlightLines: readonly [number, number];
 }
 
-interface CapabilitySpec {
-  readonly id: FlowCapabilityId;
-  readonly packageId: FlowAtlasState['packageId'];
-  readonly packageVersion: string;
-  readonly docHref: FlowAtlasState['docHref'];
+interface CapabilitySpec<T extends FlowCapabilityId> extends FlowIdentity<T> {
+  readonly id: T;
   readonly fileName: string;
   readonly codeLines: readonly string[];
   readonly stages: readonly [StageSpec, StageSpec, StageSpec, StageSpec];
@@ -114,12 +93,12 @@ interface AtlasCapabilityCopy {
   readonly stages: readonly [AtlasStageCopy, AtlasStageCopy, AtlasStageCopy, AtlasStageCopy];
 }
 
-const CAPABILITIES: Readonly<Record<FlowCapabilityId, CapabilitySpec>> = {
+const CAPABILITIES: { readonly [T in FlowCapabilityId]: CapabilitySpec<T> } = {
   dispatch: {
     id: 'dispatch',
-    packageId: 'AstraFlow.Mediator',
+    packageId: FLOW_ROUTES.dispatch[0],
     packageVersion: LATEST_PUBLISHED_VERSION,
-    docHref: '/docs/mediator',
+    docHref: FLOW_ROUTES.dispatch[1],
     fileName: 'Orders/CreateOrderFlow.cs',
     codeLines: [
       'using AstraFlow.Mediator;',
@@ -166,9 +145,9 @@ const CAPABILITIES: Readonly<Record<FlowCapabilityId, CapabilitySpec>> = {
   },
   mapping: {
     id: 'mapping',
-    packageId: 'AstraFlow.Mapper',
+    packageId: FLOW_ROUTES.mapping[0],
     packageVersion: LATEST_PUBLISHED_VERSION,
-    docHref: '/docs/mapper',
+    docHref: FLOW_ROUTES.mapping[1],
     fileName: 'Customers/CustomerMappingRule.cs',
     codeLines: [
       'using AstraFlow.Mapper;',
@@ -214,11 +193,84 @@ const CAPABILITIES: Readonly<Record<FlowCapabilityId, CapabilitySpec>> = {
       },
     ],
   },
+  messaging: {
+    id: 'messaging',
+    packageId: FLOW_ROUTES.messaging[0],
+    packageVersion: LATEST_PUBLISHED_VERSION,
+    docHref: FLOW_ROUTES.messaging[1],
+    fileName: 'Orders/PublishOrder.cs',
+    codeLines: [
+      'using AstraFlow.Messaging;',
+      '',
+      'var delivery = new MessageDelivery<OrderAccepted>(',
+      '    Guid.NewGuid(), new OrderAccepted("ORD-1042"));',
+      '',
+      'var bus = new InMemoryMessageBus<OrderAccepted>([new Recorder()]);',
+      'await bus.PublishAsync(delivery);',
+      '',
+      'Console.WriteLine(bus.CompletedMessageIds.Count); // 1',
+      '',
+      'public sealed record OrderAccepted(string Number);',
+      '',
+      'public sealed class Recorder : IMessageConsumer<OrderAccepted>',
+      '{',
+      '    public Task ConsumeAsync(MessageDelivery<OrderAccepted> item,',
+      '        CancellationToken token)',
+      '    {',
+      '        token.ThrowIfCancellationRequested();',
+      '        Console.WriteLine(item.Message.Number);',
+      '        return Task.CompletedTask;',
+      '    }',
+      '}',
+    ],
+    stages: [
+      { role: 'CONTRACT', apiSymbol: 'MessageDelivery<OrderAccepted>', highlightLines: [3, 4] },
+      { role: 'DECISION', apiSymbol: 'InMemoryMessageBus<T>', highlightLines: [6, 7] },
+      { role: 'IMPLEMENTATION', apiSymbol: 'IMessageConsumer<T>', highlightLines: [13, 22] },
+      { role: 'RESULT', apiSymbol: 'CompletedMessageIds', highlightLines: [9, 9] },
+    ],
+  },
+  workflow: {
+    id: 'workflow',
+    packageId: FLOW_ROUTES.workflow[0],
+    packageVersion: LATEST_PUBLISHED_VERSION,
+    docHref: FLOW_ROUTES.workflow[1],
+    fileName: 'Orders/StageReceipt.cs',
+    codeLines: [
+      'using AstraFlow.Messaging;',
+      'using AstraFlow.Outbox;',
+      'using AstraFlow.Workflows;',
+      '',
+      'var id = Guid.NewGuid();',
+      'var order = new MessageDelivery<Purchase>(id, new Purchase("ORD-1042"));',
+      '',
+      'var store = new FileMessageStore<Receipt>($"demo/{id}.json");',
+      'var receiptId = Guid.NewGuid();',
+      'var flow = new Workflow<Order, Purchase, Receipt>(',
+      '    store, purchase => purchase.Number,',
+      '    (_, item) => new(new Order(item.Message.Number), true,',
+      '        [new PendingMessage<Receipt>(new(receiptId,',
+      '            new Receipt(item.Message.Number)))]));',
+      '',
+      'Console.WriteLine(await flow.ApplyAsync(order)); // True',
+      'Console.WriteLine(await flow.ApplyAsync(order)); // False',
+      '',
+      'public sealed record Purchase(string Number);',
+      'public sealed record Order(string Number);',
+      'public sealed record Receipt(string Number);',
+    ],
+    stages: [
+      { role: 'CONTRACT', apiSymbol: 'MessageDelivery<Purchase>', highlightLines: [5, 6] },
+      { role: 'DECISION', apiSymbol: 'FileMessageStore<Receipt>', highlightLines: [8, 11] },
+      { role: 'IMPLEMENTATION', apiSymbol: 'PendingMessage<Receipt>', highlightLines: [12, 16] },
+      { role: 'RESULT', apiSymbol: 'Workflow.ApplyAsync(order)', highlightLines: [17, 17] },
+    ],
+  },
   diagnostics: {
     id: 'diagnostics',
-    packageId: 'AstraFlow.Diagnostics',
+    packageId: FLOW_ROUTES.diagnostics[0],
     packageVersion: LATEST_PUBLISHED_VERSION,
-    docHref: '/docs/diagnostics',
+    docHref: FLOW_ROUTES.diagnostics[1],
     fileName: 'Diagnostics/RegistrationAudit.cs',
     codeLines: [
       'using AstraFlow.Diagnostics;',
@@ -263,9 +315,9 @@ const CAPABILITIES: Readonly<Record<FlowCapabilityId, CapabilitySpec>> = {
   },
   testing: {
     id: 'testing',
-    packageId: 'AstraFlow.Testing',
+    packageId: FLOW_ROUTES.testing[0],
     packageVersion: LATEST_PUBLISHED_VERSION,
-    docHref: '/docs/testing',
+    docHref: FLOW_ROUTES.testing[1],
     fileName: 'Tests/OrderFlowTests.cs',
     codeLines: [
       'using AstraFlow.Testing;',
@@ -311,6 +363,8 @@ const CAPABILITIES: Readonly<Record<FlowCapabilityId, CapabilitySpec>> = {
 const CAPABILITY_ORDER: readonly FlowCapabilityId[] = [
   'dispatch',
   'mapping',
+  'messaging',
+  'workflow',
   'diagnostics',
   'testing',
 ];
@@ -897,6 +951,27 @@ export function LivingFlowAtlas({
                   );
                 })}
               </g>
+
+              {(state.capability === 'messaging' || state.capability === 'workflow') && (
+                <g
+                  aria-hidden="true"
+                  className={styles.envelope}
+                  style={{ transform: `translate(${sceneGeom.plinths[state.stage].topCenter[0]}px, 28px)` }}
+                  stroke={WARM_FOREST_PALETTE.peach}
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                >
+                  <path d="M0 10 V30" strokeDasharray="2 4" strokeOpacity=".65" />
+                  <rect x="-14" y="-9" width="28" height="18" rx="3" fill="#082c26" />
+                  <path d="M-13 -8 L0 1 L13 -8" fill="none" />
+                  {state.stage === 3 && (
+                    <g transform="translate(13 7)">
+                      <circle r="8" fill={WARM_FOREST_PALETTE.peach} />
+                      <path d="M-4 0 L-1 3 L4 -3" stroke="#082c26" fill="none" />
+                    </g>
+                  )}
+                </g>
+              )}
 
               {/* Continuous Signal Orange isometric conduit connecting all 4 plinths */}
               <IsoSignalConduit

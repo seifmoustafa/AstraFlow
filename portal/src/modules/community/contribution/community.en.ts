@@ -10,9 +10,9 @@ export const communityEn = {
     titleMain: 'is public',
     titleAccent: 'So is the thinking.',
     repoIntro:
-      '{scope} Issues, pull requests, test suites, and security disclosures are tracked openly on GitHub under the MIT license.',
+      '{scope} Share reproducible issues on GitHub and report security concerns privately.',
     repoScope:
-      'AstraFlow welcomes focused issues, reproduction cases, benchmarks, and pull requests verified against AstraFlow.slnx.',
+      'Help test message delivery, API starters and stream validation.',
     exploreRepository: 'Explore the repository',
     openIssues: 'View open issues',
     noPrivateGate: 'NO PRIVATE COMMUNITY GATE. THE WORK IS ON GITHUB.',
@@ -40,6 +40,17 @@ export const communityEn = {
       'Mediator dispatch and DI registration behavior\nMapper expression compilation and EF Core query translation\nRoslyn source generators and analyzers\nSecurity redaction, encryption helpers, diagnostics logging, and ASP.NET Core ProblemDetails output',
     codeOfConductSummary:
       'AstraFlow is an open source project for .NET developers. Participation in the project should stay technical, respectful, and focused on making the package family useful and maintainable. - Be direct and constructive. - Assume public comments, issues, and pull requests are read by people with different experience levels.',
+  },
+  lab: {
+    kicker: 'CONTRIBUTOR LAB / MESSAGING',
+    title: 'Reproduce a delivery failure.',
+    intro: 'Choose a scenario. Compare the expected sequence with your local run before filing an issue.',
+    link: 'Inspect the example',
+    docs: 'Read the delivery guide',
+    duplicate: { name: 'Duplicate event', steps: ['Publish twice', 'Match event ID', 'One effect'], detail: 'Run the in-memory example. Two distinct transport IDs carry the same business event. Expect one insertion and one duplicate.' },
+    restart: { name: 'Broker restart', steps: ['Disconnect', 'Reopen store', 'Read receipt'], detail: 'Use a disposable broker. Stop it during receipt dispatch, then restore it. Verify the original receipt from a separate connection.' },
+    election: { name: 'Leader loss', steps: ['Confirm order', 'Elect leader', 'Check order'], detail: 'On an isolated three-node cluster, stop the queue leader after confirmation. Verify both confirmed orders in sequence after the next publication.' },
+    report: 'Include the runtime, package versions and observed step. Omit credentials, customer data and message bodies.',
   },
   pathways: {
     'source-repo': {

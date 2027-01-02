@@ -16,6 +16,7 @@ import {
   SUPPORTED_MIN_MAJOR,
 } from "@core/config/site-config";
 import { ReleaseFolio, type ReleaseFilter } from "./ReleaseFolio";
+import { ReleaseJourney } from './ReleaseJourney';
 import { VersionDeck } from "./VersionDeck";
 import styles from "./ChangelogShell.module.css";
 
@@ -139,6 +140,8 @@ export function ChangelogShell({ releases, stats }: ChangelogShellProps) {
           </HeroStageEntrance>
         </div>
       </section>
+
+      <ReleaseJourney />
 
       <section className={styles.releasesSection} id="releases">
         <div className={`site-wrap ${styles.sectionWrap}`}>

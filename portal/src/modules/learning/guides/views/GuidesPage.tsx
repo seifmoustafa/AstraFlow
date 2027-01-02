@@ -13,10 +13,7 @@ import {
   HeroTextReveal,
   MagneticButton,
 } from '@core/motion';
-import {
-  GuidesHeroQuickJump,
-  GuidesKineticRunway,
-} from './index';
+import { GuidesHeroQuickJump, GuidesKineticRunway } from './GuidesKineticRunway';
 import styles from './GuidesKineticRunway.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -35,6 +32,9 @@ const PRACTICAL_PATHS = [
   { key: 'inspection', href: '/docs/diagnostics' },
   { key: 'confidence', href: '/docs/testing' },
   { key: 'migration', href: '/docs/migration-and-troubleshooting' },
+  { key: 'starter', href: '/docs/feature-kit' },
+  { key: 'delivery', href: '/docs/messaging' },
+  { key: 'http', href: '/docs/http-testing' },
 ] as const;
 
 export default async function GuidesPage() {
@@ -63,7 +63,7 @@ export default async function GuidesPage() {
     docLabel: milestoneText(`${id}.docLabel`),
     secondaryLabels: milestoneText(`${id}.secondaryLabels`).split('\n'),
   });
-  const presentedMilestones: PresentedLearningMilestone[] = milestones.map(
+  const presented: PresentedLearningMilestone[] = milestones.map(
     (milestone) => {
       const copy = getMilestoneCopy(milestone.id);
       return {
@@ -120,19 +120,11 @@ export default async function GuidesPage() {
                 </MagneticButton>
               </div>
             </div>
-
             <HeroStageEntrance>
-              <GuidesHeroQuickJump
-                milestones={presentedMilestones.map(({ id, stepNumber, shortTitle }) => ({
-                  id,
-                  stepNumber,
-                  shortTitle,
-                }))}
-              />
+              <GuidesHeroQuickJump milestones={presented} />
             </HeroStageEntrance>
           </div>
-
-          <GuidesKineticRunway milestones={presentedMilestones} />
+          <GuidesKineticRunway milestones={presented} />
         </div>
       </section>
 

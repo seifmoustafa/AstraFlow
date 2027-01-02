@@ -2,6 +2,8 @@
 
 Install AstraFlow, define a typed request and handler, configure dependency injection, and verify your application wiring in minutes. This guide walks through a complete end-to-end setup for a modern .NET application.
 
+Prefer a ready-to-edit project? Follow the [feature starter](/docs/feature-kit) to generate an API with tests. To try a worker first, [publish an event in a console application](/docs/messaging#test-a-consumer-without-a-broker).
+
 ## Installation
 
 Start with an empty ASP.NET Core application. The example uses the .NET 11 SDK. With the .NET 10 SDK, use `net10.0` instead. If you already have a host, run only the package command in its project directory.
@@ -117,6 +119,10 @@ In your `.csproj`, keep the analyzer dependency build-time only:
 ```
 
 ## Next Steps
+
+- Exercise your order route with [an in-process HTTP test](/docs/http-testing#exercise-a-route-over-http).
+- Add [authorization and request context](/docs/request-policies#authorization-and-context) before exposing protected operations.
+- Move background work out of the request with [a transactional outbox](/docs/messaging#commit-business-changes-and-outgoing-messages-together).
 
 - Learn how to add logging, caching, and validation stages in [Pipeline Behaviors](/docs/pipelines).
 - Compare the package suite in the [Package Selection Guide](/docs/package-selection).

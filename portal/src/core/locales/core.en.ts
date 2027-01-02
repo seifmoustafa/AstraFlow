@@ -33,7 +33,7 @@ export const coreEn = {
     footer: {
       headlineTop: 'Complexity is optional.',
       headlineAccent: "Clarity isn't.",
-      description: 'Focused .NET packages. One deliberate engineering language.',
+      description: 'From a typed request to a durable receipt. Build and test each step in .NET.',
       bottomLeft: 'ASTRAFLOW / THE COMPONENTS OF CLARITY',
       bottomRight: 'MIT LICENSED • MODULAR .NET ARCHITECTURE',
       columns: {
@@ -50,7 +50,10 @@ export const coreEn = {
         github: 'GitHub',
         gettingStarted: 'Getting started',
         packageSelection: 'Package selection',
-        releaseHistory: 'Release history',
+        featureKit: 'Start an API',
+        messaging: 'Deliver a message',
+        policies: 'Protect requests',
+        httpTesting: 'Test HTTP responses',
       },
     },
     errors: {
@@ -74,7 +77,7 @@ export const coreEn = {
       title: 'AstraFlow — Engineered Clarity for .NET',
       titleTemplate: '%s — AstraFlow',
       description:
-        'A modular .NET framework for mediator, mapping, diagnostics, and testing.',
+        'Build .NET APIs and workers with typed requests, mapping, reliable messaging, workflows and testing.',
       appleTitle: 'AstraFlow',
     },
 } as const;
