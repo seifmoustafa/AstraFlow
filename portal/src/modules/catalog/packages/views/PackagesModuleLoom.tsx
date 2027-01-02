@@ -957,7 +957,7 @@ export function PackagesModuleLoom({
               key={pkgId}
               type="button"
               className={styles.pkgChip}
-              aria-label={pkgId}
+              aria-label={`${packageById.get(pkgId)?.shortName ?? pkgId} (${pkgId})`}
               title={pkgId}
               aria-pressed={pkgId === activePackageId}
               onClick={() => inspectPackage(pkgId)}
