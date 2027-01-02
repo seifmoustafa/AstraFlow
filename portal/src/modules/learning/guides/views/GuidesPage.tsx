@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import Link from 'next/link';
-import { getLearningMilestones, getDeliveryMilestones } from '../data/presentation';
+import { getLearningMilestones } from '../data/presentation';
 import type {
   LearningMilestoneCopy,
   LearningMilestoneId,
@@ -9,10 +9,11 @@ import type {
 } from '../data/model';
 import { LATEST_PUBLISHED_VERSION } from '@core/config/site-config';
 import {
+  HeroStageEntrance,
   HeroTextReveal,
   MagneticButton,
 } from '@core/motion';
-import { GuidesTracks } from './GuidesTracks';
+import { GuidesHeroQuickJump, GuidesKineticRunway } from './GuidesKineticRunway';
 import styles from './GuidesKineticRunway.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,7 +63,7 @@ export default async function GuidesPage() {
     docLabel: milestoneText(`${id}.docLabel`),
     secondaryLabels: milestoneText(`${id}.secondaryLabels`).split('\n'),
   });
-  const present = (items: typeof milestones): PresentedLearningMilestone[] => items.map(
+  const presented: PresentedLearningMilestone[] = milestones.map(
     (milestone) => {
       const copy = getMilestoneCopy(milestone.id);
       return {
@@ -89,7 +90,7 @@ export default async function GuidesPage() {
     <main id="main" data-page="guides">
       <section className={`hero ${styles.heroSection}`}>
         <div className="site-wrap">
-          <GuidesTracks core={present(milestones)} delivery={present(getDeliveryMilestones())}>
+          <div className={styles.heroHeaderGrid}>
             <div className={styles.heroCopy}>
               <p className="eyebrow">{t('heroEyebrow')}</p>
               <HeroTextReveal as="h1" className={styles.heroTitle}>
@@ -119,8 +120,11 @@ export default async function GuidesPage() {
                 </MagneticButton>
               </div>
             </div>
-
-          </GuidesTracks>
+            <HeroStageEntrance>
+              <GuidesHeroQuickJump milestones={presented} />
+            </HeroStageEntrance>
+          </div>
+          <GuidesKineticRunway milestones={presented} />
         </div>
       </section>
 

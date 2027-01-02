@@ -10,8 +10,21 @@ test('order delivery is discoverable in the home journey and the catalog', async
     await expect(tab).toHaveAttribute('aria-selected', 'true');
   }
   await page.goto('/packages');
-  await page.getByRole('button', { name: 'Messaging', exact: true }).first().click();
-  await expect(page.getByRole('tab', { name: /RabbitMQ/i }).first()).toBeVisible();
+  const map = page.getByRole('tablist', { name: 'AstraFlow capability modules' });
+  await map.getByRole('tab', { name: /Messaging/i }).click();
+  const transport = page.getByRole('tabpanel').getByRole('button', { name: 'AstraFlow.Transport', exact: true });
+  await transport.click();
+  await expect(page.getByRole('tabpanel').filter({ has: transport })).toContainText('RabbitMQ');
+  const inventory = new Set<string>();
+  for (const tab of await map.getByRole('tab').all()) {
+    await tab.click();
+    const members = page.getByRole('tabpanel').getByRole('button', { name: /^AstraFlow(?:[.]|$)/ });
+    await expect(members.first()).toBeVisible();
+    for (const member of await members.all()) {
+      inventory.add((await member.getAttribute('aria-label')) ?? (await member.innerText()).trim());
+    }
+  }
+  expect(inventory.size).toBe(33);
 });
 
 test('a reader can move from an order to related documentation', async ({ page }) => {
@@ -21,8 +34,11 @@ test('a reader can move from an order to related documentation', async ({ page }
   const next = page.getByRole('navigation', { name: 'Continue by task' });
   await expect(next.getByRole('link')).toHaveCount(2);
   await page.goto('/guides');
-  await page.getByRole('button', { name: 'API to receipt', exact: true }).click();
-  await expect(page.getByRole('tab', { name: /Workflow/i }).first()).toBeVisible();
+  const flow = page.getByRole('tablist', { name: 'AstraFlow learning milestones' });
+  await flow.getByRole('tab', { name: /Workflow/i }).click();
+  await expect(page.locator('#runway-workbench-panel')).toContainText('AstraFlow.Workflows');
+  await page.keyboard.press('End');
+  await expect(page.locator('#runway-tab-receipt')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('release and contribution paths point to the selected task', async ({ page }) => {

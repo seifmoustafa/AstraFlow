@@ -60,36 +60,25 @@ function dispatchGuidesActiveEvent(index: number) {
   );
 }
 
-const STATION_CUE_KEYS = [
-  'cueContracts',
-  'cuePipelines',
-  'cueProjections',
-  'cueGenerators',
-  'cueTelemetry',
-  'cueTesting',
-] as const;
-
-const STATION_COORDS = [
-  { svgX: 80, svgY: 288.8, groundY: 360 },
-  { svgX: 246, svgY: 248.5, groundY: 360 },
-  { svgX: 412, svgY: 208.2, groundY: 360 },
-  { svgX: 578, svgY: 168.0, groundY: 360 },
-  { svgX: 744, svgY: 127.7, groundY: 360 },
-  { svgX: 910, svgY: 87.4, groundY: 360 },
-] as const;
-
-// Smooth ascending S-curve trace linking (8%, 76%) through (91%, 23%) in 1000x380 coordinates
-const RUNWAY_ROUTE_PATH =
-  'M 80 288.8 C 145 294 182 241 246 248.5 C 310 256 348 202 412 208.2 C 476 214 514 163 578 168.0 C 642 173 680 123 744 127.7 C 808 132 845 87.4 910 87.4';
-
-const STATION_POS_CLASSES = [
-  styles.stationPos0,
-  styles.stationPos1,
-  styles.stationPos2,
-  styles.stationPos3,
-  styles.stationPos4,
-  styles.stationPos5,
-] as const;
+// A single rising path. Alternate stops across the centerline to leave room for
+// each sculpture while preserving left-to-right reading and keyboard order.
+function layoutRunway(count: number) {
+  const stations = Array.from({ length: count }, (_, index) => {
+    const progress = index / Math.max(1, count - 1);
+    return {
+      svgX: 76 + progress * 848,
+      svgY: (index % 2 === 0 ? 299 : 120) - progress * 38,
+      groundY: 366,
+    };
+  });
+  const path = stations.map(({ svgX, svgY }, i) => {
+    if (!i) return `M ${svgX} ${svgY}`;
+    const previous = stations[i - 1];
+    const mid = (previous.svgX + svgX) / 2;
+    return `C ${mid} ${previous.svgY} ${mid} ${svgY} ${svgX} ${svgY}`;
+  }).join(' ');
+  return { stations, path };
+}
 
 export interface GuidesHeroQuickJumpProps {
   milestones: Pick<
@@ -222,7 +211,7 @@ interface MilestoneSculpture {
   accents: string[];
 }
 
-function buildMilestoneSculpture(index: number): MilestoneSculpture {
+function buildMilestoneSculpture(id: PresentedLearningMilestone['id']): MilestoneSculpture {
   const cam = createCamera(45, 0.5, 1.32);
   const extrema: Point3[] = [
     [-17, -17, 0],
@@ -264,9 +253,9 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
   let raw: SculptureSolid[] = [];
   const accents: string[] = [];
 
-  switch (index) {
-    case 0: {
-      // 01 Contract Slabs: interlocking beveled horizontal + stepped interface tablets
+  switch (id) {
+    case 'contracts': {
+      // Contract Slabs: interlocking beveled horizontal + stepped interface tablets
       raw = [
         box(-14, -14, 14, 14, 0, 5, 'base'),
         box(-11, -11, 2, 4, 5, 12, 'mid'),
@@ -275,8 +264,8 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
       accents.push(seg(P(-6, -2, 16.5), P(6, 5, 16.5)));
       break;
     }
-    case 1: {
-      // 02 Mediator Gateways: pipeline arches flanking tall central spire
+    case 'mediator-pipelines': {
+      // Mediator Gateways: pipeline arches flanking tall central spire
       raw = [
         box(-15, -15, 15, 15, 0, 4, 'base'),
         box(-13, -6, -6, 6, 4, 15, 'mid'),
@@ -288,8 +277,8 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
       );
       break;
     }
-    case 2: {
-      // 03 Mapper Prism: separated Source & DTO monoliths connected by projection vector
+    case 'explicit-mapping': {
+      // Mapper Prism: separated Source & DTO monoliths connected by projection vector
       raw = [
         box(-15, -14, 15, 14, 0, 3, 'base'),
         box(-14, -13, -2, 1, 3, 15, 'mid'),
@@ -298,8 +287,8 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
       accents.push(seg(P(-6, -5, 16), P(7, 5, 16)));
       break;
     }
-    case 3: {
-      // 04 Roslyn AST Lattice: analyzer die + 2x2 emitted AST lattice tiles
+    case 'source-generators': {
+      // Roslyn AST Lattice: analyzer die + 2x2 emitted AST lattice tiles
       raw = [
         box(-15, -15, 15, 15, 0, 5, 'base'),
         box(-7, -7, 7, 7, 5, 13, 'mid'),
@@ -310,8 +299,8 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
       ];
       break;
     }
-    case 4: {
-      // 05 Telemetry Spire: 3 ascending metric bars + CLI baseline bar
+    case 'diagnostics-cli': {
+      // Telemetry Spire: 3 ascending metric bars + CLI baseline bar
       raw = [
         box(-15, -12, 15, 12, 0, 4, 'base'),
         box(-13, -5, -5, 5, 4, 11, 'mid'),
@@ -321,8 +310,56 @@ function buildMilestoneSculpture(index: number): MilestoneSculpture {
       accents.push(open([P(-9, 0, 11.5), P(0, 0, 17.5), P(9, 0, 23.5)]));
       break;
     }
-    default: {
-      // 06 Testing Harness Cube: U-cradle dock framing lifted verified assertion block
+    case 'starter':
+      raw = [
+        box(-14, -14, 14, 14, 0, 4, 'base'),
+        box(-12, -11, 12, -6, 4, 19, 'mid'),
+        box(-9, -2, 9, 9, 4, 9, 'accent'),
+      ];
+      accents.push(open([P(-6, 0, 10), P(0, 4, 10), P(-6, 8, 10)]));
+      break;
+    case 'endpoint':
+      raw = [
+        box(-14, -14, 14, 14, 0, 4, 'base'),
+        box(-11, -4, -5, 4, 4, 18, 'mid'),
+        box(5, -4, 11, 4, 4, 18, 'mid'),
+        box(-11, -4, 11, 4, 18, 22, 'accent'),
+      ];
+      break;
+    case 'publish':
+      raw = [
+        box(-14, -14, 14, 14, 0, 3, 'base'),
+        box(-12, -9, 12, 9, 8, 13, 'accent'),
+      ];
+      accents.push(open([P(-12, -9, 14), P(0, 3, 14), P(12, -9, 14)]));
+      break;
+    case 'transport':
+      raw = [
+        box(-14, -14, 14, 14, 0, 3, 'base'),
+        box(-12, -11, 12, -6, 3, 10, 'mid'),
+        box(-12, -3, 12, 2, 3, 10, 'accent'),
+        box(-12, 5, 12, 10, 3, 10, 'mid'),
+      ];
+      break;
+    case 'workflow':
+      raw = [
+        box(-14, -14, 14, 14, 0, 4, 'base'),
+        box(-12, 4, -3, 12, 4, 10, 'mid'),
+        box(-9, -9, 2, 0, 4, 15, 'mid'),
+        box(5, -13, 13, -5, 4, 21, 'accent'),
+      ];
+      accents.push(open([P(-8, 8, 11), P(-3, -4, 16), P(9, -9, 22)]));
+      break;
+    case 'receipt':
+      raw = [
+        box(-14, -14, 14, 14, 0, 5, 'base'),
+        box(-9, -12, 9, 12, 5, 9, 'mid'),
+        box(-9, -12, 9, 12, 12, 16, 'accent'),
+      ];
+      accents.push(open([P(-6, 2, 17), P(-1, 7, 17), P(5, -7, 17)]));
+      break;
+    case 'testing-harnesses': {
+      // Testing Harness Cube: U-cradle dock framing lifted verified assertion block
       raw = [
         box(-14, -14, 14, 14, 0, 4, 'base'),
         box(-14, -14, 14, -5, 4, 12, 'mid'),
@@ -476,7 +513,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
   const active = milestones[safeActiveIndex];
 
   const sculptures = useMemo(
-    () => milestones.map((_, idx) => buildMilestoneSculpture(idx)),
+    () => milestones.map(({ id }) => buildMilestoneSculpture(id)),
     [milestones],
   );
 
@@ -599,7 +636,13 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
       note: t('localCheckNotes.default'),
     },
   };
-  const deliveryCues: Record<string, string> = {
+  const cues: Record<PresentedLearningMilestone['id'], string> = {
+    contracts: t('cueContracts'),
+    'mediator-pipelines': t('cuePipelines'),
+    'explicit-mapping': t('cueProjections'),
+    'source-generators': t('cueGenerators'),
+    'diagnostics-cli': t('cueTelemetry'),
+    'testing-harnesses': t('cueTesting'),
     starter: t('deliveryCues.starter'),
     endpoint: t('deliveryCues.endpoint'),
     publish: t('deliveryCues.publish'),
@@ -612,10 +655,9 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
     ...(localCheckCopy[active.id as keyof typeof localCheckCopy] ??
       localCheckCopy.default),
   };
-  const activeCoord =
-    STATION_COORDS[safeActiveIndex] ?? STATION_COORDS[STATION_COORDS.length - 1];
-  const progressFraction =
-    count > 1 ? Math.max(0.14, safeActiveIndex / (count - 1)) : 1;
+  const { stations, path } = layoutRunway(count);
+  const activeCoord = stations[safeActiveIndex];
+  const progressFraction = count > 1 ? safeActiveIndex / (count - 1) : 1;
 
   return (
     <div
@@ -666,7 +708,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
         </div>
       </div>
 
-      {/* Open diagonal ascending 6-station architectural trajectory */}
+      {/* One continuous order journey */}
       <div className={styles.runwayStage} data-parallax="stage">
         <div className={styles.runwayGridBackdrop} aria-hidden="true" />
 
@@ -677,7 +719,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
           aria-hidden="true"
         >
           {/* Ground altitude drop lines anchored from diagonal trajectory */}
-          {STATION_COORDS.map((coord, idx) => (
+          {stations.map((coord, idx) => (
             <g key={`alt-${idx}`}>
               <line
                 x1={coord.svgX}
@@ -708,10 +750,10 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
 
           {/* Base ground horizon line */}
           <line
-            x1={80}
-            y1={360}
-            x2={910}
-            y2={360}
+            x1={76}
+            y1={366}
+            x2={924}
+            y2={366}
             stroke={WARM_FOREST_PALETTE.border}
             strokeWidth={1}
             strokeDasharray="4 6"
@@ -719,7 +761,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
 
           {/* Base architectural trajectory spine */}
           <path
-            d={RUNWAY_ROUTE_PATH}
+            d={path}
             fill="none"
             stroke="#9eb0a2"
             strokeWidth={2.4}
@@ -728,7 +770,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
 
           {/* Soft Signal Orange energy halo along traveled progression */}
           <motion.path
-            d={RUNWAY_ROUTE_PATH}
+            d={path}
             fill="none"
             stroke={WARM_FOREST_PALETTE.signal}
             strokeWidth={11}
@@ -744,7 +786,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
 
           {/* Crisp Signal Orange progress beam */}
           <motion.path
-            d={RUNWAY_ROUTE_PATH}
+            d={path}
             fill="none"
             stroke={WARM_FOREST_PALETTE.signal}
             strokeWidth={3.2}
@@ -759,7 +801,7 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
 
           {/* Continuous traveling ambient signal pulse along the full ascending trace */}
           <path
-            d={RUNWAY_ROUTE_PATH}
+            d={path}
             fill="none"
             stroke={WARM_FOREST_PALETTE.signal}
             strokeWidth={2.5}
@@ -801,9 +843,8 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
               !isSelected;
 
             const sculpture = sculptures[index];
-            const posClass = STATION_POS_CLASSES[index] ?? '';
-            const cueKey = STATION_CUE_KEYS[index] ?? 'cueContracts';
-            const cue = deliveryCues[milestone.id] ?? t(cueKey);
+            const position = stations[index];
+            const cue = cues[milestone.id];
 
             return (
               <Button
@@ -819,7 +860,11 @@ export function GuidesKineticRunway({ milestones }: GuidesKineticRunwayProps) {
                 tabIndex={isSelected ? 0 : -1}
                 data-traversed={isTraversed ? 'true' : 'false'}
                 data-wave={isIdleWave ? 'true' : 'false'}
-                className={`${styles.stationCard} ${posClass}`}
+                className={styles.stationCard}
+                style={{
+                  insetInlineStart: `${position.svgX / 10}%`,
+                  top: `${position.svgY / 3.8}%`,
+                }}
                 onClick={() => selectMilestone(index)}
                 onMouseEnter={() => setHoveredIndex(index)}
                 onMouseLeave={() => setHoveredIndex(null)}

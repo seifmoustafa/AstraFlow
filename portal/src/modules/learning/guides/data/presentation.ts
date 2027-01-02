@@ -1,13 +1,6 @@
 import { highlightCode } from '@core/content/markdown';
-import { RAW_MILESTONES, DELIVERY_MILESTONES } from './catalog';
+import { RAW_MILESTONES } from './catalog';
 import type { LearningMilestone } from './model';
-
-export function getDeliveryMilestones(): LearningMilestone[] {
-  return DELIVERY_MILESTONES.map((milestone) => ({
-    ...milestone,
-    codeHtml: highlightCode(milestone.code, milestone.codeLang),
-  }));
-}
 
 let cachedMilestones: LearningMilestone[] | null = null;
 

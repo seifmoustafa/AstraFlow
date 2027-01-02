@@ -38,6 +38,12 @@ export const homeEn = {
       predictableCaption: 'Test a retry and check which changes persisted.',
     },
     moduleCards: {
+      workflowTitle: 'Workflows',
+      workflowSummary: 'Commit a transition and stage the next message.',
+      projectionTitle: 'Projections',
+      projectionSummary: 'Select the fields you need for a read model.',
+      streamTitle: 'Streams',
+      streamSummary: 'Return items as they arrive and handle cancellation.',
       mediatorTitle: 'Mediator',
       mediatorSummary: 'Dispatch one request or stream many results.',
       mapperTitle: 'Mapper',
@@ -61,7 +67,7 @@ export const homeEn = {
     modulesTitle: 'Focused by design.',
     modulesTitleAccent: 'Built to compose.',
     modulesCaption:
-      'Pick a task to open its guide. Each one shows the packages and code you need to try it.',
+      'Start with an API, follow the request into a worker, then verify the result. Open any step for code and package guidance.',
     actionEyebrow: '06 / READY WHEN YOU ARE',
     actionTitle: 'Begin with one',
     actionTitleAccent: 'responsibility.',

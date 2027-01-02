@@ -38,10 +38,10 @@ const PROOF_ITEMS = [
 
 const MODULE_CARDS = [
   {
-    index: "01 / REQUEST",
-    title: 'moduleCards.mediatorTitle',
-    summary: 'moduleCards.mediatorSummary',
-    href: "/docs/mediator",
+    index: "01 / STARTER",
+    title: 'moduleCards.featureTitle',
+    summary: 'moduleCards.featureSummary',
+    href: "/docs/feature-kit",
   },
   {
     index: "02 / MAPPING",
@@ -50,43 +50,61 @@ const MODULE_CARDS = [
     href: "/docs/mapper",
   },
   {
-    index: "03 / DELIVERY",
-    title: 'moduleCards.messagingTitle',
-    summary: 'moduleCards.messagingSummary',
-    href: "/docs/messaging",
-  },
-  {
-    index: "04 / STARTER",
-    title: 'moduleCards.featureTitle',
-    summary: 'moduleCards.featureSummary',
-    href: "/docs/feature-kit",
-  },
-  {
-    index: "05 / POLICIES",
+    index: "03 / POLICIES",
     title: 'moduleCards.policiesTitle',
     summary: 'moduleCards.policiesSummary',
     href: "/docs/request-policies",
   },
   {
-    index: "06 / INSPECTION",
+    index: "04 / REQUEST",
+    title: 'moduleCards.mediatorTitle',
+    summary: 'moduleCards.mediatorSummary',
+    href: "/docs/mediator",
+  },
+  {
+    index: "05 / PROJECTION",
+    title: 'moduleCards.projectionTitle',
+    summary: 'moduleCards.projectionSummary',
+    href: "/docs/projections",
+  },
+  {
+    index: "06 / STREAM",
+    title: 'moduleCards.streamTitle',
+    summary: 'moduleCards.streamSummary',
+    href: "/docs/notifications-and-streams",
+  },
+  {
+    index: "07 / DELIVERY",
+    title: 'moduleCards.messagingTitle',
+    summary: 'moduleCards.messagingSummary',
+    href: "/docs/messaging",
+  },
+  {
+    index: "08 / WORKFLOW",
+    title: 'moduleCards.workflowTitle',
+    summary: 'moduleCards.workflowSummary',
+    href: "/docs/messaging#commit-business-changes-and-outgoing-messages-together",
+  },
+  {
+    index: "09 / INSPECTION",
     title: 'moduleCards.diagnosticsTitle',
     summary: 'moduleCards.diagnosticsSummary',
     href: "/docs/diagnostics",
   },
   {
-    index: "07 / CONFIDENCE",
+    index: "10 / CONFIDENCE",
     title: 'moduleCards.testingTitle',
     summary: 'moduleCards.testingSummary',
     href: "/docs/http-testing",
   },
   {
-    index: "08 / BUILD TIME",
+    index: "11 / BUILD TIME",
     title: 'moduleCards.generatorsTitle',
     summary: 'moduleCards.generatorsSummary',
     href: "/docs/generated-mapping",
   },
   {
-    index: "09 / TOOLING",
+    index: "12 / TOOLING",
     title: 'moduleCards.toolingTitle',
     summary: 'moduleCards.toolingSummary',
     href: "/docs/cli",

@@ -4,6 +4,19 @@ import type { RawMilestone } from './model';
 export const RAW_MILESTONES: RawMilestone[] = [
   {
     stepNumber: '01',
+    id: 'starter',
+    packages: ['AstraFlow.Cli'],
+    codeLang: 'bash',
+    codeTitle: 'Create a Minimal API',
+    code: `dotnet tool install --global AstraFlow.Cli --version ${LATEST_PUBLISHED_VERSION}
+astraflow feature add CreateOrder --preset minimal
+astraflow feature add CreateOrder --preset minimal --write
+dotnet test CreateOrder/Tests`,
+    docHref: '/docs/feature-kit',
+    secondaryLinkHrefs: ['/docs/cli', '/docs/request-policies'],
+  },
+  {
+    stepNumber: '02',
     id: 'contracts',
     packages: ['AstraFlow.Contracts'],
     codeLang: 'csharp',
@@ -19,7 +32,7 @@ public sealed record OrderCreated(Guid OrderId, string Sku);`,
     secondaryLinkHrefs: ['/docs/package-selection', '/packages#AstraFlow.Contracts'],
   },
   {
-    stepNumber: '02',
+    stepNumber: '03',
     id: 'mediator-pipelines',
     packages: ['AstraFlow.Mediator', 'AstraFlow.AspNetCore', 'AstraFlow.FluentValidation'],
     codeLang: 'csharp',
@@ -32,14 +45,14 @@ builder.Services.AddAstraFlow(typeof(Program).Assembly);
 
 var app = builder.Build();
 app.MapPost("/orders", async (CreateOrder cmd, ISender sender, CancellationToken ct) =>
-    Results.Created("/orders", await sender.Send(cmd, ct)));
+    Results.Accepted("/orders", await sender.Send(cmd, ct)));
 
 app.Run();`,
     docHref: '/docs/mediator',
     secondaryLinkHrefs: ['/docs/getting-started', '/docs/generated-dispatch', '/docs/feature-kit', '/docs/request-policies'],
   },
   {
-    stepNumber: '03',
+    stepNumber: '04',
     id: 'explicit-mapping',
     packages: [
       'AstraFlow.Mapper',
@@ -66,7 +79,7 @@ public static Task<List<OrderSummaryDto>> GetRecentOrdersAsync(
     secondaryLinkHrefs: ['/docs/generated-mapping', '/docs/compatibility', '/docs/mapping-upgrades'],
   },
   {
-    stepNumber: '04',
+    stepNumber: '05',
     id: 'source-generators',
     packages: ['AstraFlow.Generators', 'AstraFlow.Analyzers'],
     codeLang: 'xml',
@@ -78,27 +91,6 @@ public static Task<List<OrderSummaryDto>> GetRecentOrdersAsync(
 </ItemGroup>`,
     docHref: '/docs/generated-dispatch',
     secondaryLinkHrefs: ['/docs/getting-started', '/packages#AstraFlow.Generators'],
-  },
-  {
-    stepNumber: '05',
-    id: 'diagnostics-cli',
-    packages: [
-      'AstraFlow.Diagnostics',
-      'AstraFlow.Security',
-      'AstraFlow.OpenTelemetry',
-      'AstraFlow.Cli',
-    ],
-    codeLang: 'bash',
-    codeTitle: 'Install AstraFlow.Cli & inspect your solution',
-    code: `# Install the AstraFlow global CLI tool (${LATEST_PUBLISHED_VERSION})
-dotnet tool install --global AstraFlow.Cli --version ${LATEST_PUBLISHED_VERSION}
-
-# Add core packages + telemetry to an API project
-dotnet add package AstraFlow --version ${LATEST_PUBLISHED_VERSION}
-dotnet add package AstraFlow.OpenTelemetry --version ${LATEST_PUBLISHED_VERSION}
-dotnet add package AstraFlow.Security --version ${LATEST_PUBLISHED_VERSION}`,
-    docHref: '/docs/diagnostics',
-    secondaryLinkHrefs: ['/docs/secure-ids', '/docs/cli'],
   },
   {
     stepNumber: '06',
@@ -118,26 +110,8 @@ await act.Should().NotThrowAsync();`,
     docHref: '/docs/testing',
     secondaryLinkHrefs: ['/docs/assertions', '/docs/package-selection', '/docs/http-testing', '/docs/messaging'],
   },
-];
-
-
-/** A second six-stop track follows one order from a starter to a receipt. */
-export const DELIVERY_MILESTONES: RawMilestone[] = [
   {
-    stepNumber: '01',
-    id: 'starter',
-    packages: ['AstraFlow.Cli'],
-    codeLang: 'bash',
-    codeTitle: 'Create a Minimal API',
-    code: `dotnet tool install --global AstraFlow.Cli --version ${LATEST_PUBLISHED_VERSION}
-astraflow feature add CreateOrder --preset minimal
-astraflow feature add CreateOrder --preset minimal --write
-dotnet test CreateOrder/Tests`,
-    docHref: '/docs/feature-kit',
-    secondaryLinkHrefs: ['/docs/cli', '/docs/request-policies'],
-  },
-  {
-    stepNumber: '02',
+    stepNumber: '07',
     id: 'endpoint',
     packages: ['AstraFlow.Testing.AspNetCore', 'AstraFlow.Assertions.Http'],
     codeLang: 'csharp',
@@ -158,7 +132,7 @@ result.Should().HaveStatusCode(HttpStatusCode.Accepted);`,
     secondaryLinkHrefs: ['/docs/aspnetcore', '/docs/assertions'],
   },
   {
-    stepNumber: '03',
+    stepNumber: '08',
     id: 'publish',
     packages: ['AstraFlow.Messaging'],
     codeLang: 'csharp',
@@ -185,7 +159,7 @@ public sealed class Recorder : IMessageConsumer<OrderAccepted>
     secondaryLinkHrefs: ['/docs/package-selection', '/docs/testing'],
   },
   {
-    stepNumber: '04',
+    stepNumber: '09',
     id: 'transport',
     packages: ['AstraFlow.Bus', 'AstraFlow.Transport'],
     codeLang: 'bash',
@@ -197,7 +171,7 @@ dotnet add package Microsoft.Extensions.DependencyInjection --version 10.0.2`,
     secondaryLinkHrefs: ['/docs/compatibility', '/docs/messaging'],
   },
   {
-    stepNumber: '05',
+    stepNumber: '10',
     id: 'workflow',
     packages: ['AstraFlow.Workflows', 'AstraFlow.Scheduling', 'AstraFlow.Outbox'],
     codeLang: 'bash',
@@ -209,7 +183,28 @@ dotnet add package AstraFlow.Outbox --version ${LATEST_PUBLISHED_VERSION}`,
     secondaryLinkHrefs: ['/docs/messaging#relay-committed-messages', '/docs/entity-framework-core'],
   },
   {
-    stepNumber: '06',
+    stepNumber: '11',
+    id: 'diagnostics-cli',
+    packages: [
+      'AstraFlow.Diagnostics',
+      'AstraFlow.Security',
+      'AstraFlow.OpenTelemetry',
+      'AstraFlow.Cli',
+    ],
+    codeLang: 'bash',
+    codeTitle: 'Install AstraFlow.Cli & inspect your solution',
+    code: `# Install the AstraFlow global CLI tool (${LATEST_PUBLISHED_VERSION})
+dotnet tool install --global AstraFlow.Cli --version ${LATEST_PUBLISHED_VERSION}
+
+# Add core packages + telemetry to an API project
+dotnet add package AstraFlow --version ${LATEST_PUBLISHED_VERSION}
+dotnet add package AstraFlow.OpenTelemetry --version ${LATEST_PUBLISHED_VERSION}
+dotnet add package AstraFlow.Security --version ${LATEST_PUBLISHED_VERSION}`,
+    docHref: '/docs/diagnostics',
+    secondaryLinkHrefs: ['/docs/secure-ids', '/docs/cli'],
+  },
+  {
+    stepNumber: '12',
     id: 'receipt',
     packages: ['AstraFlow.Messaging.Testing', 'AstraFlow.Messaging.Diagnostics'],
     codeLang: 'bash',
