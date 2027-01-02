@@ -177,7 +177,7 @@ export default async function HomePage() {
               className="button button-primary"
               href="/docs/feature-kit"
             >
-              {t('readQuickStart')}{" "}
+              {t('buildFeature')}{" "}
               <span className="cta-arrow" aria-hidden="true">
                 ↗
               </span>

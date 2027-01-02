@@ -67,7 +67,7 @@ export const homeEn = {
     actionTitleAccent: 'responsibility.',
     actionBody:
       'Create an editable API with its first test, or add a single capability to an existing project.',
-    readQuickStart: 'Build a feature',
+    buildFeature: 'Build a feature',
     explorePackages: 'Explore packages',
   },
   scenes: {

@@ -204,8 +204,11 @@ test.describe("AstraFlow Interactive Scenes, Keyboard, Reduced Motion & Responsi
     await expect(endingBand).toContainText("Begin with one");
     await expect(endingBand).toContainText("responsibility.");
     await expect(
-      endingBand.getByRole("link", { name: /Read the quick start/i }),
-    ).toHaveAttribute("href", "/docs/getting-started");
+      endingBand.getByRole("link", { name: /Build a feature/i }),
+    ).toHaveAttribute("href", "/docs/feature-kit");
+    await expect(
+      page.locator('footer a[href="/docs/getting-started"]'),
+    ).toBeVisible();
 
     expect(errors).toEqual([]);
   });
