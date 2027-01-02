@@ -9,13 +9,13 @@ The generator emits readable code for components discovered in the current compi
 Use the generator package from application or library projects that reference `AstraFlow.Mediator`:
 
 ```powershell
-dotnet add package AstraFlow.Generators --version 2.7.0
+dotnet add package AstraFlow.Generators --version 2.7.1
 ```
 
 Generator packages should be referenced privately so they do not flow transitively to consumers:
 
 ```xml
-<PackageReference Include="AstraFlow.Generators" Version="2.7.0" PrivateAssets="all" />
+<PackageReference Include="AstraFlow.Generators" Version="2.7.1" PrivateAssets="all" />
 ```
 
 ## Scope In 1.8.4
@@ -142,7 +142,7 @@ public static partial class CustomerMaps
 
 The generator emits a deterministic, readable implementation with a direct null guard and typed assignments. It neither invokes `IMapper` nor registers a runtime rule. The API is intentionally separate: this generated method always constructs a new destination, unlike runtime facade identity/collection precedence.
 
-**Request-to-command mapping in 2.7.0 (upcoming)**
+**Request-to-command mapping in 2.7.0**
 
 A command can declare scalar defaults in its primary constructor while the API passes each request value explicitly.
 

@@ -542,6 +542,12 @@ public sealed class CliCommandTests
         using var temp = new TempDirectory();
         File.WriteAllText(Path.Combine(temp.Path, "Sample.cs"), "using MediatR; using AutoMapper;");
 
+        var markdown = Run("scan", temp.Path, "-o", "markdown");
+        markdown.Should().Contain("Request dispatch");
+        markdown.Should().Contain("Object mapping");
+        markdown.Should().NotContain("mediatr");
+        markdown.Should().NotContain("automapper");
+
         var output = Run("scan", temp.Path);
 
         using var document = JsonDocument.Parse(output);
@@ -1130,6 +1136,14 @@ public sealed class CliCommandTests
         Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
         string[] args = ["feature", "add", "CreateOrder", temp.Path, "--write"];
         Run(args);
+        var expectedVersion = System.Diagnostics.FileVersionInfo
+            .GetVersionInfo(typeof(CliCommandTests).Assembly.Location).ProductVersion!.Split('+')[0];
+        var references = Directory.GetFiles(temp.Path, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(path => System.Xml.Linq.XDocument.Load(path).Descendants("PackageReference"))
+            .Where(reference => reference.Attribute("Include")!.Value.StartsWith("AstraFlow.", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(references);
+        Assert.All(references, reference => Assert.Equal(expectedVersion, reference.Attribute("Version")!.Value));
         var file = Path.Combine(temp.Path, "CreateOrder", "Api", "Feature.cs");
         File.ReadAllText(file).Should().Contain("CreateOrderCommand");
         File.WriteAllText(file, "// edited");

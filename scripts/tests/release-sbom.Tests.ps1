@@ -17,7 +17,7 @@ try {
         }
     }
     $transport = @($report.relationships | Where-Object {
-        $_.spdxElementId -eq 'SPDXRef-AstraFlow.Transport' -and $_.relationshipType -eq 'DEPENDS_ON' -and
+        $_.spdxElementId -eq 'SPDXRef-AstraFlow.Messaging.RabbitMQ' -and $_.relationshipType -eq 'DEPENDS_ON' -and
         $_.relatedSpdxElement -eq 'SPDXRef-RabbitMQ.Client'
     })
     foreach ($framework in 'net8.0','net9.0','net10.0') {

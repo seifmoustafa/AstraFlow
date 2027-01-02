@@ -636,8 +636,8 @@ internal static class AstraFlowScanner
 
     private static readonly (string Type, string Token, string Message)[] MigrationRules =
     [
-        ("mediatr", "MediatR", "MediatR usage can usually migrate toward AstraFlow.Mediator explicit handlers and contracts."),
-        ("automapper", "AutoMapper", "AutoMapper usage can usually migrate toward AstraFlow.Mapper rules or opt-in convention mapping.")
+        ("mediatr", "MediatR", "Review the request contracts and handlers for migration to AstraFlow.Mediator."),
+        ("automapper", "AutoMapper", "Review mapping rules and profiles for migration to AstraFlow.Mapper or AstraFlow.Mapper.Conventions.")
     ];
 
     public static IReadOnlyList<CliSection> Inspect(string target, string category, bool includeDetail)
@@ -1189,7 +1189,13 @@ internal static class MarkdownFormatter
 
             foreach (var item in section.Items)
             {
-                builder.AppendLine($"| `{EscapeMarkdown(item.Type)}` | `{EscapeMarkdown(item.Source)}` | `{EscapeMarkdown(item.Detail ?? item.Id)}` |");
+                var label = (section.Name, item.Type) switch
+                {
+                    ("migration-candidates", "mediatr") => "Request dispatch",
+                    ("migration-candidates", "automapper") => "Object mapping",
+                    _ => item.Type
+                };
+                builder.AppendLine($"| `{EscapeMarkdown(label)}` | `{EscapeMarkdown(item.Source)}` | `{EscapeMarkdown(item.Detail ?? item.Id)}` |");
             }
 
             builder.AppendLine();

@@ -2,7 +2,7 @@
 
 `AstraFlow.OpenTelemetry` uses .NET `ActivitySource` and `Meter` without requiring an exporter in core packages. A sampled trace describes one observed execution. Missing spans cannot establish that a handler or access check never ran. Keep payloads and tenant identifiers out of custom tags.
 
-**Upcoming in 2.7.0** — Use `services.AddAstraFlowStreamTelemetry()` before `services.AddAstraFlowStreamValidation()` to include validation in each trace. You can use either integration independently. Register the mediator as usual.
+**Available since 2.7.0** — Use `services.AddAstraFlowStreamTelemetry()` before `services.AddAstraFlowStreamValidation()` to include validation in each trace. You can use either integration independently. Register the mediator as usual.
 
 Each first move starts an `astraflow.stream` activity when sampled. Completion or disposal records `astraflow.stream.duration` in milliseconds and `astraflow.stream.items` once. Duration includes consumer pauses. The outcome tag `astraflow.stream.outcome` distinguishes `completed`, `disposed` (early exit), `cancelled` (an observed cancellation exception) and `faulted`. Dispose manually acquired enumerators. Unused streams emit nothing.
 
@@ -11,7 +11,7 @@ The metrics contain only the outcome tag. Activities omit row values, request da
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.OpenTelemetry --version 2.7.0
+dotnet add package AstraFlow.OpenTelemetry --version 2.7.1
 ```
 
 Register it after mediator registration:

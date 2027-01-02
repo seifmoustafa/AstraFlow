@@ -1,6 +1,6 @@
 # Compatibility
 
-This guide documents AstraFlow target framework support, compatibility goals, and the rules for future target expansion. Version `2.6.0` is the latest published release. Verify NuGet availability for the exact package ID and version before upgrading.
+This guide documents AstraFlow target framework support, compatibility goals, and the rules for future target expansion. The published 2.7.0 suite includes the optional packages below. Verify NuGet availability for the exact package ID and version before upgrading.
 
 ## Current Support
 
@@ -26,16 +26,16 @@ The source package projects currently target the frameworks below. This table de
 
 The CLI runs on .NET 10. [Assertions 2.6.0](https://www.nuget.org/packages/AstraFlow.Assertions/2.6.0) is published for the four library targets above. The compiler host is a separate compatibility axis from the consuming application's target framework.
 
-### Additional 2.7.0 candidate assets
+### Additional assets in 2.7.0
 
-| Optional package IDs (each prefixed with `AstraFlow.`) | Candidate targets |
+| Optional package IDs (each prefixed with `AstraFlow.`) | Supported targets |
 | --- | --- |
 | Features, Authorization, Caching, Resilience, Assertions.Http | .NET 8, 9 and 10 |
-| Messaging, Bus, Transport, Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
+| Messaging, Messaging.Bus, Messaging.RabbitMQ, Messaging.Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
 | Testing.AspNetCore, Outbox.EntityFrameworkCore | .NET 10 |
 | Templates | SDK template producing a .NET 10 project |
 
-The candidate's two EF integrations reference `Microsoft.EntityFrameworkCore.Relational` 10.0.15. An isolated .NET 10 restore with both integrations resolved DI abstractions 10.0.15. A separate Mediator and Bus consumer built with DI abstractions 10.0.2 on .NET 8, 9 and 10. Avoid forcing that lower pin onto the EF application. The older EF version below belongs to the historical audit. See [package selection](package-selection.md) and [validation results](evidence/evolution-validation.md).
+The two EF integrations in 2.7.0 reference `Microsoft.EntityFrameworkCore.Relational` 10.0.15. An isolated .NET 10 restore with both integrations resolved DI abstractions 10.0.15. A separate Mediator and Bus consumer built with DI abstractions 10.0.2 on .NET 8, 9 and 10. Avoid forcing that lower pin onto the EF application. The older EF version below belongs to the historical audit. See [package selection](package-selection.md) and [validation results](evidence/evolution-validation.md).
 
 ### v2.1.0 generated mapping
 
@@ -127,7 +127,7 @@ Do not add a target framework to package metadata until all of these are true:
 
 ## Consumer Guidance
 
-Version `2.6.0` is the latest published NuGet suite release, with `2.5.0` immediately before it. Package target-framework support still varies by package; use the matrix above to select compatible packages, then build and test the consuming solution.
+Package target-framework support still varies by package; use the matrix above to select compatible packages, then build and test the consuming solution.
 
 Use `AstraFlow.Mapper.EntityFrameworkCore` only from `net10.0` projects in this release.
 

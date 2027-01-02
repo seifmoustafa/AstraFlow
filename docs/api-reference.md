@@ -2,7 +2,7 @@
 
 This reference describes the AstraFlow `2.4.x` API, the `2.5.0` and `2.6.0` releases, and relevant `2.3.0` history. It is written from the consumer point of view: what to call, when to call it, what happens, and what fails. Check exact package availability separately in [compatibility](compatibility.md).
 
-For the 2.7.0 preview, use the [feature starter](feature-kit.md), [mapping](mapping-upgrades.md), [request policies](request-policies.md), [HTTP testing](http-testing.md) and [messaging](messaging.md) guides with matching candidate packages.
+For 2.7.0, use the [feature starter](feature-kit.md), [mapping](mapping-upgrades.md), [request policies](request-policies.md), [HTTP testing](http-testing.md) and [messaging](messaging.md) guides with matching AstraFlow packages.
 
 ## Package Map
 
@@ -24,7 +24,7 @@ For the 2.7.0 preview, use the [feature starter](feature-kit.md), [mapping](mapp
 
 ## Assertions API (`2.6.0`)
 
-`AstraFlow.Assertions` is for tests of any application. It is independent of AstraFlow runtime packages and test runners. The package was introduced in 2.4.0 and is published. Compatibility releases through 2.4.6 add the migration calls marked in [the AwesomeAssertions migration guide](assertion-migration.md); they do not claim full API parity.
+`AstraFlow.Assertions` is for tests of any application. It is independent of AstraFlow runtime packages and test runners. The package was introduced in 2.4.0 and is published. Compatibility releases through 2.4.6 add the migration calls marked in [the assertion migration guide](assertion-migration.md); they do not claim full API parity.
 
 | Type | Public methods | Semantics |
 | --- | --- | --- |

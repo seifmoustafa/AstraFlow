@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <PackageId>AstraFlow.Messaging.RabbitMQ</PackageId>
+    <AssemblyName>AstraFlow.Transport</AssemblyName>
+    <RootNamespace>AstraFlow.Transport</RootNamespace>
+    <Title>AstraFlow Messaging RabbitMQ</Title>
+    <Description>RabbitMQ transport for AstraFlow with confirmed publishing, durable queues and manual acknowledgements.</Description>
+    <PackageTags>astraflow;messaging;rabbitmq;amqp</PackageTags>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AstraFlow.Transport.Tests" />
+    <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

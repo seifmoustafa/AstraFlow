@@ -4,7 +4,7 @@ In 2.6.0, select a restored single-target `.csproj` to resolve assertion receive
 
 `AstraFlow.Cli` is the command-line package for inspection, reporting, migration assistance, diagnostics diffing, and graph output.
 
-**Upcoming in 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
+**Available since 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
 
 ## Install
 
@@ -17,7 +17,7 @@ dotnet run --project src/AstraFlow.Cli -- inspect AstraFlow.slnx
 After packing and publishing, install it as a .NET tool:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.7.0
+dotnet tool install --global AstraFlow.Cli --version 2.7.1
 ```
 
 ## Commands
@@ -87,9 +87,9 @@ Mermaid graph output defaults to the relational request → handler → response
 
 JSON report and Canvas JSON output use relaxed JSON escaping for readable C# generic signatures. This is intended for CLI data output, not embedding JSON directly into an HTML document; HTML consumers must apply their normal output encoding.
 
-## Editable feature starter · upcoming in 2.7.0
+## Editable feature starter · since 2.7.0
 
-Use the candidate CLI and matching package feed with .NET 10. Start in a trusted empty directory outside any parent build customizations.
+Use matching CLI and package versions with .NET 10. Start in a trusted empty directory outside any parent build customizations.
 
 ```sh
 astraflow feature add CreateProduct

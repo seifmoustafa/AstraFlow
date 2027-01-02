@@ -7,6 +7,20 @@ namespace AstraFlow.Messaging.Tests;
 public sealed class MessageBusTests
 {
     [Fact]
+    public void HeaderlessMetadataSharesOnlyTheReadOnlyHeaders()
+    {
+        var first = new MessageMetadata("order-one");
+        var second = new MessageMetadata("order-two");
+        Assert.Same(first.Headers, second.Headers);
+        Assert.Equal("order-two", second.CorrelationId);
+        var view = Assert.IsAssignableFrom<IDictionary<string, string>>(first.Headers);
+        Assert.Throws<NotSupportedException>(() => view.Add("key", "value"));
+        Assert.Empty(second.Headers);
+        Assert.Throws<ArgumentException>("correlationId", () => new MessageMetadata("bad\nvalue"));
+        Assert.Throws<ArgumentException>("traceParent", () => new MessageMetadata(traceParent: "bad"));
+    }
+
+    [Fact]
     public void MetadataAllowsAsciiTokenNamesAndRejectsControlsAnywhereInValues()
     {
         static MessageMetadata Header(string key, string value) =>

@@ -9,9 +9,9 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
     <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
-    <ProjectReference Include="../../src/AstraFlow.Bus/AstraFlow.Bus.csproj" />
-    <ProjectReference Include="../../src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
-    <ProjectReference Include="../../src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Bus/AstraFlow.Messaging.Bus.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.RabbitMQ/AstraFlow.Messaging.RabbitMQ.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Delivery/AstraFlow.Messaging.Delivery.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Workflows/AstraFlow.Workflows.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Scheduling/AstraFlow.Scheduling.csproj" />
     <ProjectReference Include="../../src/AstraFlow.Outbox/AstraFlow.Outbox.csproj" />

@@ -1,11 +1,21 @@
 # AstraFlow Version Comparison and Upgrade Guide
 
+## Messaging package IDs in 2.7.1
+
+| 2.7.0 package ID | 2.7.1 replacement |
+| --- | --- |
+| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
+| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
+| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
+
+Update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.
+
 When upgrading from 2.5.0 to 2.6.0, update the package IDs your application already uses. Check maps that include multiple parents or flatten nested properties. Equally ranked paths now report `AFC003`. Select the intended path explicitly and review any unused parents. Existing nullable membership calls need no changes. If tests snapshot enum failures, expect value names or numbers in place of type-only descriptions. For an intentional source omission, [configure the specific map](convention-mapping.md#acknowledging-an-unused-source-property) and check plan findings before enabling strict mode.
 
-## Trial upgrade from 2.6.0 to the 2.7.0 candidate
+## Trial upgrade from 2.6.0 to 2.7.0
 
 1. Record the current package pins, lockfiles and tool version. Save the working build, test results and a redacted [flow snapshot](cli.md). Keep a separate working copy of generated files.
-2. Restore only your existing package IDs at 2.7.0 from one verified candidate feed into an empty package cache. Check [targets](compatibility.md) and compiler diagnostics. Keep the CLI local to the trial. The earlier GitHub build and this expanded candidate share a version number.
+2. Restore only your existing package IDs at 2.7.0 from NuGet.org into an empty package cache. Check [targets](compatibility.md) and compiler diagnostics. Keep the CLI local to the trial. The earlier GitHub build and this expanded candidate share a version number.
 3. Build and test before opting into new packages. Compare registrations, mapping coverage, authorization order and cancellation. Review CLI diffs with the running application. A partial snapshot cannot certify access control.
 4. Add one optional component at a time. For workers, stage new queues and test redelivery against disposable storage. Drain pending work and preserve receipts before any rollback. Reverting binaries cannot undo database or broker changes.
 5. To abandon the trial, restore the recorded pins, tool manifest and lockfiles with a fresh cache. Rebuild and repeat the baseline tests. Review persistent state separately with its owner.
@@ -23,8 +33,9 @@ The older comparisons below retain their original release context.
 | `2.4.7` | Previous published NuGet suite release; fixes CLI migration scans to detect declared namespace, API, and package references without incidental text matches. | Published for all 16 package IDs; target-framework support varies by package. |
 | `2.5.0` | Timed async-enumerable assertions on .NET 8+, partial flow manifests and CLI comparisons. | Published for all 16 packages. |
 | `2.6.0` | Mapping diagnostics, nullable assertion reasons, CLI project metadata and SDK 10 compiler compatibility. | Published for all 16 packages. |
+| `2.7.0` | Native messaging, editable API starters and validated streams. | Published for all 33 packages. |
 
-**`2.6.0` is the latest published NuGet release; `2.5.0` is the previous release.** Check the package-specific target-framework matrix before changing project references.
+Check the package-specific target-framework matrix before changing project references.
 
 ## Executive comparison
 
@@ -159,13 +170,13 @@ The `AstraFlow` convenience package continues to cover mediator and mapper. It d
 For example, a Central Package Management consumer would update the version of a package it already uses:
 
 ```xml
-<PackageVersion Include="AstraFlow" Version="2.7.0" />
+<PackageVersion Include="AstraFlow" Version="2.7.1" />
 ```
 
 The assertion dependency is a separate test-project entry, added only after publication:
 
 ```xml
-<PackageReference Include="AstraFlow.Assertions" Version="2.7.0" />
+<PackageReference Include="AstraFlow.Assertions" Version="2.7.1" />
 ```
 
 The planned release does not require a database migration, a new test runner, or a framework retarget solely to keep using existing `2.3.0` APIs. See [Assertions](assertions.md), [Package Selection](package-selection.md), [Generators](generators.md), and the [v2.4 release work plan](plans/v2.4-release.md) for the current scope and limits.

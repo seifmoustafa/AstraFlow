@@ -2,14 +2,17 @@
   <PropertyGroup>
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <PackageId>AstraFlow.Transport</PackageId>
-    <Title>AstraFlow Transport</Title>
-    <Description>RabbitMQ transport for AstraFlow with confirmed publishing, durable queues and manual acknowledgements.</Description>
-    <PackageTags>astraflow;messaging;rabbitmq;amqp</PackageTags>
+    <AssemblyName>AstraFlow.Transport.Compatibility</AssemblyName>
+    <Title>AstraFlow.Transport (compatibility package)</Title>
+    <Description>Deprecated package ID. Reference AstraFlow.Messaging.RabbitMQ instead. Existing namespaces and assembly names are unchanged.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <IncludeSymbols>false</IncludeSymbols>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="AstraFlow.Transport.Tests" />
-    <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
-    <PackageReference Include="RabbitMQ.Client" Version="7.3.0" />
-    <None Include="../../README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../AstraFlow.Messaging.RabbitMQ/AstraFlow.Messaging.RabbitMQ.csproj" />
+    <!-- Empty framework markers keep the forwarding package free of duplicate assemblies. -->
+    <None Include="../Shared/_._" Pack="true" PackagePath="lib/net8.0/;lib/net9.0/;lib/net10.0/" />
+    <None Include="README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

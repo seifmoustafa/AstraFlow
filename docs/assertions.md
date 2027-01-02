@@ -40,7 +40,7 @@ items.Should().Equal(first, second);
 await ((Func<Task>)(() => service.SaveAsync())).Should().NotThrowAsync();
 ```
 
-For migration from AwesomeAssertions, use the compile-tested call patterns in [the migration guide](assertion-migration.md). The guide calls out the few cases that need an explicit method-name change or a type alias.
+When migrating existing assertions, use the compile-tested call patterns in [the migration guide](assertion-migration.md). The guide calls out the few cases that need an explicit method-name change or a type alias.
 
 Implemented checks currently include:
 
@@ -279,7 +279,7 @@ Each added sequence assertion enumerates its subject at most once and disposes t
 
 ## Asynchronous sequence checks
 
-**Upcoming in 2.7.0** — On .NET 8 or later, check the first items of a long or open-ended stream with a finite `IReadOnlyList<T>` prefix.
+**Available since 2.7.0** — On .NET 8 or later, check the first items of a long or open-ended stream with a finite `IReadOnlyList<T>` prefix.
 
 ```csharp
 await events.Should().StartWithAsync(new[] { "queued", "started" }, cancellationToken);

@@ -6,7 +6,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../../src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
+    <ProjectReference Include="../../../src/AstraFlow.Messaging.RabbitMQ/AstraFlow.Messaging.RabbitMQ.csproj" />
     <ProjectReference Include="../../../src/AstraFlow.Outbox.EntityFrameworkCore/AstraFlow.Outbox.EntityFrameworkCore.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />

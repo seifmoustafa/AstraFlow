@@ -2,14 +2,14 @@
 
 ## Release priorities
 
-**[2.6.0](https://www.nuget.org/packages/AstraFlow/2.6.0) is the published baseline.** This section supersedes older planning snapshots below. The [development kit review](plans/development-kit.md) maps the proposal to existing capabilities, gaps and acceptance tests.
+**[2.7.0](https://www.nuget.org/packages/AstraFlow/2.7.0) is the published baseline.** This section supersedes older planning snapshots below. The [development kit review](plans/development-kit.md) maps the proposal to existing capabilities, gaps and acceptance tests.
 
 Plan each minor release around a task that crosses package boundaries. For each candidate, review dispatch and streams, mapping and projections, assertions and testing, diagnostics and tooling, integrations, and the [optional package portfolio](strategy/ecosystem-portfolio.md). Choose changes that work together in one runnable consumer. Keep unrelated fixes independently shippable. A new package needs a named owner, a second consumer, a removal path and a demonstrated advantage over a sample.
 
 | Release direction | Developer outcome | Work that belongs together | Evidence to promote |
 | --- | --- | --- | --- |
 | 2.6.0 · Published | Upgrade a running app and explain failures | Convention maps and nested collisions, nullable and enum assertions, CLI project metadata, analyzer and generator compatibility, Mediator dependency cleanup, portal security | [Consumer results](plans/v2.6-preview.md#candidate-validation), compiler matrix and green PR checks |
-| 2.7.0 · Candidate | Build a tested feature and operate a worker | [Streams](../samples/AspNetCoreSample/OrderExport.cs), [editable features](feature-kit.md), [mapping](mapping-upgrades.md), [policies](request-policies.md) and [HTTP tests](http-testing.md) are merged. [Native delivery](messaging.md) is conditional on [PR #132](https://github.com/seifmoustafa/AstraFlow/pull/132). | [Candidate plan](plans/v2.7-release.md) requires package, recovery, review and adoption evidence. January 1, 2027 is tentative. |
+| 2.7.0 · Published | Build a tested feature and operate a worker | [Editable features](feature-kit.md), [native messaging](messaging.md), [mapping](mapping-upgrades.md) and [HTTP tests](http-testing.md) | [Release notes](releases/2.7.0.md) |
 | 2.7.x · Proposed | Upgrade without changing behavior | Correct confirmed compiler, projection, cancellation, quarantine, security or template regressions. Keep wire and API contracts. | Reproduce on the released patch, prove the fix, compare APIs and restore an existing consumer. |
 | 2.8.0 · Proposed | Explain a changed flow before deployment | Compare source and runtime evidence, map drift and policy order. Pilot a safe recipe diff and targeted generator invalidation. | Two applications, deterministic results, no inferred errors, preserved edits and measured build cost. |
 | 2.9.0 · Research | Operate across service and provider boundaries | Provider recovery exercises, OpenTelemetry correlation, optional OpenAPI clients and a read-only tool pilot. | Two independent deployments, migration and rollback results, redaction and tool isolation. |
@@ -82,10 +82,10 @@ Current release truth: the signed 2.4.0 GitHub release was created on 2026-11-15
 
 The `v1.0.0` through `v1.4.0` releases are the fixed baseline. They are completed historical/current scope and must not be removed, downgraded, reordered, or moved into later versions. Follow-up work against that baseline belongs in patch-safe `v1.4.x` stabilization releases only.
 
-The post-`v1.4.0` roadmap prioritizes practical MediatR-style and AutoMapper-style capability parity first, then differentiators:
+The post-`v1.4.0` roadmap prioritizes practical mediator and mapping capability parity first, then differentiators:
 
 - `v1.4.x`: patch-only stabilization.
-- `v1.5.x`: AutoMapper-style core mapping parity in small phases.
+- `v1.5.x`: incremental support for core mapping scenarios.
 - `v1.6.x`: advanced mapping parity with risky behavior kept candidate until stable.
 - `v1.7.x`: projection and EF provider parity.
 - `v1.8.x`: analyzers first, then source generators.
@@ -590,7 +590,7 @@ What must NOT be included:
 
 ## Fast-Track Post-v1.4 Roadmap
 
-### v1.5 AutoMapper Core Parity Overview
+### v1.5 Mapping Core Parity Overview
 
 Status: `Done`.
 
@@ -1542,7 +1542,7 @@ Delivered in `v1.10.0`:
 - `astraflow report` emits JSON, Markdown, and SARIF output.
 - `astraflow diff` compares JSON report snapshots.
 - `astraflow graph` emits Mermaid and DOT graphs.
-- `astraflow scan` reports MediatR and AutoMapper migration candidates.
+- `astraflow scan` reports mediator and mapping migration candidates.
 - CLI command, output-format, diff, graph, scan, and process smoke tests exist.
 
 Features included:
@@ -2430,14 +2430,14 @@ What AstraFlow already has:
 - Mediator analyzers for missing handlers, duplicate handlers, ambiguous request contracts, missing stream handlers, and singleton handler lifetime risks.
 - Mapper and projection analyzers for undeclared mapping rules, reverse sensitive writes, raw public IDs, mapper calls inside query expressions, custom projection methods, and complex projection captures.
 
-Missing for MediatR-style parity:
+Missing for mediator parity:
 
 - Behavior-order analyzer remains a later candidate.
 - Generated registration for handlers, notifications, streams, processors, and exception-flow components.
 - AOT/trimming-friendly generated registration sample.
 - Migration guide and scanner from common mediator usage.
 
-Missing for AutoMapper-style parity:
+Missing for mapping parity:
 
 - Mapping plan diffing.
 - Generated runtime mapping plans beyond the first generated metadata provider.
@@ -2448,7 +2448,7 @@ Missing for AutoMapper-style parity:
 
 Moved earlier:
 
-- AutoMapper-style core parity.
+- mapping core parity.
 - Convention mapping.
 - Profiles/catalogs.
 - Member configuration.
@@ -2481,7 +2481,7 @@ Moved later:
 - Documentation website.
 - Enterprise templates.
 
-## MediatR-Style Parity Checklist
+## Mediator Parity Checklist
 
 | Required feature | Current status | Target version | Package | Priority | Diagnostics requirement | Test requirement |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2526,7 +2526,7 @@ Moved later:
 | Generated registrations | Done, expand | v1.8.3/v2 | `AstraFlow.Generators` | P0 | Generated metadata report | Generator tests |
 | Migration guide/scanner | Done | v1.10 | `AstraFlow.Cli` | P1 | Suggestion report | Fixture tests |
 
-## AutoMapper-Style Parity Checklist
+## Mapping Parity Checklist
 
 | Required feature | Current status | Target version | Package | Priority | Diagnostics requirement | Test requirement |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -2577,17 +2577,17 @@ Moved later:
 
 | Capability | Current status | Target version | Priority | Required package | Parity target | Safety/diagnostics requirement | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Mediator dispatch | Done | v1.0.0 | P0 | `AstraFlow.Mediator` | MediatR-style | Missing/duplicate diagnostics | Preserve |
-| Void requests | Done | v1.4.0 | P0 | `AstraFlow.Contracts` | MediatR-style | Void handler diagnostics | Preserve |
-| Stream requests | Done | v1.4.0 | P0 | `AstraFlow.Contracts` | MediatR-style | Stream handler diagnostics | Patch harden |
-| Notification fan-out | Done | v1.4.0 | P0 | `AstraFlow.Mediator` | MediatR-style | Failure policy report | Preserve |
-| Pipeline behaviors | Done | v1.4.0 | P0 | `AstraFlow.Mediator` | MediatR-style | Order report | Patch expand |
-| Explicit mapping | Done | v1.0.0 | P0 | `AstraFlow.Mapper` | AutoMapper-style problem domain | Missing/duplicate mapping diagnostics | Preserve |
-| Convention mapping | Done | v1.5.0 | P0 | `AstraFlow.Mapper.Conventions` | AutoMapper-style | Opt-in and inspectable | Moved earlier |
-| Member config | Done | v1.5.1 | P0 | `AstraFlow.Mapper.Conventions` | AutoMapper-style | Per-member diagnostics | Moved earlier |
-| Destination/update mapping | Done | v1.5.2 | P1 | `AstraFlow.Mapper.Conventions` | AutoMapper-style | Sensitive write diagnostics | Moved earlier |
-| Flattening/reverse/unflattening | Done | v1.6.0 | P0 | `AstraFlow.Mapper.Conventions` | AutoMapper-style | Explicit and security-gated | Moved earlier |
-| Projections | Done, expand | v1.7 | P0 | `AstraFlow.Mapper` | AutoMapper-style query projection | Provider warnings | Moved earlier |
+| Mediator dispatch | Done | v1.0.0 | P0 | `AstraFlow.Mediator` | mediator | Missing/duplicate diagnostics | Preserve |
+| Void requests | Done | v1.4.0 | P0 | `AstraFlow.Contracts` | mediator | Void handler diagnostics | Preserve |
+| Stream requests | Done | v1.4.0 | P0 | `AstraFlow.Contracts` | mediator | Stream handler diagnostics | Patch harden |
+| Notification fan-out | Done | v1.4.0 | P0 | `AstraFlow.Mediator` | mediator | Failure policy report | Preserve |
+| Pipeline behaviors | Done | v1.4.0 | P0 | `AstraFlow.Mediator` | mediator | Order report | Patch expand |
+| Explicit mapping | Done | v1.0.0 | P0 | `AstraFlow.Mapper` | mapping | Missing/duplicate mapping diagnostics | Preserve |
+| Convention mapping | Done | v1.5.0 | P0 | `AstraFlow.Mapper.Conventions` | mapping | Opt-in and inspectable | Moved earlier |
+| Member config | Done | v1.5.1 | P0 | `AstraFlow.Mapper.Conventions` | mapping | Per-member diagnostics | Moved earlier |
+| Destination/update mapping | Done | v1.5.2 | P1 | `AstraFlow.Mapper.Conventions` | mapping | Sensitive write diagnostics | Moved earlier |
+| Flattening/reverse/unflattening | Done | v1.6.0 | P0 | `AstraFlow.Mapper.Conventions` | mapping | Explicit and security-gated | Moved earlier |
+| Projections | Done, expand | v1.7 | P0 | `AstraFlow.Mapper` | query projection | Provider warnings | Moved earlier |
 | Analyzers | Done, expand | v1.8.0-v1.8.2/v2 | P0 | `AstraFlow.Analyzers` | Compile-time parity | Stable rule IDs | Moved earlier |
 | Generators | Done, expand | v1.8.3-v1.8.4/v2 | P0 | `AstraFlow.Generators` | AOT/trimming parity | Deterministic output | Moved earlier |
 | Benchmarks | Done | v1.9 | P1 | `AstraFlow.Benchmarks` | Credible comparisons | Repeatable evidence | Moved earlier |
@@ -2707,8 +2707,8 @@ Status: `Rejected until proven`.
 
 Do not claim:
 
-- faster than MediatR,
-- faster than AutoMapper,
+- faster than other mediator libraries,
+- faster than other mapping libraries,
 - complete replacement,
 - production-proven,
 - enterprise-ready,
@@ -2716,14 +2716,14 @@ Do not claim:
 - benchmark leader,
 - fully AOT-ready,
 - fully secure by default,
-- exact AutoMapper clone,
-- exact MediatR clone.
+- identical mapping semantics,
+- identical dispatch semantics.
 
 These claims require evidence. Until that evidence exists, use precise wording such as `planned`, `supports common scenarios after version X`, `validated by package tests`, or `designed for`.
 
 ## Must-Have Before Public Promotion
 
-Before claiming common MediatR-style replacement:
+Before recommending a migration to AstraFlow.Mediator:
 
 - `v1.4.x` stabilization completed.
 - Stream cancellation and exception-flow hardening completed.
@@ -2731,7 +2731,7 @@ Before claiming common MediatR-style replacement:
 - Handler/notification/stream diagnostics completed.
 - Clean sample consumer passes.
 
-Before claiming common AutoMapper-style replacement:
+Before recommending a migration to AstraFlow.Mapper:
 
 - `v1.5.x` and `v1.6.0` completed.
 - Convention mapping opt-in and tested.

@@ -1,15 +1,15 @@
 # Messaging, consumers and transactional delivery
 
-The 2.7.0 candidate separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
+AstraFlow 2.7.0 separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
 
 For multiple event shapes on one queue, choose an explicit `ContractName` and register each permitted derived type with a stable `JsonDerivedType` discriminator on the base contract. Keep unknown discriminators disabled. The default System.Text.Json handling sends an unrecognized discriminator to quarantine through the transport. Verify old and new consumers before introducing a new type. Never resolve a CLR type from a message header.
 
 | Install | Purpose | Target |
 | --- | --- | --- |
 | `AstraFlow.Messaging` | Typed messages, consumer contracts, tracing and a test bus | .NET 8, 9 and 10 |
-| `AstraFlow.Bus` | Dispatch messages to scoped consumers with ordered middleware. | .NET 8, 9 and 10 |
-| `AstraFlow.Transport` | Publish and receive typed JSON messages on durable RabbitMQ queues. | .NET 8, 9 and 10 |
-| `AstraFlow.Delivery` | Classify transient failures and limit retries. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Bus` | Dispatch messages to scoped consumers with ordered middleware. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.RabbitMQ` | Publish and receive typed JSON messages on durable RabbitMQ queues. | .NET 8, 9 and 10 |
+| `AstraFlow.Messaging.Delivery` | Classify transient failures and limit retries. | .NET 8, 9 and 10 |
 | `AstraFlow.Workflows` | Correlate incoming events with durable state transitions. | .NET 8, 9 and 10 |
 | `AstraFlow.Scheduling` | Schedule, cancel and dispatch deferred messages. | .NET 8, 9 and 10 |
 | `AstraFlow.Outbox` | Store pending deliveries and coordinate replay. | .NET 8, 9 and 10 |
@@ -45,7 +45,7 @@ The in-memory bus invokes its registered consumers sequentially per publish and 
 
 ## Connect a RabbitMQ worker
 
-Reference AstraFlow.Transport and AstraFlow.Bus. Supply a RabbitMQ.Client connection factory from host configuration. Use TLS and broker permissions appropriate to the deployment. Keep credentials out of application logs. Register a single outbound publisher and the consumer types in the application service collection.
+Reference AstraFlow.Messaging.RabbitMQ and AstraFlow.Messaging.Bus. Supply a RabbitMQ.Client connection factory from host configuration. Use TLS and broker permissions appropriate to the deployment. Keep credentials out of application logs. Register a single outbound publisher and the consumer types in the application service collection.
 
 ```csharp
 using AstraFlow.Bus;
@@ -170,3 +170,13 @@ bool applied = await inbox.ExecuteAsync(trustedPartition, businessEventId, finge
 Authenticate, authorize and validate the message before calling the inbox, including on replays. Derive a canonical tenant and consumer partition from trusted context. Use a stable business event ID and compute the fingerprint from canonical payload bytes. A matching replay returns false. A changed fingerprint or a partition that collides under the database collation raises an error. Limit the partition to 150 characters and fingerprint to 256. The host must enforce canonical identity and database access controls.
 
 The receipt, business changes and outgoing messages commit in one transaction. Keep external effects outside the callback. The provider's execution strategy may retry the transaction after transient failures, and an uncertain prior commit can be observed as a replay. Acknowledge successful commits and matching replays. Keep receipts longer than the maximum redelivery window. Test conflicting duplicates, restart, rollback and recovery on each deployed provider. This is at-least-once processing.
+
+## Messaging package IDs in 2.7.1
+
+| 2.7.0 package ID | 2.7.1 replacement |
+| --- | --- |
+| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
+| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
+| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
+
+Update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.

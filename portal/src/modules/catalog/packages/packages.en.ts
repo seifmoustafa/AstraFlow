@@ -236,6 +236,7 @@ export const packagesEn = {
       categoryLabel: 'Native messaging',
       roleSummary: 'Dispatch messages to scoped consumers with ordered middleware.',
       capabilities: [
+        'Planned 2.7.1 package ID: AstraFlow.Messaging.Bus',
         'Send to one handler or fan out locally',
         'Drain active work during shutdown',
       ],
@@ -245,6 +246,7 @@ export const packagesEn = {
       categoryLabel: 'Native messaging',
       roleSummary: 'Publish and receive typed JSON messages on durable RabbitMQ queues.',
       capabilities: [
+        'Planned 2.7.1 package ID: AstraFlow.Messaging.RabbitMQ',
         'Route through direct, topic or fanout exchanges with optional quorum queues',
         'Confirm sends and isolate failed deliveries',
       ],
@@ -254,6 +256,7 @@ export const packagesEn = {
       categoryLabel: 'Native messaging',
       roleSummary: 'Classify transient failures and limit retries.',
       capabilities: [
+        'Planned 2.7.1 package ID: AstraFlow.Messaging.Delivery',
         'Bound attempts with cancellation',
         'Route exhausted deliveries to host code',
       ],

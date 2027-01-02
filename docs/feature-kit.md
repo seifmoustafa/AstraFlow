@@ -1,10 +1,10 @@
 # Building features with AstraFlow
 
-The 2.7.0 candidate adds optional packages. Use a matching local feed while the candidate is unpublished. Existing applications can keep their current request, validation, persistence and HTTP conventions.
+AstraFlow 2.7.0 introduced optional feature packages. Existing applications can keep their current request, validation, persistence and HTTP conventions.
 
 ## Start from an empty directory
 
-Install the candidate AstraFlow.Cli tool, then preview and create a .NET 10 host. Run the commands in a writable directory. Use a NuGet configuration that can resolve the matching candidate packages.
+Install the AstraFlow.Cli tool, then preview and create a .NET 10 host. Run the commands in a writable directory. Use a NuGet configuration that can resolve the matching AstraFlow packages.
 
 ```sh
 astraflow feature add RegisterDevice --preset minimal
@@ -25,7 +25,7 @@ The generated HTTP tests call the same `FeatureStartup.Configure` and `FeatureSt
 | slice | One operation in an existing project |
 | crud | Four operations with an application-owned store interface |
 
-AstraFlow.Templates supplies a smaller project using plain records. Install the template package with `dotnet new install path/to/AstraFlow.Templates.2.7.0.nupkg` and create a project with `dotnet new astraflow-api -n DeviceApi`. Open the generated project in Visual Studio or another editor. This template uses the .NET SDK project template format.
+AstraFlow.Templates supplies a smaller project using plain records. Install the template package with `dotnet new install AstraFlow.Templates::2.7.0` and create a project with `dotnet new astraflow-api -n DeviceApi`. Open the generated project in Visual Studio or another editor. This template uses the .NET SDK project template format.
 
 ## Add one feature to an existing solution
 

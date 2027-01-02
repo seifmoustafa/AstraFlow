@@ -1,5 +1,9 @@
 # Publishing
 
+## Messaging transition for 2.7.1
+
+Expect 33 primary packages and three dependency-only compatibility packages. Publish the replacements before the old IDs. Verify each replacement on NuGet.org and restore a clean consumer before deprecating any old version. Use the [upgrade table](version-upgrade-guide.md) to select the alternate ID for each legacy package on NuGet.org. Keep existing versions listed. Switch the portal catalog, install commands and links only after verifying publication.
+
 ## Selecting 2.7.0 artifacts
 
 The existing GitHub tag `v2.7.0` identifies the earlier stream build. Preserve its artifacts and signatures. The expanded candidate uses the same NuGet version. After approval and merge, verify that all package IDs are still unpublished at 2.7.0. If any are already present, stop and reconcile the versions before publishing.
@@ -139,14 +143,14 @@ Use local packing only to verify artifacts before release:
 .\scripts\pack.ps1
 .\scripts\verify-public-api-baselines.ps1 -Configuration Release
 .\scripts\verify-obsolete-guidance.ps1
-.\scripts\verify-api-compatibility.ps1 -PreviousVersion 2.6.0 -CurrentVersion 2.7.0
-.\scripts\verify-upgrade-smoke.ps1 -PreviousVersion 2.6.0 -CurrentVersion 2.7.0
+.\scripts\verify-api-compatibility.ps1 -PreviousVersion 2.7.0 -CurrentVersion 2.7.1
+.\scripts\verify-upgrade-smoke.ps1 -PreviousVersion 2.7.0 -CurrentVersion 2.7.1
 .\scripts\verify-sample-builds.ps1 -Configuration Release
 .\scripts\verify-package-reproducibility.ps1 -Configuration Release
 .\scripts\verify-package-sourcelink.ps1 -Configuration Release
 ```
 
-Use the 2.6.0 published baseline. The expanded candidate requires 33 packages and 32 symbol archives. Match the exact set to `scripts/get-release-evidence.ps1` and reject extras. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
+Use the 2.7.0 published baseline. The patch requires 36 packages and 32 symbol archives. Match the exact set to `scripts/get-release-evidence.ps1` and reject extras. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
 
 - each package should include `README.md`, `CHANGELOG.md`, `LICENSE`, the package icon, XML docs, DLLs, and `.nuspec`,
 - `AstraFlow.Contracts`, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing` must include `lib/netstandard2.0/`, `lib/net8.0/`, `lib/net9.0/`, and `lib/net10.0/`,
@@ -173,52 +177,52 @@ Do not save the key in shell profiles, `.env` files, source files, or documentat
 After NuGet shows all sixteen packages, verify clean consumer projects can consume the published runtime packages and install the CLI tool:
 
 ```xml
-<PackageReference Include="AstraFlow.Mediator" Version="2.7.0" />
-<PackageReference Include="AstraFlow.Mapper" Version="2.7.0" />
-<PackageReference Include="AstraFlow.Security" Version="2.7.0" />
-<PackageReference Include="AstraFlow.Mapper.Conventions" Version="2.7.0" />
-<PackageReference Include="AstraFlow.Mapper.EntityFrameworkCore" Version="2.7.0" />
-<PackageReference Include="AstraFlow.Diagnostics" Version="2.7.0" />
-<PackageReference Include="AstraFlow.AspNetCore" Version="2.7.0" />
-<PackageReference Include="AstraFlow.FluentValidation" Version="2.7.0" />
-<PackageReference Include="AstraFlow.OpenTelemetry" Version="2.7.0" />
+<PackageReference Include="AstraFlow.Mediator" Version="2.7.1" />
+<PackageReference Include="AstraFlow.Mapper" Version="2.7.1" />
+<PackageReference Include="AstraFlow.Security" Version="2.7.1" />
+<PackageReference Include="AstraFlow.Mapper.Conventions" Version="2.7.1" />
+<PackageReference Include="AstraFlow.Mapper.EntityFrameworkCore" Version="2.7.1" />
+<PackageReference Include="AstraFlow.Diagnostics" Version="2.7.1" />
+<PackageReference Include="AstraFlow.AspNetCore" Version="2.7.1" />
+<PackageReference Include="AstraFlow.FluentValidation" Version="2.7.1" />
+<PackageReference Include="AstraFlow.OpenTelemetry" Version="2.7.1" />
 ```
 
 Use `AstraFlow.Contracts` in shared contract projects that should not reference the mediator runtime:
 
 ```xml
-<PackageReference Include="AstraFlow.Contracts" Version="2.7.0" />
+<PackageReference Include="AstraFlow.Contracts" Version="2.7.1" />
 ```
 
 Use `AstraFlow.Testing` only in test projects:
 
 ```xml
-<PackageReference Include="AstraFlow.Testing" Version="2.7.0" />
+<PackageReference Include="AstraFlow.Testing" Version="2.7.1" />
 ```
 
 Use `AstraFlow.Analyzers` as a private analyzer reference:
 
 ```xml
-<PackageReference Include="AstraFlow.Analyzers" Version="2.7.0" PrivateAssets="all" />
+<PackageReference Include="AstraFlow.Analyzers" Version="2.7.1" PrivateAssets="all" />
 ```
 
 Use `AstraFlow.Generators` as a private generator reference:
 
 ```xml
-<PackageReference Include="AstraFlow.Generators" Version="2.7.0" PrivateAssets="all" />
+<PackageReference Include="AstraFlow.Generators" Version="2.7.1" PrivateAssets="all" />
 ```
 
 Install and smoke-test the CLI package:
 
 ```powershell
-dotnet tool install --global AstraFlow.Cli --version 2.7.0
+dotnet tool install --global AstraFlow.Cli --version 2.7.1
 astraflow inspect .
 ```
 
 Use the meta-package only where both mediator and mapper are intentionally needed:
 
 ```xml
-<PackageReference Include="AstraFlow" Version="2.7.0" />
+<PackageReference Include="AstraFlow" Version="2.7.1" />
 ```
 
 Then run:

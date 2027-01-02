@@ -40,7 +40,7 @@ try {
     }
     '<Project><PropertyGroup><Version>2.7.0</Version></PropertyGroup></Project>' |
         Set-Content "$root/Directory.Build.props"
-    foreach ($name in 'Messaging','Bus','Transport','Delivery','Scheduling','Workflows','Outbox','Messaging.Diagnostics','Messaging.Testing','Outbox.EntityFrameworkCore') {
+    foreach ($name in 'Messaging','Messaging.Bus','Messaging.RabbitMQ','Messaging.Delivery','Scheduling','Workflows','Outbox','Messaging.Diagnostics','Messaging.Testing','Outbox.EntityFrameworkCore') {
         $file = New-Item -ItemType File -Force -Path "$root/src/AstraFlow.$name/AstraFlow.$name.csproj" -Value '<Project/>'
         Write-Graph $file.FullName $file.FullName 'Independent/1.0'
         Write-TestArchive "AstraFlow.$name"
