@@ -621,7 +621,7 @@ function Test-CliTool {
         throw "Scaffolding changed the existing project or its entry point."
     }
     Invoke-DotNetStep "Reference only the feature package" @("add", $project, "package", "AstraFlow.Features", "--version", $Version, "--no-restore")
-    Invoke-DotNetStep "Add the host service provider" @("add", $project, "package", "Microsoft.Extensions.DependencyInjection", "--version", "10.0.2", "--no-restore")
+    Invoke-DotNetStep "Add the host service provider" @("add", $project, "package", "Microsoft.Extensions.DependencyInjection", "--version", ([xml](Get-Content (Join-Path $repoRoot "Directory.Build.props") -Raw)).Project.PropertyGroup.AstraFlowDependencyInjectionVersion, "--no-restore")
     @'
 using AstraFlow.Features;
 using AstraFlow.Mediator;
