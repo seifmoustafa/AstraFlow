@@ -114,6 +114,11 @@ foreach ($packageId in $packageIds) {
             }
 
             $documentPath = $entry.FullName
+            # Keep product copy independent of migration matchers and internal comparisons.
+            if ($content -match '\b(?:MassTransit|MediatR|AutoMapper|AwesomeAssertions|FluentAssertions|Mapster|Mapperly)\b') {
+                throw "$documentPath in $packageId.$Version.nupkg names a competing library ($($Matches[0]))."
+            }
+
             $dotnetPackagePins = [regex]::Matches(
                 $content,
                 '(?im)\bdotnet\s+add\s+package\s+(?<id>AstraFlow(?:\.[A-Za-z0-9]+)*)\s+--version\s+(?<version>[^\s<]+)')

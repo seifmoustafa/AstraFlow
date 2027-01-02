@@ -39,9 +39,15 @@ astraflow inspect ./src
 | `scan` | `astraflow scan [path] [-o json\|markdown\|text]` | Scans repositories for AstraFlow conventions and migration opportunities |
 | `assertions analyze` | `astraflow assertions analyze [path] [--format text\|json]` | Read-only Roslyn migration review with optional project compile metadata; reports verified mappings and review-required candidates without editing source |
 
+## Review handler candidates
+
+Run `astraflow doctor ./MyApp` to see candidate counts, then `astraflow explain Fetch ./MyApp` to inspect one request. Include shared interfaces and implementations in the same scan. A feature directory alone can omit inherited contracts.
+
+In 2.7.0, check indirect implementations manually when a count is zero. Starting with 2.7.1, the CLI follows request and stream handler interfaces by simple name and generic arity. For example, `IQueryHandler<R, Q> : IRequestHandler<Q, R>` links `IQueryHandler<int, Fetch>` to `Fetch`. If an alias is unresolved, check for duplicate names and missing interface declarations. Verify registrations in the running application.
+
 ## Migration candidate scan
 
-The `scan` command reviews C# source and project metadata for MediatR and AutoMapper migration candidates. The published 2.4.7 release parses namespace imports and qualified API type references, and reads explicit `PackageReference` and `PackageVersion` declarations from project, props, and targets XML. Comments, string literals, and unrelated assertion search text do not count as package usage. Scanning is read-only and does not evaluate MSBuild, restore packages, or execute project code; findings use stable item, source, and type ordering in JSON and Markdown.
+The `scan` command reviews C# source and project metadata for mediator and mapping migration candidates. The published 2.4.7 release parses namespace imports and qualified API type references, and reads explicit `PackageReference` and `PackageVersion` declarations from project, props, and targets XML. Comments, string literals, and unrelated assertion search text do not count as package usage. Scanning is read-only and does not evaluate MSBuild, restore packages, or execute project code; findings use stable item, source, and type ordering in JSON and Markdown.
 
 ## CI Pipeline & SARIF Integration
 

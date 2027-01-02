@@ -5,7 +5,7 @@
 Install:
 
 ```powershell
-dotnet add package AstraFlow.Security --version 2.7.0
+dotnet add package AstraFlow.Security --version 2.7.1
 ```
 
 ## What It Owns

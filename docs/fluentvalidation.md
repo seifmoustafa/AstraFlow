@@ -5,7 +5,7 @@
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.FluentValidation --version 2.7.0
+dotnet add package AstraFlow.FluentValidation --version 2.7.1
 ```
 
 Register AstraFlow and the validation behaviors:
@@ -19,9 +19,9 @@ builder.Services.AddAstraFlowFluentValidation();
 builder.Services.AddScoped<IValidator<CreateOrderCommand>, CreateOrderValidator>();
 ```
 
-## Stream requests (upcoming in 2.7.0)
+## Stream requests (since 2.7.0)
 
-With the 2.7.0 source build, opt into validation for mediator streams. The published 2.6.0 package supports response and void request validation.
+Starting with 2.7.0, opt into validation for mediator streams. The published 2.6.0 package supports response and void request validation.
 
 ```csharp
 builder.Services.AddAstraFlowStreamValidation();

@@ -1,7 +1,13 @@
+using System.Reflection;
+
 namespace AstraFlow.Cli;
 
 internal static class Starter
 {
+    // AssemblyVersion stays stable across patches. Omit the SDK's commit suffix.
+    private static readonly string PackageVersion = typeof(Starter).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
     internal static Dictionary<string, string> Render(string name, string preset)
     {
         var files = new Dictionary<string, string>();
@@ -10,7 +16,7 @@ internal static class Starter
             using var reader = new StreamReader(typeof(Starter).Assembly.GetManifestResourceStream("Starter." + template)
                 ?? throw new InvalidOperationException("Missing starter resource."));
             return reader.ReadToEnd().Replace("__Feature__", name, StringComparison.Ordinal)
-                .Replace("__Version__", typeof(Starter).Assembly.GetName().Version!.ToString(3), StringComparison.Ordinal)
+                .Replace("__Version__", PackageVersion, StringComparison.Ordinal)
                 .ReplaceLineEndings("\n");
         }
 
@@ -47,7 +53,7 @@ internal static class Starter
         if (preset is "minimal" or "mvc")
         {
             files["Tests/Tests.csproj"] = files["Tests/Tests.csproj"].Replace("<ItemGroup>",
-                $"<ItemGroup>\n    <PackageReference Include=\"AstraFlow.Testing.AspNetCore\" Version=\"{typeof(Starter).Assembly.GetName().Version!.ToString(3)}\" />",
+                $"<ItemGroup>\n    <PackageReference Include=\"AstraFlow.Testing.AspNetCore\" Version=\"{PackageVersion}\" />",
                 StringComparison.Ordinal);
             files["Tests/HttpTests.cs"] = Read("HttpTests.cs");
         }

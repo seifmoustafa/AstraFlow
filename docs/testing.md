@@ -1,6 +1,6 @@
 # Testing
 
-**Upcoming in 2.7.0** — To exercise a typed stream without a service provider, supply behaviors in registration order and the handler delegate. The first behavior wraps the rest. On .NET 8 or later, a test referencing AstraFlow.Assertions can check the emitted sequence.
+**Available since 2.7.0** — To exercise a typed stream without a service provider, supply behaviors in registration order and the handler delegate. The first behavior wraps the rest. On .NET 8 or later, a test referencing AstraFlow.Assertions can check the emitted sequence.
 
 ```csharp
 var pipeline = new StreamPipelineTestHarness<ExportOrders, OrderRow>(
@@ -30,7 +30,7 @@ See the [AstraFlow Assertions guide](assertions.md) for the current method list,
 Use it to verify the result or observable effects of the application under test. It is not a runtime input-validation library and does not execute or mock the application for you. An assertion failure throws `AstraFlowAssertionException`, which ordinary test runners report as a failed test.
 
 ```powershell
-dotnet add package AstraFlow.Assertions --version 2.7.0
+dotnet add package AstraFlow.Assertions --version 2.7.1
 ```
 
 Check NuGet for the exact package ID and version before installing.
@@ -57,7 +57,7 @@ The shipping assembly has no dependency on a test runner or mocking framework. H
 Install:
 
 ```powershell
-dotnet add package AstraFlow.Testing --version 2.7.0
+dotnet add package AstraFlow.Testing --version 2.7.1
 ```
 
 ## Fake Mediator

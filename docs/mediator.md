@@ -1,6 +1,6 @@
 # Mediator
 
-The 2.7.0 changes below describe the candidate. The [published baseline](compatibility.md) remains 2.6.0.
+See [compatibility](compatibility.md) for supported targets.
 
 In 2.7.0, dispatch reads arrays returned by the service provider directly and walks behaviors from the end when building the pipeline. The first registered behavior still runs first. Services resolve in the current scope on every call. Other enumerable providers retain bounded duplicate-handler checks.
 
@@ -46,14 +46,14 @@ services.AddAstraFlowMediator(
 
 Coverage validation is optional because some applications register generated or conditional handlers later in startup.
 
-**Upcoming in 2.7.0** — Register `AddAstraFlowStreamTelemetry()` before `AddAstraFlowStreamValidation()` to observe invalid requests as well as successful streams. Each is optional. Validation runs on the first move of each enumeration before calling the handler. An early break disposes the pipeline. For an example, see the ASP.NET Core sample's `GET /orders/export?count=3` endpoint.
+**Available since 2.7.0** — Register `AddAstraFlowStreamTelemetry()` before `AddAstraFlowStreamValidation()` to observe invalid requests as well as successful streams. Each is optional. Validation runs on the first move of each enumeration before calling the handler. An early break disposes the pipeline. For an example, see the ASP.NET Core sample's `GET /orders/export?count=3` endpoint.
 
 ## Contracts-Only Projects
 
 Use `AstraFlow.Contracts` in shared assemblies that define requests and notifications but should not reference the mediator runtime:
 
 ```powershell
-dotnet add package AstraFlow.Contracts --version 2.7.0
+dotnet add package AstraFlow.Contracts --version 2.7.1
 ```
 
 The contracts keep the `AstraFlow.Mediator` namespace so application code can use the same imports when it later references `AstraFlow.Mediator`.

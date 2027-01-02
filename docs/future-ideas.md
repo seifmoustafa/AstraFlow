@@ -73,7 +73,7 @@ Use this section when deciding where an idea belongs before promoting it to `roa
 | Old-version upgrade smoke tests | Done, expand | `1.13.0` adds a previous-version clean-consumer upgrade smoke; future work can add more consumer shapes. |
 | Migration guides from popular mediator/mapping approaches | Planned | Keep public docs capability-focused rather than competitor-centered. |
 | Migration cookbook | Done, expand | `1.13.0` adds upgrade and package-reference migration guidance; `1.13.1` adds a compile-checked cookbook sample. Future work can add richer before/after recipes. |
-| Migration scanner report | Done, expand | First MediatR and AutoMapper candidate scanner shipped in `1.10.0`; future work can add richer recipes. |
+| Migration scanner report | Done, expand | First mediator and mapping candidate scanner shipped in `1.10.0`; future work can add richer recipes. |
 | Package selector guide | Planned | Help users choose focused packages instead of always using meta package. |
 | Offline package verification script | Candidate | Validate `.nupkg` contents, README, icon, docs, symbols, and dependencies. |
 | Local install smoke-test template | Done | Shipped as `scripts/verify-package-install.ps1` in `1.2.3`. |

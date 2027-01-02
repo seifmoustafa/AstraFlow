@@ -41,15 +41,28 @@ internal static class SourceContracts
             }
         }
         var contracts = new HashSet<string>(StringComparer.Ordinal) { "IRequest", "IStreamRequest" };
+        var handlerContracts = new HashSet<string>(StringComparer.Ordinal) { "IRequestHandler", "IStreamRequestHandler" };
         bool added;
         do
         {
             added = false;
             foreach (var type in types.OfType<InterfaceDeclarationSyntax>())
-                if (type.BaseList?.Types.Any(b => Name(b.Type) is { } name && contracts.Contains(name)) == true)
-                    added |= contracts.Add(type.Identifier.ValueText);
+            {
+                foreach (var parent in type.BaseList?.Types ?? default)
+                {
+                    if (Name(parent.Type) is not { } name) continue;
+                    if (contracts.Contains(name)) added |= contracts.Add(type.Identifier.ValueText);
+                    if (IsHandlerContract(name)) added |= handlerContracts.Add(type.Identifier.ValueText);
+                }
+            }
         } while (added);
 
+        bool IsHandlerContract(string name) =>
+            handlerContracts.Contains(name) || name.EndsWith("Handler", StringComparison.Ordinal);
+
+        var interfaces = types.OfType<InterfaceDeclarationSyntax>()
+            .ToLookup(type => (type.Identifier.ValueText, type.Arity));
+        var unresolved = new HashSet<string>(StringComparer.Ordinal);
         var requests = new List<string>();
         var features = new List<string>();
         var links = new List<(string Request, string Role, string Owner)>();
@@ -57,16 +70,18 @@ internal static class SourceContracts
         {
             if (type is InterfaceDeclarationSyntax || type.Modifiers.Any(t => t.IsKind(SyntaxKind.AbstractKeyword))) continue;
             var owner = type.Identifier.ValueText;
+            var handled = new HashSet<string>(StringComparer.Ordinal);
             foreach (var item in type.BaseList?.Types ?? default)
             {
                 if (Name(item.Type) is { } contract && contracts.Contains(contract))
                     requests.Add(owner);
+                if (Name(item.Type) is { } candidate && IsHandlerContract(candidate))
+                    FindHandledRequests(item.Type, interfaces, handled, unresolved);
                 if (Simple(item.Type) is not GenericNameSyntax generic) continue;
                 if (generic.Identifier.ValueText == "IFeature" && generic.Arity == 2)
                     features.Add(owner);
                 var role = generic.Identifier.ValueText switch
                 {
-                    "IRequestHandler" or "IStreamRequestHandler" => "handler",
                     "IPipelineBehavior" or "IStreamPipelineBehavior" => "behavior",
                     "AbstractValidator" or "IValidator" => "validator",
                     _ => null
@@ -74,6 +89,8 @@ internal static class SourceContracts
                 if (role != null && Name(generic.TypeArgumentList.Arguments[0]) is { } request)
                     links.Add((request, role, owner));
             }
+            foreach (var request in handled)
+                links.Add((request, "handler", owner));
         }
 
         var report = new List<string> { "Partial source inventory by simple name. Confirm runtime registrations, policies and order separately." };
@@ -89,10 +106,13 @@ internal static class SourceContracts
             var candidates = links.Where(l => l.Request == name).ToArray();
             var count = candidates.Count(l => l.Role == "handler");
             report.Add($"{name} | handler candidates: {count}");
-            if (count != 1 || requests.Count(r => r == name) != 1)
+            if (count != 1 || requests.Count(r => r == name) != 1 || unresolved.Contains(name))
             {
                 findings++;
-                report.Add(count == 0 ? "  Review missing handler or external registration." : "  Review ambiguous names or registrations.");
+                if (unresolved.Contains(name))
+                    report.Add("  Review unresolved handler alias. Scan the common source root and check for ambiguous interface names.");
+                else
+                    report.Add(count == 0 ? "  Review missing handler or external registration." : "  Review ambiguous names or registrations.");
             }
             if (explain)
                 foreach (var link in candidates.OrderBy(l => l.Role, StringComparer.Ordinal))
@@ -110,5 +130,50 @@ internal static class SourceContracts
         var featureSummary = operations.Length == 0 ? "" : $", {operations.Length} feature names";
         report.Add($"{names.Length} request names{featureSummary}, {findings} requiring review.");
         return CliResult.Success(string.Join(Environment.NewLine, report));
+    }
+
+    private static void FindHandledRequests(TypeSyntax contract,
+        ILookup<(string Name, int Arity), InterfaceDeclarationSyntax> interfaces,
+        HashSet<string> handled, HashSet<string> unresolved)
+    {
+        // Carry the actual arguments across each inheritance edge. An alias can
+        // reorder parameters, bind a concrete request, or inherit multiple handlers.
+        var pending = new Stack<(TypeSyntax Type, Dictionary<string, string?>? Bindings)>();
+        var visited = new HashSet<(string Name, int Arity, string Arguments)>();
+        pending.Push((contract, null));
+        while (pending.TryPop(out var current))
+        {
+            if (Simple(current.Type) is not { } simple) continue;
+            var name = simple.Identifier.ValueText;
+            var arguments = simple is GenericNameSyntax generic
+                ? generic.TypeArgumentList.Arguments.Select(Resolve).ToArray()
+                : Array.Empty<string?>();
+            if ((name, arguments.Length) is ("IRequestHandler", 1 or 2) or ("IStreamRequestHandler", 2))
+            {
+                if (arguments[0] is { } request) handled.Add(request);
+                continue;
+            }
+
+            var definitions = interfaces[(name, arguments.Length)].Take(2).ToArray();
+            if (definitions.Length != 1)
+            {
+                if (definitions.Length > 1 || name.EndsWith("Handler", StringComparison.Ordinal) && name != "INotificationHandler")
+                    foreach (var argument in arguments)
+                        if (argument != null) unresolved.Add(argument);
+                continue;
+            }
+            var definition = definitions[0];
+            if (definition.BaseList == null || !visited.Add((name, arguments.Length, string.Join(",", arguments)))) continue;
+            var bindings = new Dictionary<string, string?>(StringComparer.Ordinal);
+            for (var i = 0; i < arguments.Length; i++)
+                bindings[definition.TypeParameterList!.Parameters[i].Identifier.ValueText] = arguments[i];
+            foreach (var parent in definition.BaseList.Types)
+                pending.Push((parent.Type, bindings));
+
+            string? Resolve(TypeSyntax argument) =>
+                argument is IdentifierNameSyntax id && current.Bindings != null
+                    && current.Bindings.TryGetValue(id.Identifier.ValueText, out var value)
+                    ? value : Name(argument);
+        }
     }
 }

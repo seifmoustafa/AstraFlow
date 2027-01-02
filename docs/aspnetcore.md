@@ -2,12 +2,12 @@
 
 `AstraFlow.AspNetCore` keeps web-specific behavior at the application boundary. It does not add ASP.NET Core dependencies to `AstraFlow.Contracts`, `AstraFlow.Mediator`, `AstraFlow.Mapper`, or `AstraFlow.Diagnostics`.
 
-**Upcoming in 2.7.0** — In the ASP.NET Core sample, request `GET /orders/export?count=3`. Each line of the `application/x-ndjson` response is a mapped order with only `number` and `status`. The handler uses synthetic records. Counts outside 1–100 fail validation before the first write and return HTTP 400. Once headers are sent a failure can interrupt the stream. Pass `HttpContext.RequestAborted` through dispatch and enumeration.
+**Available since 2.7.0** — In the ASP.NET Core sample, request `GET /orders/export?count=3`. Each line of the `application/x-ndjson` response is a mapped order with only `number` and `status`. The handler uses synthetic records. Counts outside 1–100 fail validation before the first write and return HTTP 400. Once headers are sent a failure can interrupt the stream. Pass `HttpContext.RequestAborted` through dispatch and enumeration.
 
 ## Install
 
 ```powershell
-dotnet add package AstraFlow.AspNetCore --version 2.7.0
+dotnet add package AstraFlow.AspNetCore --version 2.7.1
 ```
 
 Register AstraFlow, diagnostics, and ASP.NET Core integration in the web app:

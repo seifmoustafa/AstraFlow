@@ -174,7 +174,7 @@ Do not silently move v2.2/v2.3 commitments. Ship **one version at a time** with 
 
 ## 8. The competitive bar, without unreliable claims
 
-We investigate AutoMapper, Mapster, Mapperly and manual mapping as distinct mapping baselines; MediatR, generated mediators and direct handler calls as mediator comparisons. Compare:
+We investigate runtime, generated and manual mapping as distinct mapping baselines; runtime dispatch, generated mediators and direct handler calls as mediator comparisons. Compare:
 - Same semantics and equivalent validation/security behavior.
 - Cold start **and** warmed throughput.
 - Typed generated invocation **separately** from interface dispatch.

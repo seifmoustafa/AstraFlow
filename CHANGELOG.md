@@ -2,6 +2,39 @@
 
 All notable AstraFlow changes are tracked here.
 
+## [2.7.1] (Unreleased)
+
+### Breaking Changes
+
+None.
+
+### Added
+
+None.
+
+### Changed
+
+- Reuse a read-only empty header collection when creating message metadata without headers. Correlation and trace validation remain unchanged.
+- Clarify package setup and migration guidance in the CLI and documentation.
+
+### Fixed
+
+- Count request and stream handlers behind generic interfaces in `astraflow doctor` and `explain`, including reordered type parameters. Flag unresolved handler aliases for review.
+- Pin generated starter projects to the CLI package version even when the assembly version stays unchanged across patches.
+- Correct the published version shown in the package README.
+
+### Deprecated
+
+None.
+
+### Removed
+
+None.
+
+### Security
+
+None.
+
 ## [2.7.0] - 2027-01-01
 
 ### Added
@@ -297,7 +330,7 @@ All notable AstraFlow changes are tracked here.
 - Add formatted reason/context overloads for common boolean, value, string, collection, dictionary, GUID, and throw assertions.
 - Add explicit typed result access for runtime type and assignability assertions, dictionary value access after `ContainKey`, and missing negative/type collection checks used during migration.
 - Add collection equivalency overloads for params and collection-expression call sites, plus `WithStrictOrdering()`.
-- Add compile-tested migration examples for common AwesomeAssertions call patterns.
+- Add compile-tested migration examples for common fluent assertion patterns.
 
 ### Changed
 
@@ -597,7 +630,7 @@ All notable AstraFlow changes are tracked here.
 - Added `astraflow inspect [path]` plus handler, notification, mapping, and projection inspection categories.
 - Added `astraflow validate`, `astraflow report`, `astraflow diff`, `astraflow graph`, and `astraflow scan`.
 - Added JSON, Markdown, SARIF, Mermaid, DOT, and text output paths for CLI workflows.
-- Added migration candidate scanning for MediatR and AutoMapper references.
+- Added migration candidate scanning for mediator and mapping references.
 - Added CLI command tests covering reports, validation, SARIF, diffing, graph output, migration scanning, and process smoke execution.
 
 ### Changed

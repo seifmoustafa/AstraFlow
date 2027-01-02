@@ -1,6 +1,6 @@
 # Mapping upgrades in 2.7.0
 
-The candidate adds explicit controls for immutable commands, partial updates, collections and coverage checks. Existing mappings keep their defaults. Choose these features independently.
+AstraFlow 2.7.0 adds explicit controls for immutable commands, partial updates, collections and coverage checks. Existing mappings keep their defaults. Choose these features independently.
 
 ## Runtime mapping and projections
 

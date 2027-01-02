@@ -1,6 +1,6 @@
 # Messaging, consumers and transactional delivery
 
-The 2.7.0 candidate separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
+AstraFlow 2.7.0 separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
 
 For multiple event shapes on one queue, choose an explicit `ContractName` and register each permitted derived type with a stable `JsonDerivedType` discriminator on the base contract. Keep unknown discriminators disabled. The default System.Text.Json handling sends an unrecognized discriminator to quarantine through the transport. Verify old and new consumers before introducing a new type. Never resolve a CLR type from a message header.
 

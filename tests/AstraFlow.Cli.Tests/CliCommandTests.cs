@@ -542,6 +542,12 @@ public sealed class CliCommandTests
         using var temp = new TempDirectory();
         File.WriteAllText(Path.Combine(temp.Path, "Sample.cs"), "using MediatR; using AutoMapper;");
 
+        var markdown = Run("scan", temp.Path, "-o", "markdown");
+        markdown.Should().Contain("Request dispatch");
+        markdown.Should().Contain("Object mapping");
+        markdown.Should().NotContain("mediatr");
+        markdown.Should().NotContain("automapper");
+
         var output = Run("scan", temp.Path);
 
         using var document = JsonDocument.Parse(output);
@@ -1130,6 +1136,14 @@ public sealed class CliCommandTests
         Directory.GetFileSystemEntries(temp.Path).Should().BeEmpty();
         string[] args = ["feature", "add", "CreateOrder", temp.Path, "--write"];
         Run(args);
+        var expectedVersion = System.Diagnostics.FileVersionInfo
+            .GetVersionInfo(typeof(CliCommandTests).Assembly.Location).ProductVersion!.Split('+')[0];
+        var references = Directory.GetFiles(temp.Path, "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(path => System.Xml.Linq.XDocument.Load(path).Descendants("PackageReference"))
+            .Where(reference => reference.Attribute("Include")!.Value.StartsWith("AstraFlow.", StringComparison.Ordinal))
+            .ToArray();
+        Assert.NotEmpty(references);
+        Assert.All(references, reference => Assert.Equal(expectedVersion, reference.Attribute("Version")!.Value));
         var file = Path.Combine(temp.Path, "CreateOrder", "Api", "Feature.cs");
         File.ReadAllText(file).Should().Contain("CreateOrderCommand");
         File.WriteAllText(file, "// edited");
@@ -1248,6 +1262,96 @@ public sealed class CliCommandTests
         report.Should().Contain("validator: Rules");
         report.Should().Contain("handler: Handle");
         report.Should().NotContain("hidden");
+    }
+
+    [Fact]
+    public void DoctorFollowsHandlerAliasesAcrossFilesAndSubstitutesRequestPositions()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Contracts.cs"), """
+            interface IQuery<R> : IRequest<R> { }
+            interface IStreamQuery<R> : IStreamRequest<R> { }
+            interface IQueryHandler<T,R> : IRequestHandler<T,R> where T : IQuery<R> { }
+            interface IReverse<R,T> : IQueryHandler<T,R> where T : IQuery<R> { }
+            interface IStreamQueryHandler<T,R> : global::AstraFlow.Mediator.IStreamRequestHandler<T,R> { }
+            interface ICommandHandler<T> : IRequestHandler<T> { }
+            """);
+        File.WriteAllText(Path.Combine(temp.Path, "Queries.cs"), """
+            record Fetch() : IQuery<int>;
+            record Feed() : IStreamQuery<int>;
+            record Save() : IRequest;
+            record Direct() : IRequest<int>;
+            class FetchHandler : IReverse<int, Fetch> { }
+            class FeedHandler : IStreamQueryHandler<Feed,int> { }
+            class SaveHandler : ICommandHandler<Save> { }
+            class DirectHandler : IRequestHandler<Direct,int> { }
+            """);
+        var report = Run("doctor", temp.Path);
+        foreach (var name in new[] { "Fetch", "Feed", "Save", "Direct" })
+        {
+            report.Should().Contain($"{name} | handler candidates: 1");
+            Run("explain", name, temp.Path).Should().Contain($"handler: {name}Handler");
+        }
+        report.Should().Contain("4 request names, 0 requiring review.");
+    }
+
+    [Fact]
+    public void DoctorCountsEachImplementationOnceAcrossDiamondAndClosedAliases()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Types.cs"), """
+            record Fetch() : IRequest<int>;
+            interface IClosed : IRequestHandler<Fetch,int> { }
+            interface IAlias<T> : IRequestHandler<T,int> { }
+            interface IAlias<T,R> : IRequestHandler<T,R> { }
+            class First : IClosed, IAlias<Fetch>, IAlias<Fetch,int> { }
+            class Second : IClosed { }
+            """);
+        var report = Run("explain", "Fetch", temp.Path);
+        report.Should().Contain("Fetch | handler candidates: 2");
+        report.Should().Contain("handler: First");
+        report.Should().Contain("handler: Second");
+        report.Should().Contain("Review ambiguous names or registrations.");
+    }
+
+    [Fact]
+    public void DoctorKeepsDifferentRequestsAndUnrelatedInterfacesSeparate()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Types.cs"), """
+            namespace A { interface IMarker<T> { } }
+            namespace B { interface IMarker<T> { } }
+            interface IReverse<R,T> : IRequestHandler<T,R> { }
+            record Reply() : IRequest;
+            record Fetch() : IRequest<Reply>;
+            class Handler : IReverse<Reply,Fetch>, IMarker<Reply> { }
+            """);
+        Run("explain", "Fetch", temp.Path).Should().Contain("handler: Handler");
+        var reply = Run("explain", "Reply", temp.Path);
+        reply.Should().Contain("Reply | handler candidates: 0");
+        reply.Should().Contain("Review missing handler");
+    }
+
+    [Fact]
+    public void DoctorDoesNotGuessAmbiguousOrUnavailableHandlerAliases()
+    {
+        using var temp = new TempDirectory();
+        File.WriteAllText(Path.Combine(temp.Path, "Types.cs"), """
+            namespace A { interface IAlias<T,R> : IRequestHandler<T,R> { } }
+            namespace B { interface IAlias<R,T> : IRequestHandler<T,R> { } }
+            record Fetch() : IRequest<int>;
+            record Feed() : IStreamRequest<int>;
+            record Missing() : IRequest;
+            class Handle : IAlias<Fetch,int> { }
+            class Stream : IExternalHandler<int,Feed> { }
+            """);
+        foreach (var name in new[] { "Fetch", "Feed" })
+        {
+            var report = Run("explain", name, temp.Path);
+            report.Should().Contain("unresolved handler alias");
+            report.Should().NotContain("Review missing handler");
+        }
+        Run("explain", "Missing", temp.Path).Should().Contain("Review missing handler");
     }
 
     [Fact]
