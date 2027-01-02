@@ -10,7 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="../AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
     <ProjectReference Include="../AstraFlow.Outbox/AstraFlow.Outbox.csproj" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
