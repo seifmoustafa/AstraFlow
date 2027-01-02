@@ -427,17 +427,29 @@ function Test-CoreConsumer {
     Invoke-DotNetStep "Build $Framework core consumer" @("build", $project, "--no-restore", "-warnaserror", "-v:minimal", "/m:1", "/p:UseSharedCompilation=false", "/p:RestorePackagesPath=$restorePackages")
 }
 
+function Get-HostDependencyInjectionVersion {
+    param([Parameter(Mandatory = $true)][string]$Project)
+    $items = dotnet msbuild $Project -nologo -p:TargetFramework=net10.0 -getItem:PackageReference
+    if ($LASTEXITCODE) { throw "Could not evaluate host dependencies in $Project." }
+    $references = @(($items | ConvertFrom-Json).Items.PackageReference |
+        Where-Object { $_.Identity -eq 'Microsoft.Extensions.DependencyInjection' })
+    if ($references.Count -ne 1 -or !$references[0].Version) {
+        throw "Expected one explicit host DI version in $Project."
+    }
+    return $references[0].Version
+}
+
 function Test-NativeCheckoutConsumer {
     $example = Join-Path $repoRoot "examples/NativeCheckout"
     $folder = New-Item -ItemType Directory -Path (Join-Path $checkRoot "NativeCheckout") -Force
     $project = Join-Path $folder.FullName "NativeCheckout.csproj"
     [xml]$checkout = Get-Content (Join-Path $example "NativeCheckout.csproj") -Raw
-    [xml]$messaging = Get-Content (Join-Path $repoRoot "examples/Messaging/Messaging.csproj") -Raw
-    $di = 'Microsoft.Extensions.DependencyInjection'
-    $hostVersion = $checkout.SelectSingleNode("//PackageReference[@Include='$di']").Version
-    if (!$hostVersion -or $messaging.SelectSingleNode("//PackageReference[@Include='$di']").Version -ne $hostVersion) {
+    $hostVersion = Get-HostDependencyInjectionVersion (Join-Path $example "NativeCheckout.csproj")
+    if ((Get-HostDependencyInjectionVersion (Join-Path $repoRoot "examples/Messaging/Messaging.csproj")) -ne $hostVersion) {
         throw "Messaging examples must exercise the same explicit host DI version."
     }
+    # The isolated consumer does not import the repository's Directory.Build.props.
+    $checkout.SelectSingleNode("//PackageReference[@Include='Microsoft.Extensions.DependencyInjection']").SetAttribute('Version', $hostVersion)
 
     # Keep the example's direct host dependencies. A transitive-only restore can hide NU1605.
     $references = @($checkout.SelectNodes("//ProjectReference"))
