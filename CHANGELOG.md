@@ -19,6 +19,7 @@ None.
 
 ### Fixed
 
+- Count request and stream handlers behind generic interfaces in `astraflow doctor` and `explain`, including reordered type parameters. Flag unresolved handler aliases for review.
 - Pin generated starter projects to the CLI package version even when the assembly version stays unchanged across patches.
 - Correct the published version shown in the package README.
 

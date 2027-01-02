@@ -6,6 +6,12 @@ In 2.6.0, select a restored single-target `.csproj` to resolve assertion receive
 
 **Available since 2.7.0** — Run `astraflow inspect streams samples/AspNetCoreSample --detail -o json` on a directory or C# file to find stream request, handler and behavior declarations and calls to the validation and telemetry registration methods. This opt-in syntax scan skips comments. Aliases and generated registrations can be missed, and unrelated types with the same names can match. Verify actual service registration and execution order in the running host.
 
+## Review handler candidates
+
+Run `astraflow doctor ./MyApp` and `astraflow explain Fetch ./MyApp` from a directory that includes both the shared interfaces and their implementations. Scanning just a feature folder can hide requests defined through interfaces outside the scan.
+
+Starting with 2.7.1, the inventory follows request and stream handler interfaces by simple name and generic arity. For example, `IQueryHandler<R, Q> : IRequestHandler<Q, R>` links `IQueryHandler<int, Fetch>` to `Fetch`. Multiple inheritance paths to the same request count once per implementation. Conflicting interface names or missing generic interfaces ending in `Handler` can produce an unresolved alias warning. Confirm registrations in the running application.
+
 ## Install
 
 During local development, run the CLI from source:
