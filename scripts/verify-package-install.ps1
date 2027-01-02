@@ -92,11 +92,8 @@ function Initialize-LocalSource {
     Copy-Package "AstraFlow.Caching"
     Copy-Package "AstraFlow.Resilience"
     Copy-Package "AstraFlow.Messaging"
-    Copy-Package "AstraFlow.Messaging.Bus"
     Copy-Package "AstraFlow.Bus"
-    Copy-Package "AstraFlow.Messaging.RabbitMQ"
     Copy-Package "AstraFlow.Transport"
-    Copy-Package "AstraFlow.Messaging.Delivery"
     Copy-Package "AstraFlow.Delivery"
     Copy-Package "AstraFlow.Workflows"
     Copy-Package "AstraFlow.Scheduling"
@@ -492,9 +489,9 @@ function Test-AllConsumer {
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Caching"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Resilience"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging"
-    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging.Bus"
-    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging.RabbitMQ"
-    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Messaging.Delivery"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Bus"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Transport"
+    Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Delivery"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Workflows"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Scheduling"
     Add-AstraFlowPackage -Project $project -PackageId "AstraFlow.Outbox"
@@ -693,52 +690,6 @@ if (await quote.RunAsync(new Input(" Ada ")) != new Output(true, "Ada") ||
     }
 }
 
-function Test-MessagingPackageIds {
-    $ids = [ordered]@{
-        'AstraFlow.Bus' = 'AstraFlow.Messaging.Bus'
-        'AstraFlow.Transport' = 'AstraFlow.Messaging.RabbitMQ'
-        'AstraFlow.Delivery' = 'AstraFlow.Messaging.Delivery'
-    }
-    foreach ($mode in 'Legacy', 'Current', 'Mixed') {
-        $folder = New-Item -ItemType Directory -Force (Join-Path $checkRoot "Messaging$mode")
-        $project = Join-Path $folder.FullName 'Consumer.csproj'
-        $packages = switch ($mode) {
-            Legacy { $ids.Keys }
-            Current { $ids.Values }
-            Mixed { $ids.Keys; $ids.Values }
-        }
-        $references = foreach ($id in $packages) {
-            "<PackageReference Include=""$id"" Version=""[$Version]"" />"
-        }
-        @"
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
-    <OutputType>Exe</OutputType>
-  </PropertyGroup>
-  <ItemGroup>
-    $($references -join [Environment]::NewLine)
-  </ItemGroup>
-</Project>
-"@ | Set-Content -LiteralPath $project
-        @"
-using AstraFlow.Bus;
-using AstraFlow.Delivery;
-using AstraFlow.Transport;
-
-if (typeof(BusOptions).Assembly.GetName().Name != "AstraFlow.Bus" ||
-    typeof(DeliveryFailure<string>).Assembly.GetName().Name != "AstraFlow.Delivery" ||
-    typeof(RabbitMqTransport<string>).Assembly.GetName().Name != "AstraFlow.Transport")
-    return 1;
-return 0;
-"@ | Set-Content -LiteralPath (Join-Path $folder.FullName 'Program.cs')
-        Invoke-DotNetStep "Restore $mode messaging IDs" @("restore", $project, "--configfile", $config, "/p:RestorePackagesPath=$restorePackages")
-        foreach ($tfm in 'net8.0','net9.0','net10.0') {
-            Invoke-DotNetStep "Run $mode messaging IDs on $tfm" @("run", "--project", $project, "--no-restore", "-f", $tfm, "-c", $Configuration, "/p:RestorePackagesPath=$restorePackages")
-        }
-    }
-}
-
 if (-not $NoRestore) {
     Initialize-LocalSource
 }
@@ -747,7 +698,6 @@ Test-CoreConsumer -Framework "netstandard2.0" -Template "classlib"
 Test-CoreConsumer -Framework "net8.0" -Template "console"
 Test-CoreConsumer -Framework "net9.0" -Template "console"
 Test-AllConsumer
-Test-MessagingPackageIds
 Test-NativeCheckoutConsumer
 Test-AssertionsOnlyConsumer
 Test-CliTool

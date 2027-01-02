@@ -2,17 +2,16 @@
   <PropertyGroup>
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <PackageId>AstraFlow.Bus</PackageId>
-    <AssemblyName>AstraFlow.Bus.Compatibility</AssemblyName>
-    <Title>AstraFlow.Bus (compatibility package)</Title>
-    <Description>Deprecated package ID. Reference AstraFlow.Messaging.Bus instead. Existing namespaces and assembly names are unchanged.</Description>
-    <IncludeBuildOutput>false</IncludeBuildOutput>
-    <IncludeSymbols>false</IncludeSymbols>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Title>AstraFlow Bus</Title>
+    <Description>Typed message dispatch, scoped consumer middleware, bounded concurrency and graceful draining.</Description>
+    <PackageTags>astraflow;messaging;consumer;bus;middleware;dotnet</PackageTags>
   </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Include="../AstraFlow.Messaging.Bus/AstraFlow.Messaging.Bus.csproj" />
-    <!-- Empty framework markers keep the forwarding package free of duplicate assemblies. -->
-    <None Include="../Shared/_._" Pack="true" PackagePath="lib/net8.0/;lib/net9.0/;lib/net10.0/" />
-    <None Include="README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../../src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging.Diagnostics/AstraFlow.Messaging.Diagnostics.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(AstraFlowDependencyInjectionVersion)" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

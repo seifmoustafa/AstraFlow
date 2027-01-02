@@ -489,16 +489,3 @@ test('changelog release types follow section content independently from publicat
     label: 'Maintenance Release',
   });
 });
-
-test('messaging migration keeps published install commands until replacements ship', () => {
-  for (const [legacy, replacement] of [
-    ['AstraFlow.Bus', 'AstraFlow.Messaging.Bus'],
-    ['AstraFlow.Transport', 'AstraFlow.Messaging.RabbitMQ'],
-    ['AstraFlow.Delivery', 'AstraFlow.Messaging.Delivery'],
-  ] as const) {
-    const stack = resolvePackageStack([legacy]);
-    expect(stack.combinedBlock).toContain(`package ${legacy} `);
-    expect(stack.combinedBlock).not.toContain(replacement);
-    expect(packagesEn.packageProfiles[legacy].capabilities.join(' ')).toContain(replacement);
-  }
-});

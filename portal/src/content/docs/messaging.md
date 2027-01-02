@@ -1,15 +1,5 @@
 # Messaging, consumers and transactional delivery
 
-## Planned messaging package IDs for 2.7.1
-
-| 2.7.0 package ID | 2.7.1 replacement |
-| --- | --- |
-| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
-| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
-| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
-
-For 2.7.0, keep the current IDs. When upgrading to 2.7.1, update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.
-
 AstraFlow 2.7.0 separates typed delivery, broker integration and relational persistence. An application can use any of the three without changing mediator contracts.
 
 For multiple event shapes on one queue, choose an explicit `ContractName` and register each permitted derived type with a stable `JsonDerivedType` discriminator on the base contract. Keep unknown discriminators disabled. The default System.Text.Json handling sends an unrecognized discriminator to quarantine through the transport. Verify old and new consumers before introducing a new type. Never resolve a CLR type from a message header.

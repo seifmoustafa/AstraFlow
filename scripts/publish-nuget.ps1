@@ -42,7 +42,7 @@ try {
         throw "Could not determine the package version from Directory.Build.props."
     }
 
-    $packages = Get-ChildItem .\src -Recurse -Filter "*.$version.nupkg" | Sort-Object @{ Expression = { $_.Name -match '^AstraFlow\.(Bus|Transport|Delivery)\.\d' } }, Name
+    $packages = Get-ChildItem .\src -Recurse -Filter "*.$version.nupkg"
     if ($packages.Count -eq 0) {
         throw "No .nupkg files found for version $version. Run scripts/pack.ps1 first."
     }

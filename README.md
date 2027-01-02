@@ -8,8 +8,6 @@ The published **2.6.0 suite** contains **16 focused .NET packages** for explicit
 
 > **[AstraFlow 2.7.0](https://www.nuget.org/packages/AstraFlow/2.7.0)** is available on NuGet. Try the [API starter](https://astraflow.org/docs/feature-kit) or [send a message without a broker](https://astraflow.org/docs/messaging).
 
-> Upgrading messaging to 2.7.1? See the [package ID migration table](https://github.com/seifmoustafa/AstraFlow/blob/main/docs/version-upgrade-guide.md#messaging-package-ids-in-271).
-
 > Use the **2.x** line for new projects. All **1.x** packages are deprecated. See the [compatibility guide](https://astraflow.org/docs/compatibility) for target frameworks.
 
 ---

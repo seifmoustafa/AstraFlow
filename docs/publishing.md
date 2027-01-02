@@ -1,9 +1,5 @@
 # Publishing
 
-## Messaging transition for 2.7.1
-
-Expect 33 primary packages and three dependency-only compatibility packages. Publish the replacements before the old IDs. Verify each replacement on NuGet.org and restore a clean consumer before deprecating any old version. Use the [upgrade table](version-upgrade-guide.md) to select the alternate ID for each legacy package on NuGet.org. Keep existing versions listed. Switch the portal catalog, install commands and links only after verifying publication.
-
 ## Selecting 2.7.0 artifacts
 
 The existing GitHub tag `v2.7.0` identifies the earlier stream build. Preserve its artifacts and signatures. The expanded candidate uses the same NuGet version. After approval and merge, verify that all package IDs are still unpublished at 2.7.0. If any are already present, stop and reconcile the versions before publishing.
@@ -150,7 +146,7 @@ Use local packing only to verify artifacts before release:
 .\scripts\verify-package-sourcelink.ps1 -Configuration Release
 ```
 
-Use the 2.7.0 published baseline. The patch requires 36 packages and 32 symbol archives. Match the exact set to `scripts/get-release-evidence.ps1` and reject extras. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
+Use the 2.7.0 published baseline. The patch requires 33 packages and 32 symbol archives. Match the exact set to `scripts/get-release-evidence.ps1` and reject extras. AstraFlow.Templates contains editable sources without a runtime library. Inspect the other packages using the checks below.
 
 - each package should include `README.md`, `CHANGELOG.md`, `LICENSE`, the package icon, XML docs, DLLs, and `.nuspec`,
 - `AstraFlow.Contracts`, core packages, `AstraFlow.Mapper.Conventions`, `AstraFlow.Security`, and `AstraFlow.Testing` must include `lib/netstandard2.0/`, `lib/net8.0/`, `lib/net9.0/`, and `lib/net10.0/`,
@@ -234,5 +230,3 @@ dotnet test samples/AstraFlow.SampleConsumer/AstraFlow.SampleConsumer.sln --no-b
 ```
 
 Sample consumers that are meant to validate NuGet consumption should not keep local AstraFlow project references after package-reference migration is verified.
-
-

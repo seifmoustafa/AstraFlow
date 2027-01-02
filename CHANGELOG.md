@@ -10,7 +10,7 @@ None.
 
 ### Added
 
-- New messaging package IDs for the bus, RabbitMQ transport and delivery policies. Existing assemblies and namespaces are unchanged.
+None.
 
 ### Changed
 
@@ -24,9 +24,7 @@ None.
 
 ### Deprecated
 
-- `AstraFlow.Bus` is a compatibility package. Use `AstraFlow.Messaging.Bus`.
-- `AstraFlow.Transport` is a compatibility package. Use `AstraFlow.Messaging.RabbitMQ`.
-- `AstraFlow.Delivery` is a compatibility package. Use `AstraFlow.Messaging.Delivery`.
+None.
 
 ### Removed
 

@@ -5,7 +5,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../src/AstraFlow.Messaging.Bus/AstraFlow.Messaging.Bus.csproj" />
+    <ProjectReference Include="../../src/AstraFlow.Bus/AstraFlow.Bus.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="$(AstraFlowDependencyInjectionVersion)" />
   </ItemGroup>
 </Project>

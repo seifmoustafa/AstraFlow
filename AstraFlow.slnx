@@ -49,11 +49,8 @@
     <Project Path="src/AstraFlow.Caching/AstraFlow.Caching.csproj" />
     <Project Path="src/AstraFlow.Resilience/AstraFlow.Resilience.csproj" />
     <Project Path="src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
-    <Project Path="src/AstraFlow.Messaging.Bus/AstraFlow.Messaging.Bus.csproj" />
     <Project Path="src/AstraFlow.Bus/AstraFlow.Bus.csproj" />
-    <Project Path="src/AstraFlow.Messaging.RabbitMQ/AstraFlow.Messaging.RabbitMQ.csproj" />
     <Project Path="src/AstraFlow.Transport/AstraFlow.Transport.csproj" />
-    <Project Path="src/AstraFlow.Messaging.Delivery/AstraFlow.Messaging.Delivery.csproj" />
     <Project Path="src/AstraFlow.Delivery/AstraFlow.Delivery.csproj" />
     <Project Path="src/AstraFlow.Workflows/AstraFlow.Workflows.csproj" />
     <Project Path="src/AstraFlow.Scheduling/AstraFlow.Scheduling.csproj" />

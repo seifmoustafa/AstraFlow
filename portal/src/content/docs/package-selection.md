@@ -1,15 +1,5 @@
 # Package Selection Guide
 
-## Planned messaging package IDs for 2.7.1
-
-| 2.7.0 package ID | 2.7.1 replacement |
-| --- | --- |
-| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
-| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
-| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
-
-For 2.7.0, keep the current IDs. When upgrading to 2.7.1, update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.
-
 Choose the smallest set of AstraFlow packages that covers your application boundaries. Core runtime modules avoid pulling in web frameworks, ORM providers, or test dependencies unless you opt into the matching integration package.
 
 See the [framework matrix](/docs/compatibility) for all 33 packages in AstraFlow 2.7.0. For a first application, try [the orders API](/docs/getting-started) or [one in-memory message](/docs/messaging).

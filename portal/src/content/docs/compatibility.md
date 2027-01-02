@@ -1,15 +1,5 @@
 # Target Frameworks & Compatibility
 
-## Planned messaging package IDs for 2.7.1
-
-| 2.7.0 package ID | 2.7.1 replacement |
-| --- | --- |
-| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
-| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
-| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
-
-For 2.7.0, keep the current IDs. When upgrading to 2.7.1, update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.
-
 AstraFlow multi-targets modern .NET releases and `netstandard2.0` across its core packages so shared class libraries, background workers, and ASP.NET Core hosts can adopt the suite consistently.
 
 ## Framework Support Check

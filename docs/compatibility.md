@@ -31,7 +31,7 @@ The CLI runs on .NET 10. [Assertions 2.6.0](https://www.nuget.org/packages/Astra
 | Optional package IDs (each prefixed with `AstraFlow.`) | Supported targets |
 | --- | --- |
 | Features, Authorization, Caching, Resilience, Assertions.Http | .NET 8, 9 and 10 |
-| Messaging, Messaging.Bus, Messaging.RabbitMQ, Messaging.Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
+| Messaging, Bus, Transport, Delivery, Workflows, Scheduling, Outbox, Messaging.Testing, Messaging.Diagnostics | .NET 8, 9 and 10 |
 | Testing.AspNetCore, Outbox.EntityFrameworkCore | .NET 10 |
 | Templates | SDK template producing a .NET 10 project |
 

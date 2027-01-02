@@ -138,29 +138,7 @@ export function getAllPackages(): AstraFlowPackageData[] {
   if (cachedPackages) return cachedPackages;
 
   const buildInfo = getDirectoryBuildInfo();
-  const projects = readPackageProjectSources();
-  // Compatibility projects only forward dependencies. Use the implementation
-  // for capabilities, but keep the install ID selected by the release catalog.
-  const publishedIds = new Map<string, string>();
-  const compatibilityIds = new Set<string>();
-  for (const legacy of ['AstraFlow.Bus', 'AstraFlow.Transport', 'AstraFlow.Delivery']) {
-    const bridge = projects.find(project => project.id === legacy);
-    if (!bridge || bridge.includesBuildOutput || bridge.projectReferences.length !== 1) {
-      throw new Error(`Invalid messaging compatibility project: ${legacy}`);
-    }
-    compatibilityIds.add(legacy);
-    if (Object.hasOwn(CURATED_METADATA, legacy)) {
-      publishedIds.set(bridge.projectReferences[0], legacy);
-    }
-  }
-  const catalogId = (id: string) => publishedIds.get(id) ?? id;
-  const sourcePackages = projects
-    .filter(project => !compatibilityIds.has(project.id))
-    .map(project => ({
-      ...project,
-      id: catalogId(project.id),
-      projectReferences: project.projectReferences.map(catalogId),
-    }));
+  const sourcePackages = readPackageProjectSources();
   const releaseMetadata = validatePackageReleaseManifest(PACKAGE_ORDER);
   const parsed = sourcePackages.map((source) =>
     buildPackageRecord(source, buildInfo, releaseMetadata),

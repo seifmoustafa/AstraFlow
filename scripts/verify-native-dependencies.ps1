@@ -2,7 +2,7 @@ param([string]$Configuration = 'Release', [switch]$Packed)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $forbidden = '(?i)MassTransit'
-$native = 'Messaging','Messaging.Bus','Messaging.RabbitMQ','Messaging.Delivery','Scheduling','Workflows','Outbox','Messaging.Diagnostics','Messaging.Testing'
+$native = 'Messaging','Bus','Transport','Delivery','Scheduling','Workflows','Outbox','Messaging.Diagnostics','Messaging.Testing'
 [xml]$props = Get-Content "$root/Directory.Build.props" -Raw
 $version = $props.Project.PropertyGroup.Version
 # Include project and build inputs that are outside the solution restore.
@@ -35,12 +35,9 @@ foreach ($name in ($native + $integration)) {
         if ($metadata.package.metadata.id -cne $id -or $metadata.package.metadata.version -ne $version) {
             throw "Unexpected package identity in $id"
         }
-        [xml]$projectXml = Get-Content "$folder/$id.csproj" -Raw
-        $assembly = $projectXml.Project.PropertyGroup.AssemblyName
-        if (!$assembly) { $assembly = $id }
         $frameworks = if ($name -eq $integration) { 'net10.0' } else { 'net8.0','net9.0','net10.0' }
         foreach ($tfm in $frameworks) {
-            if (!$archive.GetEntry("lib/$tfm/$assembly.dll")) { throw "Missing $id for $tfm" }
+            if (!$archive.GetEntry("lib/$tfm/$id.dll")) { throw "Missing $id for $tfm" }
         }
         # Generated MSBuild assets need not exist in the source project or its restore graph.
         foreach ($entry in $archive.Entries | Where-Object { $_.Name -match '\.(props|targets)$' }) {

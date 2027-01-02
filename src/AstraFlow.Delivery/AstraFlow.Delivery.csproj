@@ -2,17 +2,13 @@
   <PropertyGroup>
     <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <PackageId>AstraFlow.Delivery</PackageId>
-    <AssemblyName>AstraFlow.Delivery.Compatibility</AssemblyName>
-    <Title>AstraFlow.Delivery (compatibility package)</Title>
-    <Description>Deprecated package ID. Reference AstraFlow.Messaging.Delivery instead. Existing namespaces and assembly names are unchanged.</Description>
-    <IncludeBuildOutput>false</IncludeBuildOutput>
-    <IncludeSymbols>false</IncludeSymbols>
-    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <Title>AstraFlow Delivery</Title>
+    <Description>Explicit retry and failure routing for typed message deliveries.</Description>
+    <PackageTags>astraflow;messaging;retry;delivery;dotnet</PackageTags>
   </PropertyGroup>
+
   <ItemGroup>
-    <ProjectReference Include="../AstraFlow.Messaging.Delivery/AstraFlow.Messaging.Delivery.csproj" />
-    <!-- Empty framework markers keep the forwarding package free of duplicate assemblies. -->
-    <None Include="../Shared/_._" Pack="true" PackagePath="lib/net8.0/;lib/net9.0/;lib/net10.0/" />
-    <None Include="README.md" Pack="true" PackagePath="/" />
+    <ProjectReference Include="../../src/AstraFlow.Messaging/AstraFlow.Messaging.csproj" />
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>

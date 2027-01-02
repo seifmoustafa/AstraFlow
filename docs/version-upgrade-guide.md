@@ -1,15 +1,5 @@
 # AstraFlow Version Comparison and Upgrade Guide
 
-## Messaging package IDs in 2.7.1
-
-| 2.7.0 package ID | 2.7.1 replacement |
-| --- | --- |
-| `AstraFlow.Bus` | `AstraFlow.Messaging.Bus` |
-| `AstraFlow.Transport` | `AstraFlow.Messaging.RabbitMQ` |
-| `AstraFlow.Delivery` | `AstraFlow.Messaging.Delivery` |
-
-Update package references and any central version pins together. Keep existing C# namespaces, including `using AstraFlow.Bus;` and `using AstraFlow.Transport;`. The assembly names are unchanged. Each old ID at 2.7.1 is a compatibility package that pulls in its replacement. Use one ID per component and align all AstraFlow versions before restoring.
-
 When upgrading from 2.5.0 to 2.6.0, update the package IDs your application already uses. Check maps that include multiple parents or flatten nested properties. Equally ranked paths now report `AFC003`. Select the intended path explicitly and review any unused parents. Existing nullable membership calls need no changes. If tests snapshot enum failures, expect value names or numbers in place of type-only descriptions. For an intentional source omission, [configure the specific map](convention-mapping.md#acknowledging-an-unused-source-property) and check plan findings before enabling strict mode.
 
 ## Trial upgrade from 2.6.0 to 2.7.0
