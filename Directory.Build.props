@@ -3,6 +3,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+    <!-- Compiler extensions load inside the consumer's SDK. Keep this baseline
+         independent of the Roslyn version used by the CLI and test hosts. -->
+    <AstraFlowCompilerHostRoslynVersion>5.0.0</AstraFlowCompilerHostRoslynVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Version>2.7.0</Version>
